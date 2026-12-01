@@ -73,7 +73,7 @@ export async function scheduleTimerNotification(seconds, mode = 'focus') {
     body: mode === 'focus' ? 'أحسنت! خذ استراحة قصيرة.' : 'حان وقت جولة تركيز جديدة.',
     schedule: { at: new Date(Date.now() + Math.max(1, seconds) * 1000), allowWhileIdle: true },
     channelId: channel.id,
-    sound: channel.sound + '.wav',
+    sound: channel.sound,
     smallIcon: 'ic_stat_icon_config_sample',
     extra: { type: 'pomodoro', mode },
   }] });
@@ -98,7 +98,7 @@ export async function scheduleDailyReminder(time = '19:00') {
     body: 'حان وقت مراجعة مهامك الدراسية وتحقيق تقدم جديد.',
     schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true },
     channelId: CHANNELS.reminder.id,
-    sound: 'reminder.wav',
+    sound: 'reminder',
     extra: { type: 'daily-study-reminder' },
   }] });
 }
@@ -121,6 +121,6 @@ export async function showStudyNotification(title, body, kind = 'focus') {
   await LocalNotifications.schedule({ notifications: [{
     id: Math.floor(Date.now() % 2000000000),
     title, body, schedule: { at: new Date(Date.now() + 500) },
-    channelId: channel.id, sound: channel.sound + '.wav',
+    channelId: channel.id, sound: channel.sound,
   }] });
 }
