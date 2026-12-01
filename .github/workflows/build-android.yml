@@ -26,6 +26,12 @@ jobs:
         run: npm run build
       - name: Create Android project
         run: npx cap add android
+      - name: Install custom notification sounds
+        run: |
+          mkdir -p android/app/src/main/res/raw
+          base64 -d assets/sounds/focus_complete.wav.b64 > android/app/src/main/res/raw/focus_complete.wav
+          base64 -d assets/sounds/task_complete.wav.b64 > android/app/src/main/res/raw/task_complete.wav
+          base64 -d assets/sounds/reminder.wav.b64 > android/app/src/main/res/raw/reminder.wav
       - name: Sync Android project
         run: npx cap sync android
       - name: Build debug APK
