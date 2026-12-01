@@ -159,16 +159,6 @@ function readLocalData(key, fallback) {
 }
 
 export default function App() {
-  useEffect(() => {
-    try { localStorage.setItem('sdt_tasks', JSON.stringify(tasks)); } catch (error) { console.error(error); }
-  }, [tasks]);
-  useEffect(() => {
-    try { localStorage.setItem('sdt_subjects', JSON.stringify(customSubjects)); } catch (error) { console.error(error); }
-  }, [customSubjects]);
-  useEffect(() => {
-    try { localStorage.setItem('sdt_logs', JSON.stringify(studyLogs)); } catch (error) { console.error(error); }
-  }, [studyLogs]);
-
   // حالة المصادقة والمستخدم
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -184,6 +174,23 @@ export default function App() {
   const [tasks, setTasks] = useState(() => readLocalData('sdt_tasks', []));
   const [customSubjects, setCustomSubjects] = useState(() => readLocalData('sdt_subjects', []));
   const [studyLogs, setStudyLogs] = useState(() => readLocalData('sdt_logs', []));
+
+  // Persist local data only after the corresponding state hooks are initialized.
+  // Keeping these effects below useState prevents a temporal-dead-zone crash on first render.
+  useEffect(() => {
+    try { localStorage.setItem('sdt_tasks', JSON.stringify(tasks)); }
+    catch (error) { console.error('Could not persist tasks:', error); }
+  }, [tasks]);
+
+  useEffect(() => {
+    try { localStorage.setItem('sdt_subjects', JSON.stringify(customSubjects)); }
+    catch (error) { console.error('Could not persist subjects:', error); }
+  }, [customSubjects]);
+
+  useEffect(() => {
+    try { localStorage.setItem('sdt_logs', JSON.stringify(studyLogs)); }
+    catch (error) { console.error('Could not persist study logs:', error); }
+  }, [studyLogs]);
 
   // الفلاتر والبحث
   const [statusFilter, setStatusFilter] = useState('all'); // all | pending | completed
