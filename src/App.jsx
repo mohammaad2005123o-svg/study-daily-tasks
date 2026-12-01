@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { playStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -227,7 +228,48 @@ export default function App() {
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [linkedTaskId, setLinkedTaskId] = useState('');
   const [showTimerSettings, setShowTimerSettings] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('sdt_sound_enabled') !== 'false');
+  const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem('sdt_reminder_enabled') === 'true');
+  const [reminderTime, setReminderTime] = useState(() => localStorage.getItem('sdt_reminder_time') || '19:00');
+  const [notificationPermission, setNotificationPermission] = useState('default');
   const sessionElapsedSecondsRef = useRef(0);
+
+  useEffect(() => { localStorage.setItem('sdt_sound_enabled', String(soundEnabled)); }, [soundEnabled]);
+  useEffect(() => { localStorage.setItem('sdt_reminder_enabled', String(reminderEnabled)); }, [reminderEnabled]);
+  useEffect(() => { localStorage.setItem('sdt_reminder_time', reminderTime); }, [reminderTime]);
+
+  useEffect(() => {
+    if (!isTimerRunning) {
+      cancelTimerNotification().catch((error) => console.warn('Timer notification cancel:', error));
+      return;
+    }
+    scheduleTimerNotification(secondsLeft, timerMode).catch((error) => console.warn('Timer notification schedule:', error));
+  }, [isTimerRunning, timerMode, focusDuration, breakDuration]);
+
+  useEffect(() => {
+    if (!reminderEnabled) return;
+    scheduleDailyReminder(reminderTime).catch((error) => console.warn('Daily reminder schedule:', error));
+  }, [reminderEnabled, reminderTime]);
+
+  const enableStudyNotifications = async () => {
+    const permission = await requestStudyNotificationPermission();
+    setNotificationPermission(permission);
+    if (permission !== 'granted') showToast('لم يتم منح إذن الإشعارات. فعّله من إعدادات Android.', 'info');
+    else showToast('تم تفعيل الإشعارات الصوتية.', 'success');
+  };
+
+  const saveDailyReminder = async () => {
+    if (!reminderEnabled) {
+      await cancelDailyReminder();
+      showToast('تم إيقاف التذكير اليومي.', 'info');
+      return;
+    }
+    const permission = await requestStudyNotificationPermission();
+    setNotificationPermission(permission);
+    if (permission !== 'granted') return showToast('اسمح بالإشعارات أولاً لتفعيل التذكير.', 'info');
+    await scheduleDailyReminder(reminderTime);
+    showToast('تم جدولة التذكير اليومي على جهازك.', 'success');
+  };
 
   // إشعار مؤقت (Toast)
   const showToast = (message, type = 'success') => {
@@ -416,10 +458,14 @@ export default function App() {
       sessionElapsedSecondsRef.current = 0;
       logStudyMinutes(completedMins, linkedTaskId);
       showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
+      if (soundEnabled) playStudySound('focus');
+      showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
       setTimerMode('break');
       setSecondsLeft(breakDuration * 60);
     } else {
       showToast('انتهت الاستراحة! حان وقت جولة تركيز جديدة.', 'info');
+      if (soundEnabled) playStudySound('reminder');
+      showStudyNotification('انتهت الاستراحة', 'حان وقت جولة تركيز جديدة.', 'reminder').catch(() => {});
       setTimerMode('focus');
       setSecondsLeft(focusDuration * 60);
     }
@@ -595,6 +641,11 @@ export default function App() {
       setTasks((prev) =>
         prev.map((t) => (t.id === task.id ? { ...t, completed: nextCompleted } : t))
       );
+    }
+    if (nextCompleted) {
+      if (soundEnabled) playStudySound('task');
+      showStudyNotification('إنجاز جديد!', `اكتملت المهمة: ${task.title}`, 'task').catch(() => {});
+      showToast('رائع! تم تسجيل إنجاز المهمة.', 'success');
     }
   };
 
@@ -1419,13 +1470,33 @@ export default function App() {
 
               {/* إعدادات مدة التركيز والاستراحة */}
               {showTimerSettings && (
-                <TimerSettingsPanel
-                  darkMode={darkMode}
-                  focusDuration={focusDuration}
-                  breakDuration={breakDuration}
-                  onApply={handleApplyTimerSettings}
-                  onCancel={() => setShowTimerSettings(false)}
-                />
+                <div className={`mb-4 p-4 rounded-xl border space-y-3 ${darkMode ? 'bg-slate-800/70 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
+                  <TimerSettingsPanel darkMode={darkMode} focusDuration={focusDuration} breakDuration={breakDuration} onApply={handleApplyTimerSettings} onCancel={() => setShowTimerSettings(false)} />
+                  <div className="border-t border-slate-300/40 pt-3 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div><p className="text-sm font-bold">المؤثرات الصوتية</p><p className="text-xs opacity-65">نغمات مخصصة للتركيز والإنجاز والتذكير</p></div>
+                      <input aria-label="تفعيل المؤثرات الصوتية" type="checkbox" checked={soundEnabled} onChange={(e) => setSoundEnabled(e.target.checked)} className="w-5 h-5 accent-indigo-600" />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={() => playStudySound('focus')} className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">تجربة نغمة المؤقت</button>
+                      <button type="button" onClick={() => playStudySound('task')} className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">تجربة نغمة الإنجاز</button>
+                      <button type="button" onClick={() => playStudySound('reminder')} className="px-3 py-2 rounded-lg bg-amber-500 text-white text-xs font-bold">تجربة التذكير</button>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div><p className="text-sm font-bold">الإشعارات الحقيقية</p><p className="text-xs opacity-65">تصل من Android حتى عند تصغير التطبيق</p></div>
+                      <button type="button" onClick={enableStudyNotifications} className="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">تفعيل الإذن</button>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <label htmlFor="study-reminder-time" className="text-sm font-semibold">موعد التذكير اليومي</label>
+                      <input id="study-reminder-time" type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} className="rounded-lg border px-2 py-2 text-sm text-slate-900" />
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <label className="text-sm font-semibold flex items-center gap-2"><input type="checkbox" checked={reminderEnabled} onChange={(e) => setReminderEnabled(e.target.checked)} className="w-4 h-4 accent-indigo-600" /> تذكير دراسي يومي</label>
+                      <button type="button" onClick={saveDailyReminder} className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">حفظ التذكير</button>
+                    </div>
+                    <p className="text-[11px] opacity-60">تعمل تنبيهات المؤقت المجدولة من نظام Android. قد تحتاج بعض الأجهزة إلى استثناء التطبيق من تحسين البطارية لضمان أفضل موثوقية.</p>
+                  </div>
+                </div>
               )}
 
               {/* تبديل وضع التركيز / الاستراحة */}
