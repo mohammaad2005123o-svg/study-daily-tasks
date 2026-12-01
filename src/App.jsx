@@ -78,6 +78,19 @@ const DEFAULT_SUBJECTS = [
   { id: 'chemistry', name: 'كيمياء', color: '#06b6d4' },
 ];
 
+const ACTIVITY_PRESETS = [
+  { id: 'activity_study', name: 'دراسة', color: '#6366f1' },
+  { id: 'activity_visit', name: 'زيارة', color: '#0ea5e9' },
+  { id: 'activity_podcast', name: 'حضور بودكاست', color: '#8b5cf6' },
+  { id: 'activity_review', name: 'مراجعة', color: '#10b981' },
+  { id: 'activity_reading', name: 'قراءة', color: '#f59e0b' },
+  { id: 'activity_lecture', name: 'مشاهدة محاضرة', color: '#ec4899' },
+  { id: 'activity_exercise', name: 'تدريب', color: '#14b8a6' },
+  { id: 'activity_project', name: 'مشروع', color: '#f97316' },
+  { id: 'activity_appointment', name: 'موعد', color: '#64748b' },
+  { id: 'activity_other', name: 'نشاط آخر', color: '#78716c' },
+];
+
 const SUBJECT_COLOR_PALETTE = [
   '#3b82f6',
   '#8b5cf6',
@@ -204,11 +217,15 @@ export default function App() {
   const [editingTask, setEditingTask] = useState(null);
   const [deleteConfirmTask, setDeleteConfirmTask] = useState(null);
   const [toast, setToast] = useState(null);
+  const [taskTitleQuery, setTaskTitleQuery] = useState('');
+  const [showTaskTitleSuggestions, setShowTaskTitleSuggestions] = useState(false);
+  const [showSubjectSuggestions, setShowSubjectSuggestions] = useState(false);
 
   // حالة نموذج إضافة/تعديل مهمة
   const [taskForm, setTaskForm] = useState({
     title: '',
-    subjectId: 'math',
+    subjectId: 'activity_study',
+    subjectName: 'دراسة',
     priority: 'medium',
     estimatedMinutes: 30,
     notes: '',
@@ -298,6 +315,7 @@ export default function App() {
   // دمج المواد الافتراضية والمخصصة
   const allSubjects = useMemo(() => {
     const map = new Map();
+    ACTIVITY_PRESETS.forEach((s) => map.set(s.id, s));
     DEFAULT_SUBJECTS.forEach((s) => map.set(s.id, s));
     customSubjects.forEach((s) => map.set(s.id, s));
     return Array.from(map.values());
@@ -531,7 +549,8 @@ export default function App() {
     setEditingTask(null);
     setTaskForm({
       title: '',
-      subjectId: allSubjects[0]?.id || 'math',
+      subjectId: 'activity_study',
+      subjectName: 'دراسة',
       priority: 'medium',
       estimatedMinutes: 30,
       notes: '',
@@ -545,7 +564,8 @@ export default function App() {
     setEditingTask(task);
     setTaskForm({
       title: task.title || '',
-      subjectId: task.subjectId || 'math',
+      subjectId: task.subjectId || 'activity_study',
+      subjectName: getSubjectById(task.subjectId).name || 'عام',
       priority: task.priority || 'medium',
       estimatedMinutes: task.estimatedMinutes || 30,
       notes: task.notes || '',
@@ -592,9 +612,24 @@ export default function App() {
       return;
     }
 
+    const typedSubject = (taskForm.subjectName || '').trim();
+    let resolvedSubject = [...ACTIVITY_PRESETS, ...DEFAULT_SUBJECTS, ...customSubjects]
+      .find((subject) => subject.name.toLocaleLowerCase('ar') === typedSubject.toLocaleLowerCase('ar'));
+    if (typedSubject && !resolvedSubject) {
+      resolvedSubject = {
+        id: 'custom_' + Date.now(),
+        name: typedSubject,
+        color: SUBJECT_COLOR_PALETTE[customSubjects.length % SUBJECT_COLOR_PALETTE.length],
+      };
+      setCustomSubjects((prev) => [...prev, resolvedSubject]);
+      if (user && db) {
+        setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id), resolvedSubject)
+          .catch((error) => console.error('Could not save custom category:', error));
+      }
+    }
     const payload = {
       title: trimmedTitle,
-      subjectId: taskForm.subjectId,
+      subjectId: resolvedSubject?.id || taskForm.subjectId,
       priority: taskForm.priority,
       estimatedMinutes: Math.max(5, Number(taskForm.estimatedMinutes) || 30),
       notes: taskForm.notes.trim(),
@@ -1765,114 +1800,85 @@ export default function App() {
                   type="text"
                   required
                   value={taskForm.title}
-                  onChange={(e) =>
-                    setTaskForm((prev) => ({ ...prev, title: e.target.value }))
-                  }
-                  placeholder="مثال: حل تمارين التفاضل والتكامل - الفصل الثالث"
+                  onFocus={() => { setTaskTitleQuery(taskForm.title); setShowTaskTitleSuggestions(true); }}
+                  onBlur={() => window.setTimeout(() => setShowTaskTitleSuggestions(false), 140)}
+                  onChange={(e) => {
+                    setTaskForm((prev) => ({ ...prev, title: e.target.value }));
+                    setTaskTitleQuery(e.target.value);
+                    setShowTaskTitleSuggestions(true);
+                  }}
+                  placeholder="اكتب المهمة؛ ستظهر اقتراحات من مهامك السابقة"
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
                     darkMode
                       ? 'bg-slate-800 border-slate-700 text-slate-100'
                       : 'bg-slate-50 border-slate-200 text-slate-900'
                   }`}
                 />
+                {showTaskTitleSuggestions && taskTitleQuery.trim() && (() => {
+                  const query = taskTitleQuery.trim().toLocaleLowerCase('ar');
+                  const suggestions = tasks.map((task) => task.title)
+                    .filter((title, index, list) => title && list.indexOf(title) === index)
+                    .filter((title) => title.toLocaleLowerCase('ar').includes(query))
+                    .slice(0, 5);
+                  return suggestions.length ? (
+                    <div className={darkMode ? "mt-1 rounded-xl border border-slate-700 bg-slate-900 p-2 space-y-1" : "mt-1 rounded-xl border border-slate-200 bg-white p-2 space-y-1"}>
+                      {suggestions.map((title) => (
+                        <button key={title} type="button"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => {
+                            setTaskForm((prev) => ({ ...prev, title }));
+                            setTaskTitleQuery('');
+                            setShowTaskTitleSuggestions(false);
+                          }}
+                          className={darkMode ? "block min-h-10 w-full rounded-lg px-3 text-right text-xs hover:bg-slate-800" : "block min-h-10 w-full rounded-lg px-3 text-right text-xs hover:bg-indigo-50"}>{title}</button>
+                      ))}
+                    </div>
+                  ) : null;
+                })()}
               </div>
 
-              {/* المادة الدراسية */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-sm font-semibold">المادة الدراسية</label>
-                  <button
-                    type="button"
-                    onClick={() => setShowNewSubjectInput((prev) => !prev)}
-                    className="text-xs font-semibold text-indigo-500 hover:underline cursor-pointer"
-                  >
-                    {showNewSubjectInput ? 'إلغاء' : '+ إضافة مادة مخصصة'}
-                  </button>
-                </div>
-
-                {showNewSubjectInput ? (
-                  <div
-                    className={`p-3 rounded-xl border space-y-2.5 ${
-                      darkMode
-                        ? 'bg-slate-800/70 border-slate-700'
-                        : 'bg-slate-50 border-slate-200'
-                    }`}
-                  >
-                    <input
-                      type="text"
-                      value={newSubjectName}
-                      onChange={(e) => setNewSubjectName(e.target.value)}
-                      placeholder="اسم المادة الجديدة (مثال: أحياء)"
-                      className={`w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                        darkMode
-                          ? 'bg-slate-900 border-slate-700 text-slate-100'
-                          : 'bg-white border-slate-200 text-slate-900'
-                      }`}
-                    />
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1.5">
-                        {SUBJECT_COLOR_PALETTE.map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => setNewSubjectColor(c)}
-                            className={`w-6 h-6 rounded-full flex items-center justify-center transition-transform cursor-pointer ${
-                              newSubjectColor === c ? 'scale-110 ring-2 ring-offset-1 ring-indigo-500' : ''
-                            }`}
-                            style={{ backgroundColor: c }}
-                          >
-                            {newSubjectColor === c && (
-                              <Check className="w-3.5 h-3.5 text-white" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleAddCustomSubject}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer"
-                      >
-                        حفظ المادة
-                      </button>
+              {/* نوع النشاط أو المادة: اقتراحات عامة وكتابة حرة */}
+              <div className="relative">
+                <label className="block text-sm font-semibold mb-1.5">نوع النشاط / المادة</label>
+                <input
+                  type="text"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={showSubjectSuggestions}
+                  value={taskForm.subjectName || ''}
+                  onFocus={() => setShowSubjectSuggestions(true)}
+                  onBlur={() => window.setTimeout(() => setShowSubjectSuggestions(false), 140)}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    const match = [...ACTIVITY_PRESETS, ...DEFAULT_SUBJECTS, ...customSubjects]
+                      .find((item) => item.name.toLocaleLowerCase('ar') === value.trim().toLocaleLowerCase('ar'));
+                    setTaskForm((prev) => ({ ...prev, subjectName: value, subjectId: match?.id || prev.subjectId }));
+                    setShowSubjectSuggestions(true);
+                  }}
+                  placeholder="مثلاً: دراسة، زيارة، حضور بودكاست، أو اكتب ما تريد..."
+                  className={darkMode ? "w-full px-3.5 py-2.5 rounded-xl border text-sm bg-slate-800 border-slate-700 text-slate-100" : "w-full px-3.5 py-2.5 rounded-xl border text-sm bg-slate-50 border-slate-200 text-slate-900"}
+                />
+                {showSubjectSuggestions && (() => {
+                  const query = (taskForm.subjectName || '').trim().toLocaleLowerCase('ar');
+                  const options = [...ACTIVITY_PRESETS, ...DEFAULT_SUBJECTS, ...customSubjects]
+                    .filter((item, index, list) => list.findIndex((x) => x.name === item.name) === index)
+                    .filter((item) => !query || item.name.toLocaleLowerCase('ar').includes(query))
+                    .slice(0, 8);
+                  return options.length ? (
+                    <div role="listbox" className={darkMode ? "absolute z-20 top-full mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 p-2 grid grid-cols-2 gap-2 shadow-xl" : "absolute z-20 top-full mt-1 w-full rounded-xl border border-slate-200 bg-white p-2 grid grid-cols-2 gap-2 shadow-xl"}>
+                      {options.map((item) => (
+                        <button key={item.id} type="button" role="option"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => {
+                            setTaskForm((prev) => ({ ...prev, subjectId: item.id, subjectName: item.name }));
+                            setShowSubjectSuggestions(false);
+                          }}
+                          className={darkMode ? "min-h-10 rounded-lg px-3 text-right text-xs font-semibold bg-slate-800 hover:bg-indigo-900" : "min-h-10 rounded-lg px-3 text-right text-xs font-semibold bg-slate-50 hover:bg-indigo-50"}>{item.name}</button>
+                      ))}
                     </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {allSubjects.map((subj) => {
-                      const selected = taskForm.subjectId === subj.id;
-                      return (
-                        <button
-                          key={subj.id}
-                          type="button"
-                          onClick={() =>
-                            setTaskForm((prev) => ({ ...prev, subjectId: subj.id }))
-                          }
-                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${
-                            selected
-                              ? 'ring-2 ring-indigo-500 border-transparent'
-                              : darkMode
-                              ? 'border-slate-700 bg-slate-800 text-slate-300'
-                              : 'border-slate-200 bg-slate-50 text-slate-700'
-                          }`}
-                          style={
-                            selected
-                              ? {
-                                  backgroundColor: `${subj.color}22`,
-                                  color: subj.color,
-                                }
-                              : undefined
-                          }
-                        >
-                          <span
-                            className="w-2.5 h-2.5 rounded-full"
-                            style={{ backgroundColor: subj.color }}
-                          />
-                          {subj.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                  ) : null;
+                })()}
+                <p className="mt-1 text-[11px] opacity-60">اكتب أي تصنيف من اختيارك؛ سيُحفظ تلقائياً ويظهر ضمن اقتراحاتك لاحقاً.</p>
               </div>
 
               {/* الأولوية والمدة والتاريخ */}
