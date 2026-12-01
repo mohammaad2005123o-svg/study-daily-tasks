@@ -45,7 +45,7 @@ jobs:
           ]
           for permission in permissions:
               if permission not in s:
-                  s = s.replace(marker, marker + "\\n" + permission, 1)
+                  s = s.replace(marker, marker + "\n" + permission, 1)
           p.write_text(s)
           PY
       - name: Sync Android project
