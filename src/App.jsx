@@ -233,6 +233,7 @@ export default function App() {
   const [reminderTime, setReminderTime] = useState(() => localStorage.getItem('sdt_reminder_time') || '19:00');
   const [notificationPermission, setNotificationPermission] = useState('default');
   const sessionElapsedSecondsRef = useRef(0);
+  const timerDeadlineRef = useRef(null);
 
   useEffect(() => { localStorage.setItem('sdt_sound_enabled', String(soundEnabled)); }, [soundEnabled]);
   useEffect(() => { localStorage.setItem('sdt_reminder_enabled', String(reminderEnabled)); }, [reminderEnabled]);
@@ -385,23 +386,24 @@ export default function App() {
   // 6. منطق مؤقت بومودورو
   // ==========================================
   useEffect(() => {
-    if (!isTimerRunning) return;
-
-    const interval = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (timerMode === 'focus') {
-          sessionElapsedSecondsRef.current += 1;
-        }
-        if (prev <= 1) {
-          clearInterval(interval);
-          setIsTimerRunning(false);
-          handleTimerComplete();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
+    if (!isTimerRunning) {
+      timerDeadlineRef.current = null;
+      return;
+    }
+    // Use a wall-clock deadline so Android can throttle the WebView in background
+    // without making the visible countdown lose elapsed time.
+    timerDeadlineRef.current = Date.now() + Math.max(1, secondsLeft) * 1000;
+    let completed = false;
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining === 0 && !completed) {
+        completed = true;
+        setIsTimerRunning(false);
+        handleTimerComplete();
+      }
+    };
+    const interval = setInterval(tick, 500);
     return () => clearInterval(interval);
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, linkedTaskId]);
 
