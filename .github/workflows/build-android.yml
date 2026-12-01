@@ -29,9 +29,7 @@ jobs:
       - name: Install custom notification sounds
         run: |
           mkdir -p android/app/src/main/res/raw
-          base64 -d assets/sounds/focus_complete.wav.b64 > android/app/src/main/res/raw/focus_complete.wav
-          base64 -d assets/sounds/task_complete.wav.b64 > android/app/src/main/res/raw/task_complete.wav
-          base64 -d assets/sounds/reminder.wav.b64 > android/app/src/main/res/raw/reminder.wav
+          python scripts/generate_sounds.py android/app/src/main/res/raw
       - name: Sync Android project
         run: npx cap sync android
       - name: Build debug APK
