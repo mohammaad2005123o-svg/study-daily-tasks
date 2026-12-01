@@ -159,16 +159,14 @@ function readLocalData(key, fallback) {
 }
 
 export default function App() {
-
-  // حفظ نسخة محلية تلقائياً حتى تبقى البيانات بعد إغلاق التطبيق
   useEffect(() => {
-    try { localStorage.setItem('sdt_tasks', JSON.stringify(tasks)); } catch (err) { console.error(err); }
+    try { localStorage.setItem('sdt_tasks', JSON.stringify(tasks)); } catch (error) { console.error(error); }
   }, [tasks]);
   useEffect(() => {
-    try { localStorage.setItem('sdt_subjects', JSON.stringify(customSubjects)); } catch (err) { console.error(err); }
+    try { localStorage.setItem('sdt_subjects', JSON.stringify(customSubjects)); } catch (error) { console.error(error); }
   }, [customSubjects]);
   useEffect(() => {
-    try { localStorage.setItem('sdt_logs', JSON.stringify(studyLogs)); } catch (err) { console.error(err); }
+    try { localStorage.setItem('sdt_logs', JSON.stringify(studyLogs)); } catch (error) { console.error(error); }
   }, [studyLogs]);
 
   // حالة المصادقة والمستخدم
@@ -1019,3 +1017,974 @@ export default function App() {
                 ? 'bg-slate-900 border-slate-800'
                 : 'bg-white border-slate-200 shadow-sm'
             }`}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <span
+                className={`text-sm font-medium ${
+                  darkMode ? 'text-slate-400' : 'text-slate-500'
+                }`}
+              >
+                وقت الدراسة المسجل
+              </span>
+              <Clock className="w-5 h-5 text-violet-500" />
+            </div>
+            <div className="text-2xl font-extrabold text-violet-500">
+              {formatMinutesArabic(stats.loggedToday)}
+            </div>
+            <p
+              className={`text-xs mt-1 ${
+                darkMode ? 'text-slate-400' : 'text-slate-500'
+              }`}
+            >
+              عبر مؤقت التركيز اليوم
+            </p>
+          </div>
+        </section>
+
+        {/* الشبكة الرئيسية: قائمة المهام (يمين) + مؤقت بومودورو (يسار) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* عمود المهام والفلاتر */}
+          <div className="lg:col-span-8 space-y-4">
+            {/* شريط البحث والفلاتر */}
+            <div
+              className={`p-4 rounded-2xl border space-y-3 ${
+                darkMode
+                  ? 'bg-slate-900 border-slate-800'
+                  : 'bg-white border-slate-200 shadow-sm'
+              }`}
+            >
+              <div className="flex flex-col sm:flex-row gap-3">
+                {/* البحث */}
+                <div className="relative flex-1">
+                  <Search
+                    className={`w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 ${
+                      darkMode ? 'text-slate-400' : 'text-slate-400'
+                    }`}
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="ابحث عن مهمة أو مادة أو ملاحظة..."
+                    className={`w-full pr-10 pl-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all ${
+                      darkMode
+                        ? 'bg-slate-800 border-slate-700 text-slate-100 placeholder-slate-500'
+                        : 'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400'
+                    }`}
+                  />
+                </div>
+
+                {/* فلتر المادة */}
+                <select
+                  value={subjectFilter}
+                  onChange={(e) => setSubjectFilter(e.target.value)}
+                  className={`px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                    darkMode
+                      ? 'bg-slate-800 border-slate-700 text-slate-100'
+                      : 'bg-slate-50 border-slate-200 text-slate-800'
+                  }`}
+                >
+                  <option value="all">كل المواد</option>
+                  {allSubjects.map((subj) => (
+                    <option key={subj.id} value={subj.id}>
+                      {subj.name}
+                    </option>
+                  ))}
+                </select>
+
+                {/* فلتر الأولوية */}
+                <select
+                  value={priorityFilter}
+                  onChange={(e) => setPriorityFilter(e.target.value)}
+                  className={`px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                    darkMode
+                      ? 'bg-slate-800 border-slate-700 text-slate-100'
+                      : 'bg-slate-50 border-slate-200 text-slate-800'
+                  }`}
+                >
+                  <option value="all">كل الأولويات</option>
+                  <option value="high">أولوية عالية</option>
+                  <option value="medium">أولوية متوسطة</option>
+                  <option value="low">أولوية منخفضة</option>
+                </select>
+              </div>
+
+              {/* أزرار فلترة الحالة */}
+              <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
+                <div className="flex items-center gap-1.5">
+                  {[
+                    { key: 'all', label: 'الكل' },
+                    { key: 'pending', label: 'قيد التنفيذ' },
+                    { key: 'completed', label: 'مكتملة' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.key}
+                      onClick={() => setStatusFilter(tab.key)}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        statusFilter === tab.key
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : darkMode
+                          ? 'text-slate-400 hover:bg-slate-800'
+                          : 'text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {(statusFilter !== 'all' ||
+                  subjectFilter !== 'all' ||
+                  priorityFilter !== 'all' ||
+                  searchQuery) && (
+                  <button
+                    onClick={() => {
+                      setStatusFilter('all');
+                      setSubjectFilter('all');
+                      setPriorityFilter('all');
+                      setSearchQuery('');
+                    }}
+                    className="text-xs text-indigo-500 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Filter className="w-3.5 h-3.5" />
+                    إعادة ضبط الفلاتر
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* قائمة المهام */}
+            <div className="space-y-3">
+              {filteredTasks.length === 0 ? (
+                <div
+                  className={`p-10 rounded-2xl border border-dashed text-center ${
+                    darkMode
+                      ? 'bg-slate-900/50 border-slate-800'
+                      : 'bg-white border-slate-300'
+                  }`}
+                >
+                  <div
+                    className={`w-14 h-14 mx-auto mb-3 rounded-2xl flex items-center justify-center ${
+                      darkMode
+                        ? 'bg-slate-800 text-indigo-400'
+                        : 'bg-indigo-50 text-indigo-600'
+                    }`}
+                  >
+                    <Sparkles className="w-7 h-7" />
+                  </div>
+                  <h3 className="text-base font-bold mb-1">
+                    {tasksForSelectedDate.length === 0
+                      ? 'لا توجد مهام دراسية لهذا اليوم'
+                      : 'لا توجد مهام مطابقة للبحث أو الفلتر'}
+                  </h3>
+                  <p
+                    className={`text-sm mb-4 ${
+                      darkMode ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    {tasksForSelectedDate.length === 0
+                      ? 'ابدأ بإضافة مهمتك الدراسية الأولى لتنظيم وقتك بفعالية.'
+                      : 'جرّب تغيير خيارات الفلترة أو البحث بكلمات أخرى.'}
+                  </p>
+                  {tasksForSelectedDate.length === 0 && (
+                    <button
+                      onClick={openAddTaskModal}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-all cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      إضافة مهمة جديدة
+                    </button>
+                  )}
+                </div>
+              ) : (
+                filteredTasks.map((task) => {
+                  const subj = getSubjectById(task.subjectId);
+                  const prio = PRIORITIES[task.priority] || PRIORITIES.medium;
+                  const isLinked = linkedTaskId === task.id;
+
+                  return (
+                    <div
+                      key={task.id}
+                      className={`animate-fade-up group p-4 rounded-2xl border transition-all ${
+                        darkMode
+                          ? 'bg-slate-900 border-slate-800 hover:border-slate-700'
+                          : 'bg-white border-slate-200 hover:border-indigo-200 shadow-sm'
+                      } ${task.completed ? 'opacity-70' : ''} ${
+                        isLinked ? 'ring-2 ring-indigo-500/60' : ''
+                      }`}
+                    >
+                      <div className="flex items-start gap-3.5">
+                        {/* زر إكمال المهمة */}
+                        <button
+                          onClick={() => handleToggleTaskComplete(task)}
+                          className="mt-0.5 shrink-0 transition-transform active:scale-90 cursor-pointer"
+                          aria-label={task.completed ? 'إلغاء الإكمال' : 'تحديد كمكتملة'}
+                        >
+                          {task.completed ? (
+                            <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+                          ) : (
+                            <Circle
+                              className={`w-6 h-6 ${
+                                darkMode
+                                  ? 'text-slate-600 hover:text-indigo-400'
+                                  : 'text-slate-300 hover:text-indigo-600'
+                              }`}
+                            />
+                          )}
+                        </button>
+
+                        {/* تفاصيل المهمة */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                            <h3
+                              className={`text-base font-bold break-words ${
+                                task.completed ? 'line-through text-slate-400' : ''
+                              }`}
+                            >
+                              {task.title}
+                            </h3>
+                            {isLinked && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
+                                <Timer className="w-3 h-3" />
+                                مرتبطة بالمؤقت
+                              </span>
+                            )}
+                          </div>
+
+                          {/* الشارات: المادة، الأولوية، المدة */}
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold"
+                              style={{
+                                backgroundColor: `${subj.color}20`,
+                                color: subj.color,
+                              }}
+                            >
+                              <span
+                                className="w-2 h-2 rounded-full"
+                                style={{ backgroundColor: subj.color }}
+                              />
+                              {subj.name}
+                            </span>
+
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-medium ${
+                                darkMode ? prio.badgeDark : prio.badgeLight
+                              }`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${prio.dot}`} />
+                              أولوية {prio.label}
+                            </span>
+
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ${
+                                darkMode
+                                  ? 'bg-slate-800 text-slate-300'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              <Clock className="w-3.5 h-3.5" />
+                              {task.estimatedMinutes} دقيقة
+                            </span>
+
+                            {task.loggedMinutes > 0 && (
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ${
+                                  darkMode
+                                    ? 'bg-violet-950/60 text-violet-300'
+                                    : 'bg-violet-50 text-violet-700'
+                                }`}
+                              >
+                                <Timer className="w-3.5 h-3.5" />
+                                مسجل: {task.loggedMinutes} د
+                              </span>
+                            )}
+                          </div>
+
+                          {/* الملاحظات */}
+                          {task.notes && (
+                            <p
+                              className={`mt-2.5 text-xs leading-relaxed flex items-start gap-1.5 ${
+                                darkMode ? 'text-slate-400' : 'text-slate-500'
+                              }`}
+                            >
+                              <FileText className="w-3.5 h-3.5 mt-0.5 shrink-0 opacity-70" />
+                              <span>{task.notes}</span>
+                            </p>
+                          )}
+                        </div>
+
+                        {/* أزرار التحكم بالمهمة */}
+                        <div className="flex items-center gap-1 shrink-0">
+                          {!task.completed && (
+                            <button
+                              onClick={() => {
+                                setLinkedTaskId(isLinked ? '' : task.id);
+                                if (!isLinked) {
+                                  showToast(`تم ربط المؤقت بمهمة "${task.title}"`, 'info');
+                                }
+                              }}
+                              title={
+                                isLinked ? 'إلغاء الربط بالمؤقت' : 'تركيز على هذه المهمة'
+                              }
+                              className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                                isLinked
+                                  ? 'bg-indigo-600 text-white'
+                                  : darkMode
+                                  ? 'text-slate-400 hover:bg-slate-800 hover:text-indigo-400'
+                                  : 'text-slate-400 hover:bg-indigo-50 hover:text-indigo-600'
+                              }`}
+                            >
+                              <Timer className="w-4 h-4" />
+                            </button>
+                          )}
+
+                          <button
+                            onClick={() => openEditTaskModal(task)}
+                            title="تعديل المهمة"
+                            className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                              darkMode
+                                ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                            }`}
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+
+                          <button
+                            onClick={() => setDeleteConfirmTask(task)}
+                            title="حذف المهمة"
+                            className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                              darkMode
+                                ? 'text-slate-400 hover:bg-rose-950/60 hover:text-rose-400'
+                                : 'text-slate-400 hover:bg-rose-50 hover:text-rose-600'
+                            }`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* عمود مؤقت بومودورو (التركيز) */}
+          <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+            <div
+              className={`p-5 rounded-2xl border ${
+                darkMode
+                  ? 'bg-slate-900 border-slate-800'
+                  : 'bg-white border-slate-200 shadow-sm'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-white">
+                    <Timer className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="font-bold text-base">مؤقت التركيز</h2>
+                    <p
+                      className={`text-xs ${
+                        darkMode ? 'text-slate-400' : 'text-slate-500'
+                      }`}
+                    >
+                      تقنية بومودورو للدراسة
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setShowTimerSettings((prev) => !prev)}
+                  className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+                    darkMode
+                      ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                  }`}
+                  title="إعدادات المؤقت"
+                >
+                  <Settings className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* إعدادات مدة التركيز والاستراحة */}
+              {showTimerSettings && (
+                <TimerSettingsPanel
+                  darkMode={darkMode}
+                  focusDuration={focusDuration}
+                  breakDuration={breakDuration}
+                  onApply={handleApplyTimerSettings}
+                  onCancel={() => setShowTimerSettings(false)}
+                />
+              )}
+
+              {/* تبديل وضع التركيز / الاستراحة */}
+              <div
+                className={`grid grid-cols-2 gap-1.5 p-1 rounded-xl mb-5 ${
+                  darkMode ? 'bg-slate-800' : 'bg-slate-100'
+                }`}
+              >
+                <button
+                  onClick={() => handleSwitchTimerMode('focus')}
+                  className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    timerMode === 'focus'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : darkMode
+                      ? 'text-slate-400 hover:text-slate-200'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Flame className="w-3.5 h-3.5" />
+                  تركيز ({focusDuration} د)
+                </button>
+                <button
+                  onClick={() => handleSwitchTimerMode('break')}
+                  className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    timerMode === 'break'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : darkMode
+                      ? 'text-slate-400 hover:text-slate-200'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Coffee className="w-3.5 h-3.5" />
+                  استراحة ({breakDuration} د)
+                </button>
+              </div>
+
+              {/* عرض الوقت الدائري */}
+              <div className="relative flex flex-col items-center justify-center py-4">
+                <div className="relative w-48 h-48 flex items-center justify-center">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="52"
+                      fill="none"
+                      stroke={darkMode ? '#1e293b' : '#f1f5f9'}
+                      strokeWidth="8"
+                    />
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="52"
+                      fill="none"
+                      stroke={timerMode === 'focus' ? '#6366f1' : '#10b981'}
+                      strokeWidth="8"
+                      strokeLinecap="round"
+                      strokeDasharray={2 * Math.PI * 52}
+                      strokeDashoffset={
+                        2 * Math.PI * 52 * (1 - timerProgressPercent / 100)
+                      }
+                      className="transition-all duration-500"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span
+                      className="text-4xl font-extrabold tracking-wider"
+                      dir="ltr"
+                    >
+                      {formattedTimer}
+                    </span>
+                    <span
+                      className={`text-xs mt-1 font-medium ${
+                        darkMode ? 'text-slate-400' : 'text-slate-500'
+                      }`}
+                    >
+                      {timerMode === 'focus' ? 'وقت التركيز' : 'وقت الاستراحة'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* ربط المؤقت بمهمة */}
+              <div className="mt-2 mb-4">
+                <label
+                  className={`block text-xs font-semibold mb-1.5 ${
+                    darkMode ? 'text-slate-400' : 'text-slate-600'
+                  }`}
+                >
+                  المهمة المرتبطة بالمؤقت:
+                </label>
+                <select
+                  value={linkedTaskId}
+                  onChange={(e) => setLinkedTaskId(e.target.value)}
+                  className={`w-full px-3 py-2 rounded-xl border text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-500 ${
+                    darkMode
+                      ? 'bg-slate-800 border-slate-700 text-slate-100'
+                      : 'bg-slate-50 border-slate-200 text-slate-800'
+                  }`}
+                >
+                  <option value="">-- دراسة عامة (بدون مهمة محددة) --</option>
+                  {tasksForSelectedDate
+                    .filter((t) => !t.completed)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              {/* أزرار التحكم بالمؤقت */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsTimerRunning((prev) => !prev)}
+                  className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm text-white shadow-md transition-all active:scale-95 cursor-pointer ${
+                    isTimerRunning
+                      ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20'
+                      : timerMode === 'focus'
+                      ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/25'
+                      : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25'
+                  }`}
+                >
+                  {isTimerRunning ? (
+                    <>
+                      <Pause className="w-4 h-4" />
+                      إيقاف مؤقت
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4" />
+                      {secondsLeft ===
+                      (timerMode === 'focus' ? focusDuration : breakDuration) * 60
+                        ? 'ابدأ الآن'
+                        : 'استئناف'}
+                    </>
+                  )}
+                </button>
+
+                <button
+                  onClick={handleResetTimer}
+                  title="إعادة ضبط"
+                  className={`p-3 rounded-xl border transition-colors cursor-pointer ${
+                    darkMode
+                      ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* زر تسجيل الوقت المنقضي يدوياً */}
+              {timerMode === 'focus' && (
+                <button
+                  onClick={handleManualLogTimer}
+                  className={`w-full mt-2.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    darkMode
+                      ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  تسجيل الدقائق المنقضية الآن
+                </button>
+              )}
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      {/* ==========================================
+          نافذة إضافة / تعديل مهمة (Modal)
+         ========================================== */}
+      {isTaskModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div
+            className={`animate-fade-up w-full max-w-lg rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${
+              darkMode
+                ? 'bg-slate-900 border-slate-800 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="text-lg font-extrabold">
+                {editingTask ? 'تعديل المهمة الدراسية' : 'إضافة مهمة دراسية جديدة'}
+              </h3>
+              <button
+                onClick={() => setIsTaskModalOpen(false)}
+                className={`p-1.5 rounded-lg cursor-pointer ${
+                  darkMode ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
+                }`}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTask} className="space-y-4">
+              {/* عنوان المهمة */}
+              <div>
+                <label className="block text-sm font-semibold mb-1.5">
+                  عنوان المهمة <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={taskForm.title}
+                  onChange={(e) =>
+                    setTaskForm((prev) => ({ ...prev, title: e.target.value }))
+                  }
+                  placeholder="مثال: حل تمارين التفاضل والتكامل - الفصل الثالث"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                    darkMode
+                      ? 'bg-slate-800 border-slate-700 text-slate-100'
+                      : 'bg-slate-50 border-slate-200 text-slate-900'
+                  }`}
+                />
+              </div>
+
+              {/* المادة الدراسية */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-sm font-semibold">المادة الدراسية</label>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewSubjectInput((prev) => !prev)}
+                    className="text-xs font-semibold text-indigo-500 hover:underline cursor-pointer"
+                  >
+                    {showNewSubjectInput ? 'إلغاء' : '+ إضافة مادة مخصصة'}
+                  </button>
+                </div>
+
+                {showNewSubjectInput ? (
+                  <div
+                    className={`p-3 rounded-xl border space-y-2.5 ${
+                      darkMode
+                        ? 'bg-slate-800/70 border-slate-700'
+                        : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <input
+                      type="text"
+                      value={newSubjectName}
+                      onChange={(e) => setNewSubjectName(e.target.value)}
+                      placeholder="اسم المادة الجديدة (مثال: أحياء)"
+                      className={`w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                        darkMode
+                          ? 'bg-slate-900 border-slate-700 text-slate-100'
+                          : 'bg-white border-slate-200 text-slate-900'
+                      }`}
+                    />
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5">
+                        {SUBJECT_COLOR_PALETTE.map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => setNewSubjectColor(c)}
+                            className={`w-6 h-6 rounded-full flex items-center justify-center transition-transform cursor-pointer ${
+                              newSubjectColor === c ? 'scale-110 ring-2 ring-offset-1 ring-indigo-500' : ''
+                            }`}
+                            style={{ backgroundColor: c }}
+                          >
+                            {newSubjectColor === c && (
+                              <Check className="w-3.5 h-3.5 text-white" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAddCustomSubject}
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer"
+                      >
+                        حفظ المادة
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {allSubjects.map((subj) => {
+                      const selected = taskForm.subjectId === subj.id;
+                      return (
+                        <button
+                          key={subj.id}
+                          type="button"
+                          onClick={() =>
+                            setTaskForm((prev) => ({ ...prev, subjectId: subj.id }))
+                          }
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${
+                            selected
+                              ? 'ring-2 ring-indigo-500 border-transparent'
+                              : darkMode
+                              ? 'border-slate-700 bg-slate-800 text-slate-300'
+                              : 'border-slate-200 bg-slate-50 text-slate-700'
+                          }`}
+                          style={
+                            selected
+                              ? {
+                                  backgroundColor: `${subj.color}22`,
+                                  color: subj.color,
+                                }
+                              : undefined
+                          }
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full"
+                            style={{ backgroundColor: subj.color }}
+                          />
+                          {subj.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* الأولوية والمدة والتاريخ */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-sm font-semibold mb-1.5">الأولوية</label>
+                  <select
+                    value={taskForm.priority}
+                    onChange={(e) =>
+                      setTaskForm((prev) => ({ ...prev, priority: e.target.value }))
+                    }
+                    className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                      darkMode
+                        ? 'bg-slate-800 border-slate-700 text-slate-100'
+                        : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
+                  >
+                    <option value="high">عالية</option>
+                    <option value="medium">متوسطة</option>
+                    <option value="low">منخفضة</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold mb-1.5">
+                    المدة (بالدقائق)
+                  </label>
+                  <input
+                    type="number"
+                    min="5"
+                    max="480"
+                    step="5"
+                    value={taskForm.estimatedMinutes}
+                    onChange={(e) =>
+                      setTaskForm((prev) => ({
+                        ...prev,
+                        estimatedMinutes: e.target.value,
+                      }))
+                    }
+                    className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                      darkMode
+                        ? 'bg-slate-800 border-slate-700 text-slate-100'
+                        : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold mb-1.5">التاريخ</label>
+                  <input
+                    type="date"
+                    value={taskForm.date}
+                    onChange={(e) =>
+                      setTaskForm((prev) => ({ ...prev, date: e.target.value }))
+                    }
+                    className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                      darkMode
+                        ? 'bg-slate-800 border-slate-700 text-slate-100'
+                        : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              {/* ملاحظات اختيارية */}
+              <div>
+                <label className="block text-sm font-semibold mb-1.5">
+                  ملاحظات (اختياري)
+                </label>
+                <textarea
+                  rows={3}
+                  value={taskForm.notes}
+                  onChange={(e) =>
+                    setTaskForm((prev) => ({ ...prev, notes: e.target.value }))
+                  }
+                  placeholder="أضف أرقام الصفحات، روابط، أو نقاط مهمة للمراجعة..."
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 resize-none ${
+                    darkMode
+                      ? 'bg-slate-800 border-slate-700 text-slate-100'
+                      : 'bg-slate-50 border-slate-200 text-slate-900'
+                  }`}
+                />
+              </div>
+
+              {/* أزرار الحفظ والإلغاء */}
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsTaskModalOpen(false)}
+                  className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+                    darkMode
+                      ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+                >
+                  {editingTask ? 'حفظ التعديلات' : 'إضافة المهمة'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==========================================
+          نافذة تأكيد الحذف (بدلاً من confirm)
+         ========================================== */}
+      {deleteConfirmTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div
+            className={`animate-fade-up w-full max-w-sm rounded-2xl border p-6 shadow-2xl ${
+              darkMode
+                ? 'bg-slate-900 border-slate-800 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mb-4">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg font-bold mb-1">حذف المهمة؟</h3>
+            <p
+              className={`text-sm mb-5 ${
+                darkMode ? 'text-slate-400' : 'text-slate-500'
+              }`}
+            >
+              هل أنت متأكد من حذف مهمة &quot;{deleteConfirmTask.title}&quot;؟ لا يمكن
+              التراجع عن هذا الإجراء.
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                onClick={() => setDeleteConfirmTask(null)}
+                className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer ${
+                  darkMode
+                    ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                إلغاء
+              </button>
+              <button
+                onClick={handleDeleteTask}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
+              >
+                نعم، احذف
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* إشعار Toast */}
+      {toast && (
+        <div className="fixed bottom-5 left-5 z-50 animate-fade-up">
+          <div
+            className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white ${
+              toast.type === 'error'
+                ? 'bg-rose-600'
+                : toast.type === 'info'
+                ? 'bg-indigo-600'
+                : 'bg-emerald-600'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{toast.message}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// مكون فرعي: إعدادات مؤقت بومودورو
+// ==========================================
+function TimerSettingsPanel({
+  darkMode,
+  focusDuration,
+  breakDuration,
+  onApply,
+  onCancel,
+}) {
+  const [f, setF] = useState(focusDuration);
+  const [b, setB] = useState(breakDuration);
+
+  return (
+    <div
+      className={`mb-4 p-3.5 rounded-xl border space-y-3 ${
+        darkMode
+          ? 'bg-slate-800/70 border-slate-700'
+          : 'bg-slate-50 border-slate-200'
+      }`}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-xs font-semibold mb-1">
+            مدة التركيز (دقيقة)
+          </label>
+          <input
+            type="number"
+            min="1"
+            max="120"
+            value={f}
+            onChange={(e) => setF(e.target.value)}
+            className={`w-full px-2.5 py-1.5 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+              darkMode
+                ? 'bg-slate-900 border-slate-700 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1">
+            مدة الاستراحة (دقيقة)
+          </label>
+          <input
+            type="number"
+            min="1"
+            max="60"
+            value={b}
+            onChange={(e) => setB(e.target.value)}
+            className={`w-full px-2.5 py-1.5 rounded-lg border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+              darkMode
+                ? 'bg-slate-900 border-slate-700 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          />
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+            darkMode
+              ? 'bg-slate-700 text-slate-300'
+              : 'bg-slate-200 text-slate-700'
+          }`}
+        >
+          إلغاء
+        </button>
+        <button
+          type="button"
+          onClick={() => onApply(f, b)}
+          className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 cursor-pointer"
+        >
+          تطبيق
+        </button>
+      </div>
+    </div>
+  );
+}
