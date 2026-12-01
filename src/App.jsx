@@ -239,6 +239,21 @@ export default function App() {
   useEffect(() => { localStorage.setItem('sdt_reminder_enabled', String(reminderEnabled)); }, [reminderEnabled]);
   useEffect(() => { localStorage.setItem('sdt_reminder_time', reminderTime); }, [reminderTime]);
 
+  // Soft tactile audio feedback for every interactive control (buttons, links and icon actions).
+  useEffect(() => {
+    if (!soundEnabled) return undefined;
+    const onInteractiveClick = (event) => {
+      const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+      if (!target || target.closest('[data-no-sound="true"]')) return;
+      const control = target.closest('button, a, [role="button"], input[type="checkbox"]');
+      if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true') return;
+      playStudySound('tap');
+    };
+    document.addEventListener('click', onInteractiveClick, true);
+    return () => document.removeEventListener('click', onInteractiveClick, true);
+  }, [soundEnabled]);
+
+
   useEffect(() => {
     if (!isTimerRunning) {
       cancelTimerNotification().catch((error) => console.warn('Timer notification cancel:', error));
@@ -1663,6 +1678,52 @@ export default function App() {
                   تسجيل الدقائق المنقضية الآن
                 </button>
               )}
+
+              {/* الصوت والإشعارات الحقيقية */}
+              <section className={`mt-4 rounded-2xl border p-3 space-y-3 ${
+                darkMode ? 'border-slate-700 bg-slate-800/60' : 'border-slate-200 bg-slate-50'
+              }`}>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold">الصوت والتفاعلات</p>
+                    <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>نقرة للأزرار ونغمات للإنجاز والمؤقت</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={soundEnabled}
+                    onClick={() => setSoundEnabled((value) => !value)}
+                    className={`min-w-12 h-7 rounded-full p-1 transition-colors ${soundEnabled ? 'bg-indigo-600' : 'bg-slate-400'}`}
+                    aria-label="تشغيل أو إيقاف المؤثرات الصوتية"
+                  >
+                    <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${soundEnabled ? 'translate-x-0' : '-translate-x-5'}`} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => playStudySound('focus')} className="rounded-xl border border-indigo-300/50 px-2 py-2 text-xs font-semibold text-indigo-600 dark:text-indigo-300">معاينة رنين المؤقت</button>
+                  <button type="button" onClick={() => playStudySound('task')} className="rounded-xl border border-emerald-300/50 px-2 py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-300">معاينة إنجاز المهمة</button>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold">إشعارات الجهاز</p>
+                    <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                      {notificationPermission === 'granted' ? 'الإذن مفعّل' : 'يلزم السماح من نافذة Android'}
+                    </p>
+                  </div>
+                  <button type="button" onClick={enableStudyNotifications} className="shrink-0 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white">تفعيل الإشعارات</button>
+                </div>
+                <div className="border-t border-slate-300/40 pt-3 space-y-2">
+                  <label className="flex items-center justify-between gap-2 text-xs font-semibold">
+                    <span>تذكير دراسي يومي</span>
+                    <input type="checkbox" checked={reminderEnabled} onChange={(e) => setReminderEnabled(e.target.checked)} className="h-4 w-4 accent-indigo-600" />
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input aria-label="وقت التذكير اليومي" type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-800" />
+                    <button type="button" onClick={saveDailyReminder} className="rounded-xl bg-slate-800 px-3 py-2 text-xs font-bold text-white">حفظ</button>
+                  </div>
+                </div>
+                <p className={`text-[10px] leading-5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>يمكنك رفض الإذن من Android؛ عندها لن تعمل إشعارات الخلفية. لا يستطيع التطبيق تجاوز اختيارك أو فرض السماح.</p>
+              </section>
             </div>
           </aside>
         </div>
