@@ -52,11 +52,58 @@ const SOUND_FILES = {
   reminder: 'reminder',
 };
 
-export function playStudySound(kind = 'focus') {
+const TONES = {
+  'soft-click': [760, 0.045, 'sine'],
+  'digital-tick': [1180, 0.055, 'square'],
+  'crystal-tap': [1450, 0.12, 'sine'],
+  'success-bright': [[660, 880, 1175], 0.48, 'sine'],
+  marimba: [[523, 659, 784], 0.62, 'triangle'],
+  'crystal-success': [[784, 988, 1318], 0.72, 'sine'],
+  'focus-bell': [[523, 659, 784], 1.05, 'sine'],
+  ascending: [[440, 554, 659, 880], 0.9, 'triangle'],
+  'soft-bell': [[392, 494, 587], 1.1, 'sine'],
+  'soft-ping': [880, 0.42, 'sine'],
+  'double-chime': [[659, 880], 0.72, 'sine'],
+  pulse: [[440, 660, 440], 0.8, 'triangle'],
+};
+
+function playToneSequence(frequencies, duration, waveform = 'sine') {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return false;
+  const context = new AudioContextClass();
+  const notes = Array.isArray(frequencies) ? frequencies : [frequencies];
+  const noteDuration = duration / notes.length;
+  notes.forEach((frequency, index) => {
+    const start = context.currentTime + index * noteDuration;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = waveform;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + noteDuration * 0.92);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(start + noteDuration);
+  });
+  window.setTimeout(() => context.close().catch(() => {}), duration * 1000 + 120);
+  return true;
+}
+
+export function playStudySound(kind = 'focus', choice) {
   if (typeof window === 'undefined') return;
   const now = Date.now();
   if (kind === 'tap' && now - lastTapAt < 65) return;
   if (kind === 'tap') lastTapAt = now;
+  let selected = choice;
+  if (!selected) {
+    try { selected = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}')[kind]; } catch {}
+  }
+  if (selected && selected !== 'classic' && TONES[selected]) {
+    const [frequencies, duration, waveform] = TONES[selected];
+    try { if (playToneSequence(frequencies, duration, waveform)) return; } catch (error) { console.debug('Tone playback unavailable:', error); }
+  }
   try {
     const audio = new Audio(`/sounds/${SOUND_FILES[kind] || SOUND_FILES.focus}.wav`);
     audio.preload = 'auto';
