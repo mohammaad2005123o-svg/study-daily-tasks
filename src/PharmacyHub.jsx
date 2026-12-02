@@ -283,6 +283,10 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const [materials,setMaterials]=useState([]);
   const [materialsLoading,setMaterialsLoading]=useState(false);
   const [materialsError,setMaterialsError]=useState('');
+  const [permissionPrompt,setPermissionPrompt]=useState(false);
+  const [permissionBusy,setPermissionBusy]=useState(false);
+  const [permissionMessage,setPermissionMessage]=useState('');
+
   const skipHistory=useRef(false);
   const firstPage=useRef(true);
   const isMicro=subject==='الأحياء الدقيقة';
@@ -292,6 +296,48 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const surface=darkMode?'bg-slate-900 border-slate-800 text-slate-100':'bg-white border-slate-200 text-slate-900 shadow-sm';
   const muted=darkMode?'text-slate-400':'text-slate-500';
   const pageBg=darkMode?'bg-slate-950 text-slate-100':'bg-slate-50 text-slate-900';
+
+  useEffect(()=>{
+    if(Capacitor.getPlatform()!=='android') return;
+    let active=true;
+    (async()=>{
+      try{
+        const status=await NativeDownloads.checkPermissions();
+        const needsNotification=status?.notifications!=='granted';
+        const needsLegacy=status?.legacyStorage!=='granted';
+        if(active&&(needsNotification||needsLegacy)){
+          const alreadyAsked=localStorage.getItem('study-download-permission-prompt-v1')==='shown';
+          if(!alreadyAsked) setPermissionPrompt(true);
+        }
+      }catch(error){console.warn('Download permission check unavailable:',error);}
+    })();
+    return()=>{active=false;};
+  },[]);
+
+  const requestDownloadPermissions=async()=>{
+    setPermissionBusy(true);setPermissionMessage('');
+    try{
+      const result=await NativeDownloads.requestPermissions();
+      const notificationOk=result?.notifications==='granted'||result?.notifications==='prompt';
+      const storageOk=result?.legacyStorage==='granted'||result?.legacyStorage==='prompt';
+      if(notificationOk&&storageOk){
+        setPermissionMessage('تم ضبط أذونات التنزيل المتاحة. يمكنك الآن تنزيل الملفات.');
+        setPermissionPrompt(false);
+      }else{
+        setPermissionMessage('بعض الأذونات لم تُمنح. يمكنك تفعيل الإشعارات من إعدادات التطبيق. لا يحتاج التنزيل إلى إذن تخزين واسع في إصدارات Android الحديثة، ويمكنك فتح الملف في Chrome.');
+      }
+    }catch(error){
+      setPermissionMessage('لم يكتمل طلب الأذونات: '+(error?.message||'يمكنك المتابعة وفتح الملفات عبر Chrome.'));
+    }finally{
+      setPermissionBusy(false);
+      localStorage.setItem('study-download-permission-prompt-v1','shown');
+    }
+  };
+
+  const dismissPermissionPrompt=()=>{
+    localStorage.setItem('study-download-permission-prompt-v1','shown');
+    setPermissionPrompt(false);
+  };
 
   useEffect(()=>{
     if(firstPage.current){firstPage.current=false;return;}
@@ -396,7 +442,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   };
 
   const openMaterialInBrowser=async item=>{
-    if(!item?.url||!/^https:\\/\\//i.test(item.url)){
+    if(!item?.url||!String(item.url).toLowerCase().startsWith('https://')){
       setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],error:'رابط الملف غير صالح.'}}));
       return;
     }
@@ -496,5 +542,17 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
         <div className="mx-auto mt-1 max-w-3xl text-center text-[9px] opacity-65">{annotationTool==='pen'?'وضع الكتابة نشط • اضغط «التمرير» للتنقل بين الصفحات':annotationTool==='eraser'?'وضع الممحاة نشط • اضغط «التمرير» للتنقل بين الصفحات':'وضع التمرير نشط • اختر القلم للكتابة • تُحفظ الملاحظات تلقائياً'}</div>
       </div>
     </section>}
+      {permissionPrompt&&<div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="download-permission-title">
+        <div className={`w-full max-w-md rounded-3xl border p-5 shadow-2xl ${darkMode?'border-slate-700 bg-slate-900 text-white':'border-slate-200 bg-white text-slate-900'}`} dir="rtl">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600"><Download className="h-6 w-6"/></div>
+          <h2 id="download-permission-title" className="text-lg font-black">تجهيز أذونات التنزيل</h2>
+          <p className={`mt-2 text-sm leading-7 ${muted}`}>حتى تظهر إشعارات تقدم التنزيل، قد يطلب Android إذن الإشعارات. وعلى إصدارات Android القديمة فقط قد يطلب إذن التخزين. لا يحتاج التنزيل إلى إذن الوصول الشامل للملفات في الإصدارات الحديثة.</p>
+          <div className="mt-4 flex flex-col gap-2">
+            <button type="button" disabled={permissionBusy} onClick={requestDownloadPermissions} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{permissionBusy?'جارٍ طلب الأذونات...':'تفعيل الأذونات اللازمة'}</button>
+            <button type="button" onClick={dismissPermissionPrompt} className="min-h-10 rounded-xl bg-slate-500/10 px-4 py-2 text-sm font-bold">ليس الآن</button>
+          </div>
+        </div>
+      </div>}
+      {permissionMessage&&<div className="fixed bottom-4 left-4 right-4 z-[101] mx-auto max-w-md rounded-xl bg-slate-900 px-4 py-3 text-center text-xs font-bold text-white shadow-xl">{permissionMessage}<button onClick={()=>setPermissionMessage('')} className="mr-3 underline">إغلاق</button></div>}
   </main>;
 }
