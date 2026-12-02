@@ -50,18 +50,18 @@ styles.write_text(xml, encoding="utf-8")
 # frame while Chromium creates and paints its first surface.
 def update_style(style_name, style_items):
     global xml
-    pattern = rf"""(<style\\s+name=["']{re.escape(style_name)}["'][^>]*>)(.*?)(</style>)"""
+    pattern = rf"""(<style\s+name=["']{re.escape(style_name)}["'][^>]*>)(.*?)(</style>)"""
     found = re.search(pattern, xml, re.S)
     if not found:
         raise SystemExit(f"Could not find {style_name} in styles.xml")
     block = found.group(2)
     for name, value in style_items.items():
-        item_pattern = rf"""<item\\s+name=["']{re.escape(name)}["'][^>]*>.*?</item>"""
+        item_pattern = rf"""<item\s+name=["']{re.escape(name)}["'][^>]*>.*?</item>"""
         item = f'<item name="{name}">{value}</item>'
         if re.search(item_pattern, block, re.S):
             block = re.sub(item_pattern, item, block, count=1, flags=re.S)
         else:
-            block += f'\\n        {item}'
+            block += f'\n        {item}'
     xml = xml[:found.start(2)] + block + xml[found.end(2):]
 
 update_style("AppTheme", {
