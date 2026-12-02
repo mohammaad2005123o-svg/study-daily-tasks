@@ -10,21 +10,76 @@ const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأد
 // the original PDFs. Keeping the base URL external avoids bundling ~147 MB in the APK.
 const MATERIAL_FILES = [];
 
-function PDFPage({ pdf, pageNumber, zoom }) {
+// Persistent local storage for PDF annotations and prepared downloads.
+const LOCAL_DB = 'study-byorabi-library-v2';
+function openLocalDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(LOCAL_DB, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('annotations')) db.createObjectStore('annotations');
+      if (!db.objectStoreNames.contains('downloads')) db.createObjectStore('downloads');
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function localGet(store, key) {
+  const db = await openLocalDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const request = tx.objectStore(store).get(key);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    tx.oncomplete = () => db.close();
+  });
+}
+async function localSet(store, key, value) {
+  const db = await openLocalDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(value, key);
+    tx.oncomplete = () => { db.close(); resolve(true); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+const documentKey = file => String(file?.id || file?.url || file?.name || 'pdf');
+
+function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSize }) {
   const wrapperRef = useRef(null);
   const canvasRef = useRef(null);
   const [visible, setVisible] = useState(false);
   const [ratio, setRatio] = useState('0.707 / 1');
+  const [strokes, setStrokes] = useState([]);
+  const [annotationsLoaded, setAnnotationsLoaded] = useState(false);
+  const activeStroke = useRef(null);
+  const storageKey = documentKey(file) + ':' + pageNumber;
+
+  useEffect(() => {
+    let live = true;
+    localGet('annotations', storageKey).then(value => {
+      if (live && Array.isArray(value)) setStrokes(value);
+    }).catch(error => console.warn('Annotation restore failed', error))
+      .finally(() => { if (live) setAnnotationsLoaded(true); });
+    return () => { live = false; };
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!annotationsLoaded) return;
+    localSet('annotations', storageKey, strokes).catch(error => console.error('Annotation save failed', error));
+  }, [strokes, storageKey, annotationsLoaded]);
+
   useEffect(() => {
     const node = wrapperRef.current;
     if (!node) return;
     if (!('IntersectionObserver' in window)) { setVisible(true); return; }
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); }
-    }, { rootMargin: '700px 0px' });
+    }, { rootMargin: '900px 0px' });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
   useEffect(() => {
     if (!pdf || !visible || !canvasRef.current) return;
     let cancelled = false;
@@ -35,7 +90,7 @@ function PDFPage({ pdf, pageNumber, zoom }) {
         if (cancelled) return;
         const base = page.getViewport({ scale: 1 });
         setRatio(base.width + ' / ' + base.height);
-        const availableWidth = Math.max(280, Math.min(window.innerWidth - 40, 1100));
+        const availableWidth = Math.max(280, Math.min(window.innerWidth - 28, 1100));
         const scale = (availableWidth / base.width) * zoom;
         const viewport = page.getViewport({ scale });
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -43,8 +98,8 @@ function PDFPage({ pdf, pageNumber, zoom }) {
         const context = canvas.getContext('2d', { alpha: false });
         canvas.width = Math.floor(viewport.width * dpr);
         canvas.height = Math.floor(viewport.height * dpr);
-        canvas.style.width = '100%';
-        canvas.style.height = 'auto';
+        canvas.style.width = viewport.width + 'px';
+        canvas.style.height = viewport.height + 'px';
         task = page.render({ canvasContext: context, viewport: page.getViewport({ scale: scale * dpr }) });
         await task.promise;
       } catch (error) {
@@ -53,13 +108,41 @@ function PDFPage({ pdf, pageNumber, zoom }) {
     })();
     return () => { cancelled = true; try { task?.cancel(); } catch {} };
   }, [pdf, pageNumber, zoom, visible]);
-  return <div ref={wrapperRef} className="mx-auto mb-3 w-full max-w-4xl overflow-hidden rounded-lg bg-white shadow" style={{ aspectRatio: ratio }}>
-    <canvas ref={canvasRef} className="block h-auto w-full" aria-label={'صفحة ' + pageNumber} />
-    {!visible && <div className="h-full w-full animate-pulse bg-slate-100" />}
+
+  const pointFromEvent = event => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return { x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) };
+  };
+  const onPointerDown = event => {
+    if (!annotationTool || !annotationsLoaded) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const point = pointFromEvent(event);
+    if (annotationTool === 'eraser') {
+      const radius = inkSize === 'small' ? .012 : inkSize === 'medium' ? .025 : .045;
+      setStrokes(current => current.filter(stroke => !stroke.points.some(p => Math.hypot(p.x-point.x, p.y-point.y) < radius)));
+      return;
+    }
+    activeStroke.current = { id: Date.now() + Math.random(), color: inkColor, size: inkSize === 'small' ? 2.5 : inkSize === 'medium' ? 5 : 9, points: [point] };
+    setStrokes(current => [...current, activeStroke.current]);
+  };
+  const onPointerMove = event => {
+    if (!activeStroke.current) return;
+    const point = pointFromEvent(event);
+    setStrokes(current => current.map(stroke => stroke.id === activeStroke.current.id ? { ...stroke, points: [...stroke.points, point] } : stroke));
+    activeStroke.current = { ...activeStroke.current, points: [...activeStroke.current.points, point] };
+  };
+  const finishStroke = () => { activeStroke.current = null; };
+
+  return <div ref={wrapperRef} className="relative mx-auto mb-4 overflow-hidden rounded-lg bg-white shadow-xl" style={{ width: 'max-content', minWidth: '100%', aspectRatio: ratio }}>
+    <canvas ref={canvasRef} className="block max-w-none" aria-label={'صفحة ' + pageNumber} />
+    {!visible && <div className="absolute inset-0 min-h-96 w-full animate-pulse bg-slate-100" />}
+    <svg viewBox="0 0 1000 1414" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" style={{ overflow: 'visible', pointerEvents: annotationTool ? 'auto' : 'none', touchAction: annotationTool ? 'none' : 'pan-y pinch-zoom', cursor: annotationTool === 'eraser' ? 'cell' : annotationTool === 'pen' ? 'crosshair' : 'inherit' }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke}>
+      {strokes.map(stroke => <polyline key={stroke.id} points={stroke.points.map(p => (p.x*1000)+','+(p.y*1414)).join(' ')} fill="none" stroke={stroke.color} strokeWidth={stroke.size*2.4} strokeLinecap="round" strokeLinejoin="round" />)}
+    </svg>
   </div>;
 }
-
-function PDFReader({ file, zoom }) {
+function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
   const [pdf, setPdf] = useState(null);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState(0);
@@ -85,7 +168,7 @@ function PDFReader({ file, zoom }) {
   if (error) return <div className="rounded-2xl border border-rose-300 bg-white p-6 text-center text-sm text-rose-700">{error}<div className="mt-3"><a className="font-bold underline" href={file.url} target="_blank" rel="noreferrer">فتح الملف في المتصفح</a></div></div>;
   if (!pdf) return <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-700"><div className="mx-auto mb-3 h-2 max-w-xs overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-emerald-500 transition-all" style={{ width: progress + '%' }} /></div>{progress ? 'جارٍ تحميل بيانات PDF: ' + progress + '%' : 'جارٍ فتح ملف PDF...'}</div>;
   return <div className="mx-auto w-full max-w-4xl" dir="ltr">
-    {Array.from({ length: pdf.numPages }, (_, index) => <PDFPage key={index + 1} pdf={pdf} pageNumber={index + 1} zoom={zoom} />)}
+    {Array.from({ length: pdf.numPages }, (_, index) => <PDFPage key={index + 1} pdf={pdf} pageNumber={index + 1} zoom={zoom} file={file} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} />)}
   </div>;
 }
 
@@ -98,6 +181,10 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const [answers,setAnswers]=useState({});
   const [file,setFile]=useState(null);
   const [zoom,setZoom]=useState(1);
+  const [annotationTool,setAnnotationTool]=useState('');
+  const [inkColor,setInkColor]=useState('#e53935');
+  const [inkSize,setInkSize]=useState('medium');
+  const pinchStart=useRef(null);
   const [loading,setLoading]=useState(false);
   const [loadError,setLoadError]=useState('');
   const [downloadState,setDownloadState]=useState({});
@@ -144,7 +231,24 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   },[page,isMicro,materials.length,materialsError]);
 
   const downloadMaterial=async item=>{
-    if(downloadState[item.id]?.loading)return;
+    const current = downloadState[item.id] || {};
+    if (current.loading) return;
+    if (current.ready) {
+      try {
+        const blob = await localGet('downloads', item.id);
+        if (!blob) throw new Error('النسخة المحضرة غير موجودة');
+        const objectUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = objectUrl; anchor.download = item.name || 'document.pdf';
+        document.body.appendChild(anchor); anchor.click(); anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+        setDownloadState(prev => ({ ...prev, [item.id]: { ...prev[item.id], ready: true, downloaded: true, loading: false, progress: 100, error: '' } }));
+      } catch (error) {
+        console.error(error);
+        setDownloadState(prev => ({ ...prev, [item.id]: { loading: false, ready: false, progress: 0, error: 'تعذّر بدء حفظ الملف على الهاتف. حاول مجدداً.' } }));
+      }
+      return;
+    }
     setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress:0,error:''}}));
     try{
       const response=await fetch(item.url);
@@ -157,10 +261,9 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
         while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.length;setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress:total?Math.min(99,Math.round(received/total*100)):0,error:''}}));}
         blob=new Blob(chunks,{type:'application/pdf'});
       }else blob=await response.blob();
-      const objectUrl=URL.createObjectURL(blob);
-      const anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=item.name||'document.pdf';document.body.appendChild(anchor);anchor.click();anchor.remove();
-      setDownloadState(prev=>({...prev,[item.id]:{loading:false,progress:100,error:''}}));
-      setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+      if (!blob || blob.type && blob.type !== 'application/pdf') blob = new Blob([blob], { type: 'application/pdf' });
+      await localSet('downloads', item.id, blob);
+      setDownloadState(prev => ({ ...prev, [item.id]: { loading: false, ready: true, downloaded: false, progress: 100, error: '' } }));
     }catch(error){console.error(error);setDownloadState(prev=>({...prev,[item.id]:{loading:false,progress:0,error:'تعذّر التنزيل، حاول مجدداً.'}}));}
   };
   useEffect(()=>{
@@ -226,18 +329,26 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       </article>})}
     </section>}
 
-    {page==='viewer'&&file&&<section className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-5xl flex-col gap-3 p-3 sm:p-4">
-      <div className={`sticky top-[64px] z-30 flex flex-wrap items-center gap-2 rounded-2xl border p-3 shadow-sm backdrop-blur-xl ${darkMode?'border-slate-700 bg-slate-900/95':'border-slate-200 bg-white/95'}`}>
-        <div className="min-w-0 flex-1"><b className="block truncate text-sm">{file.name}</b><span className={`text-[11px] ${muted}`}>عارض PDF • تكبير وتصغير وتمرير</span></div>
-        <button type="button" aria-label="تصغير" onClick={()=>setZoom(z=>Math.max(.6,Number((z-.15).toFixed(2))))} className="grid h-10 w-10 place-items-center rounded-xl bg-slate-500/10 text-lg font-black">−</button>
-        <span className="min-w-12 text-center text-xs font-bold tabular-nums">{Math.round(zoom*100)}%</span>
-        <button type="button" aria-label="تكبير" onClick={()=>setZoom(z=>Math.min(2.5,Number((z+.15).toFixed(2))))} className="grid h-10 w-10 place-items-center rounded-xl bg-slate-500/10 text-lg font-black">＋</button>
-        <button type="button" onClick={()=>setZoom(1)} className="rounded-xl bg-slate-500/10 px-3 py-2.5 text-xs font-bold">ملاءمة</button>
-        <a href={file.url} target="_blank" rel="noreferrer" className="rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-bold text-white">فتح مستقل</a>
-        <a href={file.url?file.url+(file.url.includes('?')?'&':'?')+'download=1':undefined} className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white"><Download className="h-4 w-4"/>تنزيل</a>
+    {page==='viewer'&&file&&<section className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-5xl flex-col p-0">
+      <div className={`min-h-[calc(100dvh-142px)] flex-1 overflow-auto overscroll-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:annotationTool?'pan-y':'pan-x pan-y pinch-zoom'}} onTouchStart={event=>{if(event.touches.length===2){const a=event.touches[0],b=event.touches[1];pinchStart.current={distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),zoom};}}} onTouchMove={event=>{if(event.touches.length===2&&pinchStart.current&&!annotationTool){const a=event.touches[0],b=event.touches[1];const distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);setZoom(Math.max(.65,Math.min(3.2,pinchStart.current.zoom*distance/pinchStart.current.distance)));}}} onTouchEnd={()=>{if(!event?.touches?.length)pinchStart.current=null;}}>
+        <PDFReader file={file} zoom={zoom} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} />
       </div>
-      <div className={`min-h-[72dvh] flex-1 overflow-auto overscroll-contain rounded-2xl border p-1 sm:p-2 ${darkMode?'border-slate-800 bg-slate-950':'border-slate-200 bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y pinch-zoom'}}>
-         <PDFReader file={file} zoom={zoom} />
+      <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <button type="button" aria-label="قلم" onClick={()=>setAnnotationTool(v=>v==='pen'?'':'pen')} className={`grid h-11 w-11 place-items-center rounded-xl border transition ${annotationTool==='pen'?'border-indigo-500 bg-indigo-500/15 text-indigo-500':'border-transparent bg-slate-500/10'}`}><span className="text-xl">✎</span></button>
+            {['#e53935','#16a34a','#2563eb'].map(color=><button key={color} type="button" aria-label={`لون ${color}`} onClick={()=>{setInkColor(color);setAnnotationTool('pen');}} className={`h-7 w-7 rounded-full border-2 transition-transform ${inkColor===color&&annotationTool==='pen'?'scale-125 border-slate-500':'border-white/70'}`} style={{backgroundColor:color}} />)}
+          </div>
+          <div className="flex items-center gap-1">
+            {['small','medium','large'].map((size,index)=><button key={size} type="button" onClick={()=>setInkSize(size)} className={`rounded-lg px-2 py-2 text-[10px] font-bold ${inkSize===size?'bg-indigo-600 text-white':'bg-slate-500/10'}`}>{['صغير','متوسط','كبير'][index]}</button>)}
+          </div>
+          <button type="button" onClick={()=>setAnnotationTool(v=>v==='eraser'?'':'eraser')} className={`flex h-11 items-center gap-1 rounded-xl px-3 text-xs font-bold transition ${annotationTool==='eraser'?'bg-rose-500 text-white':'bg-slate-500/10'}`}><span className="text-lg">▱</span> ممحاة</button>
+          <div className="flex items-center gap-1">
+            <button type="button" aria-label="تصغير" onClick={()=>setZoom(z=>Math.max(.65,Number((z-.15).toFixed(2))))} className="grid h-10 w-10 place-items-center rounded-xl bg-slate-500/10 text-lg font-black">−</button>
+            <button type="button" aria-label="تكبير" onClick={()=>setZoom(z=>Math.min(3.2,Number((z+.15).toFixed(2))))} className="grid h-10 w-10 place-items-center rounded-xl bg-slate-500/10 text-lg font-black">＋</button>
+          </div>
+        </div>
+        <div className="mx-auto mt-1 max-w-3xl text-center text-[9px] opacity-55">تُحفظ ملاحظاتك تلقائياً على هذا الجهاز</div>
       </div>
     </section>}
   </main>;
