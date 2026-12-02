@@ -885,6 +885,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
               {authLoading ? 'جاري الاتصال...' : user ? 'محفوظ سحابياً' : 'وضع محلي'}
             </div>
 
+            <button onClick={onOpenSettings} aria-label="إعدادات التطبيق" title="إعدادات التطبيق" className={`p-2.5 rounded-xl border ${darkMode ? 'bg-slate-800 border-slate-700 text-indigo-300' : 'bg-slate-100 border-slate-200 text-indigo-700'}`}><Settings className="w-5 h-5" /></button>
+
             {/* زر تبديل الوضع الفاتح / الداكن */}
             <button
               onClick={() => setDarkMode((prev) => !prev)}
@@ -898,7 +900,6 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
               {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
 
-            <button onClick={onOpenSettings} aria-label="إعدادات التطبيق" title="إعدادات التطبيق" className={`p-2.5 rounded-xl border ${darkMode ? 'bg-slate-800 border-slate-700 text-indigo-300' : 'bg-slate-100 border-slate-200 text-indigo-700'}`}><Settings className="w-5 h-5" /></button>
             {/* زر إضافة مهمة سريعة */}
             <button
               onClick={openAddTaskModal}
