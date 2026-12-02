@@ -44,4 +44,36 @@ for name, value in items.items():
         block += f'\n        {item}'
 xml = xml[:match.start(2)] + block + xml[match.end(2):]
 styles.write_text(xml, encoding="utf-8")
+
+# The splash theme is followed by AppTheme when Android hands control to the
+# WebView. Give both windows the same opaque background to prevent a white
+# frame while Chromium creates and paints its first surface.
+def update_style(style_name, style_items):
+    global xml
+    pattern = rf"""(<style\\s+name=["']{re.escape(style_name)}["'][^>]*>)(.*?)(</style>)"""
+    found = re.search(pattern, xml, re.S)
+    if not found:
+        raise SystemExit(f"Could not find {style_name} in styles.xml")
+    block = found.group(2)
+    for name, value in style_items.items():
+        item_pattern = rf"""<item\\s+name=["']{re.escape(name)}["'][^>]*>.*?</item>"""
+        item = f'<item name="{name}">{value}</item>'
+        if re.search(item_pattern, block, re.S):
+            block = re.sub(item_pattern, item, block, count=1, flags=re.S)
+        else:
+            block += f'\\n        {item}'
+    xml = xml[:found.start(2)] + block + xml[found.end(2):]
+
+update_style("AppTheme", {
+    "android:windowBackground": "@color/splashBackground",
+    "android:statusBarColor": "@color/splashBackground",
+    "android:navigationBarColor": "@color/splashBackground",
+    "android:windowLightStatusBar": "false",
+    "android:windowLightNavigationBar": "false",
+})
+update_style("AppTheme.NoActionBarLaunch", {
+    "android:windowBackground": "@color/splashBackground",
+})
+
+styles.write_text(xml, encoding="utf-8")
 print("Configured Android native splash background #030711 and centered launcher icon.")
