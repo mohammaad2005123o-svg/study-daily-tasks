@@ -272,7 +272,7 @@ function PDFReader({ file, zoom, annotationTool, inkColor, inkSize, onReady }) {
     };
   }, [file.url]);
 
-  if (error) return <div className="rounded-2xl border border-rose-300 bg-white p-6 text-center text-sm text-rose-700">{error}<div className="mt-3"><a className="font-bold underline" href={file.url} target="_blank" rel="noreferrer">فتح الملف في المتصفح</a></div></div>;
+  if (error) return <div className="rounded-2xl border border-rose-300 bg-white p-6 text-center text-sm text-rose-700">{error}</div>;
   if (!pdf) return <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-700"><div className="mx-auto mb-3 h-2 max-w-xs overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-emerald-500 transition-all" style={{ width: progress + '%' }} /></div>{progress ? 'جارٍ تحميل بيانات PDF: ' + progress + '%' : 'جارٍ فتح ملف PDF...'}</div>;
 
   return <div ref={readerRef} className="mx-auto w-full max-w-4xl" dir="ltr"
@@ -397,16 +397,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       return;
     }
     if(Capacitor.getPlatform()!=='android'){
-      // A normal browser download works only when the remote host permits it.
-      const link=document.createElement('a');
-      link.href=item.url;
-      link.target='_blank';
-      link.rel='noopener noreferrer';
-      link.download=item.name||'document.pdf';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setDownloadState(prev=>({...prev,[item.id]:{loading:false,queued:false,downloaded:false,progress:0,error:'تم فتح رابط الملف. استخدم تنزيل/حفظ من عارض الملف إذا لم يبدأ التنزيل تلقائياً.'}}));
+      setDownloadState(prev=>({...prev,[item.id]:{loading:false,queued:false,downloaded:false,progress:0,error:'الحفظ المباشر إلى مجلد Downloads متاح في تطبيق Android فقط.'}}));
       return;
     }
     setDownloadState(prev=>({...prev,[item.id]:{loading:true,queued:false,downloaded:false,progress:0,error:''}}));
@@ -421,12 +412,10 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       const downloadId=Number(result?.downloadId);
       if(!Number.isFinite(downloadId)||downloadId<=0)throw new Error('Android لم يُرجع معرّف تنزيل صالحاً');
       setDownloadState(prev=>({...prev,[item.id]:{loading:true,queued:true,downloaded:false,progress:0,error:'',downloadId}}));
-      let consecutiveErrors=0;
       while(true){
-        await new Promise(resolve=>setTimeout(resolve,1500));
+        await new Promise(resolve=>setTimeout(resolve,1000));
         try{
           const status=await NativeDownloads.getDownloadStatus({downloadId});
-          consecutiveErrors=0;
           const total=Number(status.totalBytes)||0;
           const received=Number(status.bytesDownloaded)||0;
           const progress=total>0?Math.min(99,Math.floor(received/total*100)):0;
@@ -434,31 +423,16 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
             setDownloadState(prev=>({...prev,[item.id]:{loading:false,queued:false,downloaded:true,progress:100,error:'',downloadId}}));
             break;
           }
-          if(status.status==='FAILED'){
-            throw new Error('فشل Android DownloadManager، رمز الخطأ: '+status.reason);
-          }
-          setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],loading:true,queued:true,downloaded:false,progress,error:''}}));
+          if(status.status==='FAILED')throw new Error('فشل Android DownloadManager، رمز الخطأ: '+status.reason);
+          setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],loading:true,queued:true,downloaded:false,progress,error:'',indeterminate:total<=0}}));
         }catch(error){
           if(String(error?.message||'').includes('فشل Android DownloadManager'))throw error;
-          consecutiveErrors++;
-          // Do not cancel or report failure for a download already accepted by Android.
-          // DownloadManager continues in the system even if status polling is temporarily unavailable.
-          if(consecutiveErrors>=8){
-            setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],loading:false,queued:true,downloaded:false,error:'أُرسل الملف إلى مدير تنزيلات Android. تابع تقدمه من إشعارات الهاتف أو مجلد Downloads.'}}));
-            break;
-          }
+          setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],loading:true,queued:true,downloaded:false,error:'جارٍ تحديث حالة التنزيل من مدير تنزيلات Android...'}}));
         }
       }
     }catch(error){
       console.error('Native PDF download failed:',error);
-      // Reliable fallback: hand the original HTTPS URL to Android's external browser.
-      try{
-        await NativeDownloads.openInBrowser({url:item.url.trim()});
-        setDownloadState(prev=>({...prev,[item.id]:{loading:false,queued:false,downloaded:false,progress:0,error:'تعذّر التنزيل المباشر داخل التطبيق، لذلك فتحنا رابط الملف في المتصفح. اضغط تنزيل أو Download لحفظه في الهاتف.'}}));
-      }catch(browserError){
-        console.error('Could not open external browser:',browserError);
-        setDownloadState(prev=>({...prev,[item.id]:{loading:false,queued:false,downloaded:false,progress:0,error:'تعذّر بدء التنزيل وفتح المتصفح. استخدم زر «فتح في Chrome» أدناه أو تحقق من اتصال الإنترنت.'}}));
-      }
+      setDownloadState(prev=>({...prev,[item.id]:{loading:false,queued:false,downloaded:false,progress:0,error:'تعذّر بدء التنزيل على الهاتف: '+(error?.message||'تحقق من الأذونات والاتصال ثم أعد المحاولة.')}}));
     }
   };
 
@@ -475,20 +449,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
 
   useEffect(()=>()=>{if(file?.localObjectUrl&&file.url)URL.revokeObjectURL(file.url);},[file]);
 
-  const openMaterialInBrowser=async item=>{
-    if(!item?.url||!String(item.url).toLowerCase().startsWith('https://')){
-      setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],error:'رابط الملف غير صالح.'}}));
-      return;
-    }
-    try{
-      if(Capacitor.getPlatform()==='android') await NativeDownloads.openInBrowser({url:item.url.trim()});
-      else window.open(item.url,'_blank','noopener,noreferrer');
-      setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],loading:false,queued:false,error:'فتحنا رابط الملف في المتصفح. اختر تنزيل/Download لحفظه على الهاتف.'}}));
-    }catch(error){
-      console.error('Open browser failed:',error);
-      setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],loading:false,queued:false,error:'لم نتمكن من فتح المتصفح: '+(error?.message||'حاول مجدداً')}}));
-    }
-  };
+
   useEffect(()=>{
     if(page!=='quiz'||!isMicro||questions.length)return;
     let live=true;setLoading(true);
@@ -545,12 +506,11 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       {isMicro&&materials.map(item=>{const state=downloadState[item.id]||{};return <article key={item.id} className={`overflow-hidden rounded-2xl border ${surface}`}>
         <div className="flex w-full items-center gap-3 p-4 text-right"><FileText className="h-9 w-9 shrink-0 text-rose-500"/><span className="min-w-0 flex-1"><b className="block break-words text-sm leading-6">{item.name}</b><small className={muted}>{item.size?(`${(item.size/1048576).toFixed(1)} MB • PDF`):'ملف PDF'}</small></span></div>
         <div className="px-4 pb-3"><button type="button" onClick={()=>openMaterial(item)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white transition hover:bg-emerald-700"><FileText className="h-4 w-4"/>{readerReady[item.id]?'فتح الملف':'تحميل الملف وعرضه'}</button>
-          {readerReady[item.id]&&<button type="button" disabled={state.loading||state.queued||state.downloaded} onClick={()=>downloadMaterial(item)} className="mt-2 mx-auto flex min-h-9 w-[82%] items-center justify-center gap-2 rounded-lg bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 px-3 py-2 text-[11px] font-extrabold text-amber-950 shadow-sm shadow-amber-500/20 disabled:opacity-70"><Download className="h-3.5 w-3.5"/>{state.downloaded?'تم حفظه في الهاتف':state.queued?'التنزيل جارٍ في الخلفية':state.loading?'جارٍ حفظ الملف...':'حفظ نسخة في الهاتف'}</button>}
-          {(state.loading||state.queued||state.downloaded)&&<div className={`mt-2 h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-700':'bg-emerald-100'}`} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={state.progress||0}><div className="h-full rounded-full bg-emerald-500 transition-all duration-200" style={{width:(state.progress||0)+'%'}}/></div>}
-          {(state.loading||state.queued)&&<p className={`mt-1 text-center text-[11px] ${muted}`}>{state.progress?state.progress+'% تم تنزيله':state.loading?'جارٍ إرسال الملف إلى مدير تنزيلات Android...':'التنزيل مستمر في الخلفية. تحقق من إشعارات الهاتف.'}</p>}
-          {state.downloaded&&!state.loading&&!state.queued&&<p className="mt-1 text-center text-[11px] text-emerald-500">اكتمل التنزيل. ستجد الملف في مجلد Downloads في الهاتف.</p>}
+          {readerReady[item.id]&&<button type="button" disabled={state.loading||state.queued||state.downloaded} onClick={()=>downloadMaterial(item)} className="mt-2 mx-auto flex min-h-9 w-[82%] items-center justify-center gap-2 rounded-lg bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 px-3 py-2 text-[11px] font-extrabold text-amber-950 shadow-sm shadow-amber-500/20 disabled:opacity-70"><Download className="h-3.5 w-3.5"/>{state.downloaded?'تم التحميل إلى الهاتف بنجاح':state.queued?'التنزيل جارٍ في الخلفية':state.loading?'جارٍ حفظ الملف...':'حفظ النسخة في الهاتف'}</button>}
+          {(state.loading||state.queued||state.downloaded)&&<div className={`mt-2 h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-700':'bg-emerald-100'}`} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={state.progress||0}><div className={`h-full rounded-full bg-emerald-500 transition-all duration-300 ${state.indeterminate?'w-1/3 animate-pulse':''}`} style={state.indeterminate?undefined:{width:(state.progress||0)+'%'}}/></div>}
+          {(state.loading||state.queued)&&<p className={`mt-1 text-center text-[11px] ${muted}`}>{state.progress?state.progress+'% تم تنزيله':state.loading?'جارٍ إرسال الملف إلى مدير تنزيلات Android...':'التنزيل مستمر في الخلفية.'}</p>}
+          {state.downloaded&&!state.loading&&!state.queued&&<p className="mt-1 text-center text-[11px] text-emerald-500">تم التحميل إلى الهاتف بنجاح. ستجد الملف في مجلد Downloads.</p>}
           {state.error&&<p className="mt-2 text-center text-xs text-rose-500">{state.error}</p>}
-          <button type="button" onClick={()=>openMaterialInBrowser(item)} className="mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"><ExternalLink className="h-4 w-4"/> فتح الملف في Chrome / المتصفح</button>
         </div>
       </article>})}
     </section>}
