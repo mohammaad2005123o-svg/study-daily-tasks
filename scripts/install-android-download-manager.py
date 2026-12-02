@@ -31,23 +31,36 @@ public class NativeDownloadsPlugin extends Plugin {
         String url = call.getString("url");
         String fileName = call.getString("fileName", "study-material.pdf");
         String title = call.getString("title", fileName);
-        if (url == null || !url.startsWith("https://")) {
+        if (url == null || !url.trim().toLowerCase().startsWith("https://")) {
             call.reject("A secure HTTPS download URL is required.");
             return;
         }
-        fileName = fileName == null ? "study-material.pdf" : fileName.replace("/", "_").replace("\\", "_").trim();
+        fileName = fileName == null ? "study-material.pdf" : fileName.trim();
+        fileName = fileName.replaceAll("[\\\\/:*?\"<>|\\\\p{Cntrl}]", "_");
         if (fileName.isEmpty()) fileName = "study-material.pdf";
         if (!fileName.toLowerCase().endsWith(".pdf")) fileName += ".pdf";
         try {
             DownloadManager manager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
-            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+            if (manager == null) {
+                call.reject("Android DownloadManager is unavailable on this device.");
+                return;
+            }
+            Uri downloadUri = Uri.parse(url.trim());
+            if (downloadUri.getHost() == null) {
+                call.reject("The PDF download URL is malformed.");
+                return;
+            }
+            DownloadManager.Request request = new DownloadManager.Request(downloadUri);
             request.setTitle(title == null ? fileName : title);
-            request.setDescription("Study_By-Orabi • حفظ الملف في مجلد التنزيلات");
+            request.setDescription("Study_By-Orabi • تنزيل مباشر إلى مجلد Downloads");
             request.setMimeType("application/pdf");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+            request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI | DownloadManager.Request.NETWORK_MOBILE);
             request.setAllowedOverMetered(true);
             request.setAllowedOverRoaming(false);
+            request.addRequestHeader("Accept", "application/pdf,application/octet-stream;q=0.9,*/*;q=0.8");
+            request.addRequestHeader("User-Agent", "Study_By-Orabi-Android");
             long id = manager.enqueue(request);
             JSObject result = new JSObject();
             result.put("downloadId", id);
