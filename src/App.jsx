@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+const NativeDownloads = registerPlugin('NativeDownloads');
 import AppSettings from './AppSettings.jsx';
 import PharmacyHub from './PharmacyHub.jsx';
 import { playStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -2144,6 +2146,12 @@ function App() {
   useEffect(() => { localStorage.setItem('sdt_sound_choices', JSON.stringify(soundChoices)); }, [soundChoices]);
   const [setupDone, setSetupDone] = useState(() => localStorage.getItem('sdt_first_run_done') === 'true');
   const [permissionStatus, setPermissionStatus] = useState('default');
+  useEffect(() => {
+    // Re-open the first-run permission gate once for existing installs after this update.
+    if (Capacitor.getPlatform() === 'android' && localStorage.getItem('sdt_download_permissions_setup') !== 'true') {
+      setSetupDone(false);
+    }
+  }, []);
   useEffect(() => { localStorage.setItem('sdt_theme', darkMode ? 'dark' : 'light'); }, [darkMode]);
   // صوت تفاعلي موحّد لكل عناصر التحكم في التطبيق، بما فيها المكتبة والأسئلة والإعدادات.
   useEffect(() => {
@@ -2173,7 +2181,24 @@ function App() {
     return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
   }, [section]);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
-  const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
+  const finishSetup = async ask => {
+    if (ask) {
+      const status = await requestStudyNotificationPermission();
+      setPermissionStatus(status);
+      if (status !== 'granted') return;
+      if (Capacitor.getPlatform() === 'android') {
+        try {
+          const downloadPermissions = await NativeDownloads.requestPermissions();
+          console.info('Android download permissions:', downloadPermissions);
+        } catch (error) {
+          console.warn('Download permissions were not fully granted:', error);
+        }
+      }
+    }
+    localStorage.setItem('sdt_download_permissions_setup', 'true');
+    localStorage.setItem('sdt_first_run_done', 'true');
+    setSetupDone(true);
+  };
   return (
     <div dir="rtl" className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
       {showSplash && <div className="sdt-splash" aria-hidden="true">
@@ -2184,7 +2209,7 @@ function App() {
         <div className="sdt-splash-title">study_ByOrabi</div>
         <div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div>
       </div>}
-      {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">قبل الدخول، اطلب إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات والإنجازات. سيظهر طلب Android فوق هذه الشاشة ولن تحتاج إلى مغادرة التطبيق.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
+      {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">قبل الدخول، فعّل الإشعارات اللازمة للتذكيرات، وأذونات التنزيل التي يدعمها إصدار Android على جهازك. سيطلب النظام الأذونات المناسبة فقط؛ ولا يحتاج حفظ ملفات PDF إلى إذن تثبيت تطبيقات من مصادر خارجية.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
       {setupDone && section === 'home' && (
         <main className={`min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
           <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
