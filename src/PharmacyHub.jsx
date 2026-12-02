@@ -3,8 +3,8 @@ import { loadMicrobiologyQuestions } from './microbiology-questions.js';
 
 const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة'];
 const MATERIAL_FILES = [
-  { id: 'automation-pdf', name: 'أتمتة أحياء دقيقة.pdf', url: '/materials/automated-microbiology.pdf', note: 'دورات وأسئلة محلولة' },
-  { id: 'important-pdf', name: 'تحديد المهم على مقرر الأحياء الدقيقة.pdf', url: '/materials/microbiology-important.pdf', note: 'ملف تحديد المهم للمقرر' },
+  { id: 'automation-pdf', name: 'أتمتة أحياء دقيقة.pdf', url: '/materials/automated-microbiology.pdf', note: 'دورات وأسئلة محلولة • جارٍ تجهيز نسخة العرض داخل التطبيق' },
+  { id: 'important-pdf', name: 'تحديد المهم على مقرر الأحياء الدقيقة.pdf', url: '/materials/microbiology-important.pdf', note: 'ملف تحديد المهم للمقرر • جارٍ تجهيز نسخة العرض داخل التطبيق' },
 ];
 
 function shuffle(items) {
@@ -187,10 +187,10 @@ export default function PharmacyHub({ onHome }) {
           <h1 className="text-xl font-black mb-4">ملفّات {subject}</h1>
           {!isMicro ? <div className={panel+' p-8 text-center text-slate-400'}>قائمة فارغة</div> : MATERIAL_FILES.map((item) => (
             <article key={item.id} className={panel+' p-4'}>
-              <button onClick={() => { setFile(item); setPage('viewer'); }} className="w-full text-right">
-                <div className="flex items-center gap-3"><span className="text-2xl">📄</span><span className="flex-1"><b className="block text-sm">{item.name}</b><small className="text-slate-400">{item.note}</small></span><span>‹</span></div>
-              </button>
-              <a href={item.url} download className="mt-3 inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white">تحميل PDF</a>
+              <div className="w-full text-right">
+                <div className="flex items-center gap-3"><span className="text-2xl">📄</span><span className="flex-1"><b className="block text-sm">{item.name}</b><small className="text-slate-400">{item.note}</small></span><span className="text-xs text-amber-300">قيد التجهيز</span></div>
+              </div>
+              <button disabled className="mt-3 inline-flex rounded-lg bg-slate-700 px-4 py-2 text-xs font-bold text-slate-400 cursor-not-allowed">سيُتاح العرض والتحميل بعد إرفاق الملف</button>
             </article>
           ))}
         </section>
