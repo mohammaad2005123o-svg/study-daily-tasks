@@ -25,6 +25,7 @@ export default function PharmacyHub({ onHome }) {
   const [file, setFile] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const isMicro = subject === 'الأحياء الدقيقة';
   const answered = Object.keys(answers).length;
   const score = questions.reduce((sum, q, i) => sum + (answers[i] === q.correct ? 1 : 0), 0);
@@ -37,9 +38,11 @@ export default function PharmacyHub({ onHome }) {
     loadMicrobiologyQuestions().then((items) => {
       if (!live) return;
       setQuestions(shuffle(items).slice(0, 100));
+      setLoadError('');
       setLoading(false);
     }).catch((error) => {
       console.error('Question bank load failed:', error);
+      setLoadError('بنك الأسئلة لم يُنشر بعد.');
       setLoading(false);
     });
     return () => { live = false; };
@@ -63,12 +66,14 @@ export default function PharmacyHub({ onHome }) {
 
   const restartQuiz = async () => {
     setAnswers({});
+    setLoadError('');
     setQuestions([]);
     setLoading(true);
     try {
       const items = await loadMicrobiologyQuestions();
       setQuestions(shuffle(items).slice(0, 100));
-    } finally { setLoading(false); }
+    } catch (error) { setLoadError('تعذّر تحميل بنك الأسئلة.'); }
+    finally { setLoading(false); }
   };
 
   const shell = 'min-h-screen bg-slate-950 text-slate-100';
@@ -145,6 +150,7 @@ export default function PharmacyHub({ onHome }) {
             </div>
           )}
           {loading && <div className={panel + ' p-8 text-center'}>جارٍ تجهيز الأسئلة...</div>}
+          {!loading && loadError && <div className={panel + ' p-8 text-center'}><div className='text-2xl mb-3'>⚠️</div><b>{loadError}</b><p className='text-xs text-slate-400 mt-2'>لم أضع أسئلة تجريبية أو إجابات مخمّنة مكان أسئلة الملف الأصلي.</p></div>}
           {!loading && questions.map((q, i) => (
             <article key={q.id + '-' + i} className={panel + ' p-4 sm:p-5 space-y-4'}>
               <div className="flex items-center justify-between gap-3">
