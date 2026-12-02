@@ -392,7 +392,8 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const downloadMaterial=async item=>{
     const current=downloadState[item.id]||{};
     if(current.loading||current.queued)return;
-    if(!item?.url||!/^https:\/\//i.test(item.url)){
+    const downloadUrl=item?.downloadUrl||item?.url;
+    if(!downloadUrl||!/^https:\/\//i.test(downloadUrl)){
       setDownloadState(prev=>({...prev,[item.id]:{loading:false,queued:false,downloaded:false,progress:0,error:'رابط الملف غير صالح. أعد تحميل قائمة الملفات.'}}));
       return;
     }
@@ -405,7 +406,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       // Android DownloadManager downloads directly from the public Blob URL,
       // independently of the WebView and continues after the app is closed.
       const result=await NativeDownloads.enqueue({
-        url:item.url.trim(),
+        url:downloadUrl.trim(),
         fileName:item.name||'study-material.pdf',
         title:item.name||'تنزيل ملف الدراسة'
       });
@@ -441,7 +442,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     try{
       const cached=await localGet('downloads',documentKey(item));
       if(cached instanceof Blob&&cached.size>0){
-        nextFile={...item,url:URL.createObjectURL(cached),localObjectUrl:true};
+        nextFile={...item,url:URL.createObjectURL(cached),downloadUrl:item.url,localObjectUrl:true};
       }
     }catch(error){console.warn('Could not read cached PDF; opening the online copy:',error);}
     setFile(nextFile);setZoom(1);setPage('viewer');
