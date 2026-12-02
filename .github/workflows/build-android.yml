@@ -23,13 +23,13 @@ jobs:
       - name: Check permanent signing secrets
         shell: bash
         env:
-          ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "\${!name}" ]; then
+            if [ -z "${!name}" ]; then
               echo "::error::Missing GitHub Actions secret: $name"
               exit 1
             fi
@@ -37,7 +37,7 @@ jobs:
           echo "All permanent Android signing secrets are configured."
       - name: Prepare signing key
         env:
-          ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/study-byorabi-upload.jks"
           chmod 600 "$RUNNER_TEMP/study-byorabi-upload.jks"
@@ -99,17 +99,17 @@ jobs:
         run: python scripts/configure-android-release.py
       - name: Build signed release APK
         env:
-          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease
       - name: Name APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "Study_By-Orabi_\${APP_VERSION}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "Study_By-Orabi_${APP_VERSION}.apk"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Study_By-Orabi_\${{ steps.version.outputs.value }}
-          path: Study_By-Orabi_\${{ steps.version.outputs.value }}.apk
+          name: Study_By-Orabi_${{ steps.version.outputs.value }}
+          path: Study_By-Orabi_${{ steps.version.outputs.value }}.apk
           if-no-files-found: error
           retention-days: 30
       - name: Increment version for the next release
