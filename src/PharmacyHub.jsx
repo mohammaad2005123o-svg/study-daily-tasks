@@ -58,7 +58,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       .catch(error=>{console.error(error);if(live)setMaterialsError('تعذّر الاتصال بمخزن الملفات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');})
       .finally(()=>{if(live)setMaterialsLoading(false);});
     return()=>{live=false;};
-  },[page,isMicro,materials.length,materialsLoading,materialsError]);
+  },[page,isMicro,materials.length,materialsError]);
 
   const downloadMaterial=async item=>{
     if(downloadState[item.id]?.loading)return;
