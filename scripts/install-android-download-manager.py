@@ -161,12 +161,14 @@ if "NativeDownloadsPlugin.class" not in source:
 
 manifest = Path("android/app/src/main/AndroidManifest.xml")
 text = manifest.read_text(encoding="utf-8")
-permission = '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
-if "android.permission.WRITE_EXTERNAL_STORAGE" not in text:
-    text = text.replace(
-        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
-        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n' + permission,
-        1,
-    )
+permissions = [
+    '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+    '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
+]
+manifest_header = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+for permission in permissions:
+    permission_name = re.search(r'android:name="([^"]+)"', permission).group(1)
+    if permission_name not in text:
+        text = text.replace(manifest_header, manifest_header + '\\n' + permission, 1)
 manifest.write_text(text, encoding="utf-8")
 print("Installed NativeDownloads Capacitor plugin using Android DownloadManager.")
