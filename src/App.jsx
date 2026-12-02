@@ -2197,6 +2197,7 @@ function App() {
       }
     }
     localStorage.setItem('sdt_download_permissions_setup', 'true');
+    localStorage.setItem('study-download-permission-prompt-v1', 'shown');
     localStorage.setItem('sdt_first_run_done', 'true');
     setSetupDone(true);
   };
