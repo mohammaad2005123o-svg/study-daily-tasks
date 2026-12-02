@@ -240,9 +240,24 @@ function PDFReader({ file, zoom, annotationTool, inkColor, inkSize, onReady }) {
       loadingTask.onProgress = ({ loaded, total }) => {
         if (active && total) setProgress(Math.min(99, Math.round(loaded / total * 100)));
       };
-      loadingTask.promise.then(document => {
-        if (active) { setPdf(document); setProgress(100); onReady?.(true); }
-        else document.destroy();
+      loadingTask.promise.then(async document => {
+        try {
+          // Fetch the complete PDF once and persist it locally. The green action
+          // becomes "Open file" only after this cache is prepared.
+          const bytes = await document.getData();
+          if (!active) { document.destroy(); return; }
+          try {
+            await localSet('downloads', documentKey(file), new Blob([bytes], { type: 'application/pdf' }));
+          } catch (cacheError) {
+            console.warn('Local PDF cache could not be saved; keeping the live reader available:', cacheError);
+          }
+          if (active) { setPdf(document); setProgress(100); onReady?.(true); }
+          else document.destroy();
+        } catch (reason) {
+          if (active) setError('تعذّر تحميل ملف PDF كاملاً. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+          console.error('PDF full download failed', reason);
+          try { document.destroy(); } catch {}
+        }
       }).catch(reason => {
         if (active) setError('تعذّر فتح ملف PDF. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
         console.error('PDF load failed', reason);
@@ -447,6 +462,19 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     }
   };
 
+  const openMaterial=async item=>{
+    let nextFile=item;
+    try{
+      const cached=await localGet('downloads',documentKey(item));
+      if(cached instanceof Blob&&cached.size>0){
+        nextFile={...item,url:URL.createObjectURL(cached),localObjectUrl:true};
+      }
+    }catch(error){console.warn('Could not read cached PDF; opening the online copy:',error);}
+    setFile(nextFile);setZoom(1);setPage('viewer');
+  };
+
+  useEffect(()=>()=>{if(file?.localObjectUrl&&file.url)URL.revokeObjectURL(file.url);},[file]);
+
   const openMaterialInBrowser=async item=>{
     if(!item?.url||!String(item.url).toLowerCase().startsWith('https://')){
       setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],error:'رابط الملف غير صالح.'}}));
@@ -516,7 +544,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       {isMicro&&!materialsLoading&&!materialsError&&materials.length===0&&<div className={`rounded-2xl border p-8 text-center text-sm ${surface}`}>لا توجد ملفات PDF في مساحة تخزين الأحياء الدقيقة حالياً.</div>}
       {isMicro&&materials.map(item=>{const state=downloadState[item.id]||{};return <article key={item.id} className={`overflow-hidden rounded-2xl border ${surface}`}>
         <div className="flex w-full items-center gap-3 p-4 text-right"><FileText className="h-9 w-9 shrink-0 text-rose-500"/><span className="min-w-0 flex-1"><b className="block break-words text-sm leading-6">{item.name}</b><small className={muted}>{item.size?(`${(item.size/1048576).toFixed(1)} MB • PDF`):'ملف PDF'}</small></span></div>
-        <div className="px-4 pb-3"><button type="button" onClick={()=>{setFile(item);setZoom(1);setPage('viewer');}} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white transition hover:bg-emerald-700"><FileText className="h-4 w-4"/>{readerReady[item.id]?'فتح الملف':'تحميل الملف وعرضه'}</button>
+        <div className="px-4 pb-3"><button type="button" onClick={()=>openMaterial(item)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white transition hover:bg-emerald-700"><FileText className="h-4 w-4"/>{readerReady[item.id]?'فتح الملف':'تحميل الملف وعرضه'}</button>
           {readerReady[item.id]&&<button type="button" disabled={state.loading||state.queued||state.downloaded} onClick={()=>downloadMaterial(item)} className="mt-2 mx-auto flex min-h-9 w-[82%] items-center justify-center gap-2 rounded-lg bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 px-3 py-2 text-[11px] font-extrabold text-amber-950 shadow-sm shadow-amber-500/20 disabled:opacity-70"><Download className="h-3.5 w-3.5"/>{state.downloaded?'تم حفظه في الهاتف':state.queued?'التنزيل جارٍ في الخلفية':state.loading?'جارٍ حفظ الملف...':'حفظ نسخة في الهاتف'}</button>}
           {(state.loading||state.queued||state.downloaded)&&<div className={`mt-2 h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-700':'bg-emerald-100'}`} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={state.progress||0}><div className="h-full rounded-full bg-emerald-500 transition-all duration-200" style={{width:(state.progress||0)+'%'}}/></div>}
           {(state.loading||state.queued)&&<p className={`mt-1 text-center text-[11px] ${muted}`}>{state.progress?state.progress+'% تم تنزيله':state.loading?'جارٍ إرسال الملف إلى مدير تنزيلات Android...':'التنزيل مستمر في الخلفية. تحقق من إشعارات الهاتف.'}</p>}
