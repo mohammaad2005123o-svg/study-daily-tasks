@@ -2,10 +2,22 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
 const CHANNELS = {
-  focus: { id: 'study_focus_v2', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
-  task: { id: 'study_tasks_v2', name: 'إنجاز المهام', sound: 'task_complete' },
-  reminder: { id: 'study_reminders_v2', name: 'التذكيرات الدراسية', sound: 'reminder' },
+  focus: { id: 'study_focus_v3', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
+  task: { id: 'study_tasks_v3', name: 'إنجاز المهام', sound: 'task_complete' },
+  reminder: { id: 'study_reminders_v3', name: 'التذكيرات والاستراحة', sound: 'reminder' },
 };
+const NOTIFICATION_SOUND_CHOICES = {
+  focus: { 'focus-bell': 'focus_bell', ascending: 'focus_ascending', 'soft-bell': 'focus_soft_bell' },
+  task: { 'success-bright': 'success_bright', marimba: 'success_marimba', 'crystal-success': 'success_crystal' },
+  reminder: { 'soft-ping': 'reminder_soft_ping', 'double-chime': 'reminder_double_chime', pulse: 'reminder_pulse' },
+};
+function getSelectedChannel(kind) {
+  const base = CHANNELS[kind] || CHANNELS.focus;
+  let choice = 'classic';
+  try { choice = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}')[kind] || 'classic'; } catch {}
+  const sound = NOTIFICATION_SOUND_CHOICES[kind]?.[choice] || base.sound;
+  return { id: `${base.id}_${choice}`, name: `${base.name} — ${choice}`, sound };
+}
 const TIMER_NOTIFICATION_ID = 9410;
 const DAILY_REMINDER_ID = 9411;
 let channelsReady = false;
@@ -29,18 +41,23 @@ export async function requestStudyNotificationPermission() {
 
 async function ensureChannels() {
   if (!Capacitor.isNativePlatform() || channelsReady) return;
-  for (const channel of Object.values(CHANNELS)) {
-    await LocalNotifications.createChannel({
-      id: channel.id,
-      name: channel.name,
-      description: 'إشعارات تطبيق study_ByOrabi',
-      importance: 5,
-      visibility: 1,
-      sound: channel.sound,
-      vibration: true,
-      lights: true,
-      lightColor: '#6366f1',
-    });
+  for (const [kind, base] of Object.entries(CHANNELS)) {
+    const choices = Object.entries(NOTIFICATION_SOUND_CHOICES[kind] || {});
+    const channels = [{ id: `${base.id}_classic`, name: `${base.name} — classic`, sound: base.sound },
+      ...choices.map(([choice, sound]) => ({ id: `${base.id}_${choice}`, name: `${base.name} — ${choice}`, sound }))];
+    for (const channel of channels) {
+      await LocalNotifications.createChannel({
+        id: channel.id,
+        name: channel.name,
+        description: 'إشعارات تطبيق study_ByOrabi',
+        importance: 5,
+        visibility: 1,
+        sound: channel.sound,
+        vibration: true,
+        lights: true,
+        lightColor: '#6366f1',
+      });
+    }
   }
   channelsReady = true;
 }
@@ -121,7 +138,7 @@ export async function scheduleTimerNotification(seconds, mode = 'focus') {
   const permission = await LocalNotifications.checkPermissions();
   if (permission.display !== 'granted') return;
   await LocalNotifications.cancel({ notifications: [{ id: TIMER_NOTIFICATION_ID }] });
-  const channel = mode === 'focus' ? CHANNELS.focus : CHANNELS.reminder;
+  const channel = getSelectedChannel(mode === 'focus' ? 'focus' : 'reminder');
   await LocalNotifications.schedule({
     notifications: [{
       id: TIMER_NOTIFICATION_ID,
@@ -154,7 +171,7 @@ export async function scheduleDailyReminder(time = '19:00') {
       title: 'موعد الدراسة',
       body: 'حان وقت مراجعة مهامك الدراسية وتحقيق تقدم جديد.',
       schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true },
-      channelId: CHANNELS.reminder.id,
+      channelId: getSelectedChannel('reminder').id,
       extra: { type: 'daily-study-reminder' },
     }],
   });
@@ -176,7 +193,7 @@ export async function showStudyNotification(title, body, kind = 'focus') {
   await ensureChannels();
   const permission = await LocalNotifications.checkPermissions();
   if (permission.display !== 'granted') return;
-  const channel = CHANNELS[kind] || CHANNELS.focus;
+  const channel = getSelectedChannel(kind === 'task' ? 'task' : kind === 'reminder' ? 'reminder' : 'focus');
   await LocalNotifications.schedule({
     notifications: [{
       id: Math.floor(Date.now() % 2000000000),
