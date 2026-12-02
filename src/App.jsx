@@ -2153,7 +2153,10 @@ function App() {
   const [permissionStatus, setPermissionStatus] = useState('default');
   useEffect(() => { localStorage.setItem('sdt_theme', darkMode ? 'dark' : 'light'); }, [darkMode]);
   useEffect(() => {
-    const onPopState = (event) => setSection(event.state?.appSection || 'home');
+    const onPopState = (event) => {
+      if (event.state?.appSection) setSection(event.state.appSection);
+      else if (!event.state?.pharmacyPage) setSection('home');
+    };
     window.addEventListener('popstate', onPopState);
     let listener;
     CapacitorApp.addListener('backButton', () => {
