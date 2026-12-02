@@ -15,10 +15,11 @@ text, count = re.subn(r'versionName\s+["\'][^"\']+["\']', f'versionName "{versio
 if count != 1:
     raise SystemExit("Could not find Android defaultConfig versionName")
 
+build_types = re.search(r'(?m)^\s*buildTypes\s*\{', text)
+if not build_types:
+    raise SystemExit("Could not find Android buildTypes block")
+
 if "signingConfigs {" not in text:
-    marker = re.search(r'(?m)^\s*buildTypes\s*\{', text)
-    if not marker:
-        raise SystemExit("Could not find Android buildTypes block")
     signing = """    signingConfigs {
         release {
             storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
@@ -29,15 +30,16 @@ if "signingConfigs {" not in text:
     }
 
 """
-    text = text[:marker.start()] + signing + text[marker.start():]
+    text = text[:build_types.start()] + signing + text[build_types.start():]
+    build_types = re.search(r'(?m)^\s*buildTypes\s*\{', text)
 
-release_block = re.search(r'(?m)^(\s*)release\s*\{', text)
+release_block = re.search(r'(?m)^(\s*)release\s*\{', text[build_types.end():])
 if not release_block:
-    raise SystemExit("Could not find release build type")
-start = release_block.end()
-if "signingConfig signingConfigs.release" not in text[start:start+500]:
+    raise SystemExit("Could not find release build type inside buildTypes")
+release_start = build_types.end() + release_block.end()
+if "signingConfig signingConfigs.release" not in text[release_start:release_start+500]:
     indent = release_block.group(1) + "    "
-    text = text[:start] + "\n" + indent + "signingConfig signingConfigs.release" + text[start:]
+    text = text[:release_start] + "\n" + indent + "signingConfig signingConfigs.release" + text[release_start:]
 
 open(gradle_path, "w", encoding="utf-8").write(text)
 print(f"Configured signed Android release: versionName={version}, versionCode={version_code}")
