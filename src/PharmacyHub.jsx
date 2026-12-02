@@ -345,10 +345,10 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
         setPermissionMessage('تم ضبط أذونات التنزيل المتاحة. يمكنك الآن تنزيل الملفات.');
         setPermissionPrompt(false);
       }else{
-        setPermissionMessage('بعض الأذونات لم تُمنح. يمكنك تفعيل الإشعارات من إعدادات التطبيق. لا يحتاج التنزيل إلى إذن تخزين واسع في إصدارات Android الحديثة، ويمكنك فتح الملف في Chrome.');
+        setPermissionMessage('بعض الأذونات لم تُمنح. يمكنك تفعيل الإشعارات من إعدادات التطبيق. لا يحتاج التنزيل إلى إذن تخزين واسع في إصدارات Android الحديثة، ويمكنك إعادة المحاولة بعد التحقق من الاتصال.');
       }
     }catch(error){
-      setPermissionMessage('لم يكتمل طلب الأذونات: '+(error?.message||'يمكنك المتابعة وفتح الملفات عبر Chrome.'));
+      setPermissionMessage('لم يكتمل طلب الأذونات: '+(error?.message||'يمكنك المتابعة وإعادة المحاولة بعد التحقق من الاتصال.'));
     }finally{
       setPermissionBusy(false);
       localStorage.setItem('study-download-permission-prompt-v1','shown');
@@ -467,6 +467,8 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const chooseSubject=name=>{setSubject(name);setPage('subject-actions');};
   const chooseMode=mode=>{if(mode==='automation'){if(isMicro){setQuestions([]);setAnswers({});setPage('quiz');}else setPage('empty');}else setPage('files');};
   const restart=async()=>{setAnswers({});setQuestions([]);setLoadError('');setLoading(true);try{setQuestions(shuffle(await loadMicrobiologyQuestions()));}catch(error){setLoadError('تعذّر تحميل بنك الأسئلة.');}finally{setLoading(false);}};
+  const activeFileId=file?.id||file?.url;
+  const activeDownloadState=downloadState[activeFileId]||{};
   return <main dir="rtl" className={`min-h-screen transition-colors duration-300 ${pageBg}`}>
     <header className={`sticky top-0 z-40 flex items-center gap-3 border-b px-4 py-3 backdrop-blur-xl ${darkMode?'bg-slate-950/90 border-slate-800':'bg-white/90 border-slate-200'}`}>
       {page!=='subjects'&&<button onClick={back} aria-label="رجوع" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700':'bg-slate-50 border-slate-200'}`}><ArrowRight className="h-5 w-5"/></button>}
@@ -521,6 +523,17 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       </div>
       <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-2">
+          {readerReady[activeFileId]&&<div className="w-full max-w-sm">
+            <button type="button" disabled={activeDownloadState.loading||activeDownloadState.queued||activeDownloadState.downloaded} onClick={()=>downloadMaterial(file)} className="mx-auto flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 px-3 py-2 text-[11px] font-extrabold text-amber-950 shadow-sm shadow-amber-500/20 disabled:opacity-80">
+              <Download className="h-3.5 w-3.5"/>{activeDownloadState.downloaded?'تم التحميل إلى الهاتف بنجاح':activeDownloadState.queued?'التنزيل جارٍ في الخلفية':activeDownloadState.loading?'جارٍ حفظ الملف...':'حفظ النسخة في الهاتف'}
+            </button>
+            {(activeDownloadState.loading||activeDownloadState.queued||activeDownloadState.downloaded)&&<div className={`mt-1.5 h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-700':'bg-amber-100'}`} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={activeDownloadState.progress||0}>
+              <div className={`h-full rounded-full bg-amber-500 transition-all duration-300 ${activeDownloadState.indeterminate?'w-1/3 animate-pulse':''}`} style={activeDownloadState.indeterminate?undefined:{width:(activeDownloadState.progress||0)+'%'}}/>
+            </div>}
+            {(activeDownloadState.loading||activeDownloadState.queued)&&<p className={`mt-1 text-center text-[10px] ${muted}`}>{activeDownloadState.progress?activeDownloadState.progress+'% تم تنزيله':'جارٍ تحديث تقدم التنزيل من مدير تنزيلات Android...'}</p>}
+            {activeDownloadState.downloaded&&!activeDownloadState.loading&&!activeDownloadState.queued&&<p className="mt-1 text-center text-[10px] text-emerald-500">تم التحميل إلى الهاتف بنجاح. مجلد Downloads</p>}
+            {activeDownloadState.error&&<p className="mt-1 text-center text-[10px] text-rose-500">{activeDownloadState.error}</p>}
+          </div>}
           <div className="flex items-center gap-1.5">
             <button type="button" aria-label="التمرير" title="وضع التمرير" onClick={()=>setAnnotationTool('')} className={`grid h-11 w-11 place-items-center rounded-xl border transition ${!annotationTool?'border-emerald-500 bg-emerald-500/15 text-emerald-600':'border-transparent bg-slate-500/10'}`}><span className="text-xl">↕</span></button>
             <button type="button" aria-label="قلم" title="وضع الكتابة" onClick={()=>setAnnotationTool(v=>v==='pen'?'':'pen')} className={`grid h-11 w-11 place-items-center rounded-xl border transition ${annotationTool==='pen'?'border-indigo-500 bg-indigo-500/15 text-indigo-500':'border-transparent bg-slate-500/10'}`}><span className="text-xl">✎</span></button>
