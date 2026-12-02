@@ -419,11 +419,11 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     </section>}
 
     {page==='viewer'&&file&&<section className="mx-auto flex h-[calc(100dvh-64px)] min-h-0 max-w-5xl flex-col overflow-hidden p-0">
-      <div className={`min-h-0 w-full flex-1 overflow-y-auto overflow-x-auto overscroll-y-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-y pinch-zoom'}}>
+      <div className={`min-h-0 w-full flex-1 overflow-y-auto overflow-x-auto overscroll-y-contain px-1 pb-36 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-y pinch-zoom'}}>
         <PDFReader file={file} zoom={zoom} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} />
       </div>
       <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-2">
           <div className="flex items-center gap-1.5">
             <button type="button" aria-label="التمرير" title="وضع التمرير" onClick={()=>setAnnotationTool('')} className={`grid h-11 w-11 place-items-center rounded-xl border transition ${!annotationTool?'border-emerald-500 bg-emerald-500/15 text-emerald-600':'border-transparent bg-slate-500/10'}`}><span className="text-xl">↕</span></button>
             <button type="button" aria-label="قلم" title="وضع الكتابة" onClick={()=>setAnnotationTool(v=>v==='pen'?'':'pen')} className={`grid h-11 w-11 place-items-center rounded-xl border transition ${annotationTool==='pen'?'border-indigo-500 bg-indigo-500/15 text-indigo-500':'border-transparent bg-slate-500/10'}`}><span className="text-xl">✎</span></button>
