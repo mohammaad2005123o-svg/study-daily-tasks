@@ -1,4 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const NativeDownloads = registerPlugin('NativeDownloads');
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
 import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -313,47 +316,56 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     setMaterialsLoading(true);setMaterialsError('');
     fetch(`${(import.meta.env.VITE_MATERIALS_API_BASE_URL || 'https://study-daily-tasks.vercel.app').replace(/\/+$/, '')}/api/materials`,{headers:{Accept:'application/json'}})
       .then(async response=>{if(!response.ok)throw new Error('تعذّر جلب قائمة الملفات');return response.json();})
-      .then(async data=>{if(!live)return;const files=Array.isArray(data.files)?data.files:[];const normalized=files.map((item,index)=>({...item,id:item.pathname||item.url||String(index),name:item.pathname?.split('/').pop()||item.name||'ملف PDF'}));setMaterials(normalized);const saved=await Promise.all(normalized.map(async item=>{try{return [item.id,!!(await localGet('downloads',item.id))];}catch{return [item.id,false];}}));if(live)setDownloadState(previous=>({...previous,...Object.fromEntries(saved.filter(([,ready])=>ready).map(([id])=>[id,{ready:true,downloaded:false,progress:100,loading:false,error:''}]))}));})
+      .then(data=>{if(!live)return;const files=Array.isArray(data.files)?data.files:[];const normalized=files.map((item,index)=>({...item,id:item.pathname||item.url||String(index),name:item.pathname?.split('/').pop()||item.name||'ملف PDF'}));setMaterials(normalized);})
       .catch(error=>{console.error(error);if(live)setMaterialsError('تعذّر الاتصال بمخزن الملفات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');})
       .finally(()=>{if(live)setMaterialsLoading(false);});
     return()=>{live=false;};
   },[page,isMicro,materials.length,materialsError]);
 
   const downloadMaterial=async item=>{
-    const current = downloadState[item.id] || {};
-    if (current.loading) return;
-    if (current.ready) {
-      try {
-        const blob = await localGet('downloads', item.id);
-        if (!blob) throw new Error('النسخة المحضرة غير موجودة');
-        const objectUrl = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = objectUrl; anchor.download = item.name || 'document.pdf';
-        document.body.appendChild(anchor); anchor.click(); anchor.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-        setDownloadState(prev => ({ ...prev, [item.id]: { ...prev[item.id], ready: true, downloaded: true, loading: false, progress: 100, error: '' } }));
-      } catch (error) {
-        console.error(error);
-        setDownloadState(prev => ({ ...prev, [item.id]: { loading: false, ready: false, progress: 0, error: 'تعذّر بدء حفظ الملف على الهاتف. حاول مجدداً.' } }));
-      }
+    const current=downloadState[item.id]||{};
+    if(current.loading)return;
+    if(Capacitor.getPlatform()!=='android'){
+      const anchor=document.createElement('a');
+      anchor.href=item.url;
+      anchor.download=item.name||'document.pdf';
+      anchor.rel='noopener';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setDownloadState(prev=>({...prev,[item.id]:{loading:false,downloaded:false,progress:0,error:'بدأ فتح رابط الملف. إذا لم يبدأ التنزيل، استخدم خيار التنزيل في المتصفح.'}}));
       return;
     }
-    setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress:0,error:''}}));
+    setDownloadState(prev=>({...prev,[item.id]:{loading:true,downloaded:false,progress:0,error:''}}));
     try{
-      const response=await fetch(item.url);
-      if(!response.ok)throw new Error('فشل تنزيل الملف');
-      const total=Number(response.headers.get('content-length'))||Number(item.size)||0;
-      const reader=response.body?.getReader();
-      let blob;
-      if(reader){
-        const chunks=[];let received=0;
-        while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.length;setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress:total?Math.min(99,Math.round(received/total*100)):0,error:''}}));}
-        blob=new Blob(chunks,{type:'application/pdf'});
-      }else blob=await response.blob();
-      if (!blob || blob.type && blob.type !== 'application/pdf') blob = new Blob([blob], { type: 'application/pdf' });
-      await localSet('downloads', item.id, blob);
-      setDownloadState(prev => ({ ...prev, [item.id]: { loading: false, ready: true, downloaded: false, progress: 100, error: '' } }));
-    }catch(error){console.error(error);setDownloadState(prev=>({...prev,[item.id]:{loading:false,progress:0,error:'تعذّر التنزيل، حاول مجدداً.'}}));}
+      const result=await NativeDownloads.enqueue({url:item.url,fileName:item.name||'study-material.pdf',title:item.name||'ملف PDF'});
+      const downloadId=Number(result.downloadId);
+      if(!Number.isFinite(downloadId))throw new Error('لم يُرجع Android معرّف التنزيل');
+      let consecutiveErrors=0;
+      while(true){
+        await new Promise(resolve=>setTimeout(resolve,1000));
+        try{
+          const status=await NativeDownloads.getDownloadStatus({downloadId});
+          consecutiveErrors=0;
+          const total=Number(status.totalBytes)||0;
+          const received=Number(status.bytesDownloaded)||0;
+          const progress=total>0?Math.min(99,Math.floor(received/total*100)):0;
+          if(status.status==='SUCCESSFUL'){
+            setDownloadState(prev=>({...prev,[item.id]:{loading:false,downloaded:true,progress:100,error:'',downloadId}}));
+            break;
+          }
+          if(status.status==='FAILED')throw new Error('DownloadManager failed with reason '+status.reason);
+          setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],loading:true,downloaded:false,progress,error:''}}));
+        }catch(error){
+          if(error?.message?.includes('DownloadManager failed'))throw error;
+          consecutiveErrors++;
+          if(consecutiveErrors>=5)throw error;
+        }
+      }
+    }catch(error){
+      console.error('Native PDF download failed:',error);
+      setDownloadState(prev=>({...prev,[item.id]:{loading:false,downloaded:false,progress:0,error:'تعذّر تنزيل الملف إلى مجلد Downloads. تحقق من الاتصال والمساحة المتاحة ثم أعد المحاولة.'}}));
+    }
   };
   useEffect(()=>{
     if(page!=='quiz'||!isMicro||questions.length)return;
@@ -409,10 +421,10 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       {!materialsLoading&&!materialsError&&materials.length===0&&<div className={`rounded-2xl border p-8 text-center text-sm ${surface}`}>لا توجد ملفات PDF في مساحة التخزين حالياً.</div>}
       {materials.map(item=>{const state=downloadState[item.id]||{};return <article key={item.id} className={`overflow-hidden rounded-2xl border ${surface}`}>
         <button type="button" onClick={()=>{setFile(item);setZoom(1);setPage('viewer');}} className="flex w-full items-center gap-3 p-4 text-right transition hover:bg-slate-500/5"><FileText className="h-9 w-9 shrink-0 text-rose-500"/><span className="min-w-0 flex-1"><b className="block break-words text-sm leading-6">{item.name}</b><small className={muted}>{item.size?(`${(item.size/1048576).toFixed(1)} MB • PDF`):'ملف PDF • اضغط للعرض'}</small></span><ExternalLink className={`h-4 w-4 shrink-0 ${muted}`}/></button>
-        <div className="px-4 pb-3"><button type="button" disabled={state.loading} onClick={()=>downloadMaterial(item)} className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold transition-colors disabled:opacity-70 ${state.ready?'bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 text-amber-950 shadow-md shadow-amber-500/20':'bg-emerald-600 text-white'}`}><Download className="h-4 w-4"/>{state.loading?'جارٍ تجهيز الملف...':state.ready?'اضغط للتحميل':'تجهيز الملف للتحميل'}</button>
-          {(state.loading||state.progress===100)&&<div className={`mt-2 h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-700':'bg-emerald-100'}`} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={state.progress||0}><div className="h-full rounded-full bg-emerald-500 transition-all duration-200" style={{width:(state.progress||0)+'%'}}/></div>}
-          {state.loading&&<p className={`mt-1 text-center text-[11px] ${muted}`}>{state.progress?state.progress+'%':'جارٍ بدء التنزيل'}</p>}
-          {state.progress===100&&!state.loading&&<p className="mt-1 text-center text-[11px] text-emerald-500">اكتمل تجهيز الملف للتنزيل</p>}
+        <div className="px-4 pb-3"><button type="button" disabled={state.loading} onClick={()=>downloadMaterial(item)} className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold transition-colors disabled:opacity-70 ${state.downloaded?'bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 text-amber-950 shadow-md shadow-amber-500/20':'bg-emerald-600 text-white'}`}><Download className="h-4 w-4"/>{state.loading?'جارٍ التنزيل إلى الهاتف...':state.downloaded?'تم التنزيل في Downloads':'إضغط للتحميل إلى الهاتف'}</button>
+          {(state.loading||state.downloaded)&&<div className={`mt-2 h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-700':'bg-emerald-100'}`} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={state.progress||0}><div className="h-full rounded-full bg-emerald-500 transition-all duration-200" style={{width:(state.progress||0)+'%'}}/></div>}
+          {state.loading&&<p className={`mt-1 text-center text-[11px] ${muted}`}>{state.progress?state.progress+'% تم تنزيله':'بدأ Android تنزيل الملف في الخلفية...'}</p>}
+          {state.downloaded&&!state.loading&&<p className="mt-1 text-center text-[11px] text-emerald-500">اكتمل التنزيل. ستجد الملف في مجلد Downloads في الهاتف.</p>}
           {state.error&&<p className="mt-2 text-center text-xs text-rose-500">{state.error}</p>}
         </div>
       </article>})}
