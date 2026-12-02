@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Browser } from '@capacitor/browser';
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
 import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -77,10 +78,10 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
   const pointFromEvent=event=>{const rect=event.currentTarget.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};};
   const drawSegment=(from,to,stroke)=>{const ctx=inkCanvasRef.current?.getContext('2d');if(!ctx)return;ctx.strokeStyle=stroke.color;ctx.lineWidth=stroke.size*2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(from.x*1000,from.y*1414);ctx.lineTo(to.x*1000,to.y*1414);ctx.stroke();};
   const onPointerDown=event=>{
-    if(!annotationTool||!annotationsLoaded||event.pointerType==='touch'||(event.pointerType==='mouse'&&event.button!==0))return;
+    if(!annotationTool||!annotationsLoaded||(event.pointerType==='mouse'&&event.button!==0))return;
     event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);
     const point=pointFromEvent(event);
-    if(annotationTool==='eraser'){const radius=inkSize==='small' ? 0.012 : inkSize==='medium' ? 0.025 : 0.045;setStrokes(current=>current.filter(stroke=>!stroke.points.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<radius)));return;}
+    if(annotationTool==='eraser'){const radius=inkSize==='small' ? 0.012 : inkSize==='medium' ? 0.025 : 0.045;setStrokes(current=>current.filter(stroke=>!stroke.points.some(p=>stroke.points.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<radius))));return;}
     const stroke={id:Date.now()+Math.random(),color:inkColor,size:inkSize==='small'?2.5:inkSize==='medium'?5:9,points:[point]};
     activeStroke.current=stroke;drawSegment(point,point,stroke);
   };
@@ -92,7 +93,7 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
     <svg viewBox="0 0 1000 1414" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" style={{overflow:'visible'}}>
       {strokes.map(stroke=><polyline key={stroke.id} points={stroke.points.map(p=>(p.x*1000)+','+(p.y*1414)).join(' ')} fill="none" stroke={stroke.color} strokeWidth={stroke.size*2.4} strokeLinecap="round" strokeLinejoin="round"/>)}
     </svg>
-    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full" style={{pointerEvents:annotationTool?'auto':'none',touchAction:'pan-y pinch-zoom',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke}/>
+    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full" style={{pointerEvents:annotationTool?'auto':'none',touchAction:annotationTool?'none':'pan-y pinch-zoom',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke}/>
   </div>;
 }
 function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
@@ -189,21 +190,17 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       try {
         const blob = await localGet('downloads', item.id);
         if (!blob) throw new Error('النسخة المحضرة غير موجودة');
-        const objectUrl = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = objectUrl; anchor.download = item.name || 'document.pdf';
-        document.body.appendChild(anchor); anchor.click(); anchor.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+        await Browser.open({ url: item.url });
         setDownloadState(prev => ({ ...prev, [item.id]: { ...prev[item.id], ready: true, downloaded: true, loading: false, progress: 100, error: '' } }));
       } catch (error) {
         console.error(error);
-        setDownloadState(prev => ({ ...prev, [item.id]: { loading: false, ready: false, progress: 0, error: 'تعذّر بدء حفظ الملف على الهاتف. حاول مجدداً.' } }));
+        setDownloadState(prev => ({ ...prev, [item.id]: { loading: false, ready: false, progress: 0, error: 'تعذّر فتح المتصفح لتنزيل الملف. تحقق من الرابط ثم حاول مجدداً.' } }));
       }
       return;
     }
     setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress:0,error:''}}));
     try{
-      const response=await fetch(item.url);
+      const response=await fetch(item.url,{mode:'cors',credentials:'omit'});
       if(!response.ok)throw new Error('فشل تنزيل الملف');
       const total=Number(response.headers.get('content-length'))||Number(item.size)||0;
       const reader=response.body?.getReader();
@@ -213,7 +210,9 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
         while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.length;setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress:total?Math.min(99,Math.round(received/total*100)):0,error:''}}));}
         blob=new Blob(chunks,{type:'application/pdf'});
       }else blob=await response.blob();
-      if (!blob || blob.type && blob.type !== 'application/pdf') blob = new Blob([blob], { type: 'application/pdf' });
+      if (!blob || blob.size===0) throw new Error('ملف PDF فارغ');
+      if (blob.type && !/application\/(pdf|octet-stream)/i.test(blob.type)) throw new Error('استجابة الخادم ليست ملف PDF');
+      blob = new Blob([blob], { type: 'application/pdf' });
       await localSet('downloads', item.id, blob);
       setDownloadState(prev => ({ ...prev, [item.id]: { loading: false, ready: true, downloaded: false, progress: 100, error: '' } }));
     }catch(error){console.error(error);setDownloadState(prev=>({...prev,[item.id]:{loading:false,progress:0,error:'تعذّر التنزيل، حاول مجدداً.'}}));}
@@ -275,14 +274,14 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
         <div className="px-4 pb-3"><button type="button" disabled={state.loading} onClick={()=>downloadMaterial(item)} className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold transition-colors disabled:opacity-70 ${state.ready?'bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 text-amber-950 shadow-md shadow-amber-500/20':'bg-emerald-600 text-white'}`}><Download className="h-4 w-4"/>{state.loading?'جارٍ تجهيز الملف...':state.ready?'اضغط للتحميل':'تجهيز الملف للتحميل'}</button>
           {(state.loading||state.progress===100)&&<div className={`mt-2 h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-700':'bg-emerald-100'}`} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={state.progress||0}><div className="h-full rounded-full bg-emerald-500 transition-all duration-200" style={{width:(state.progress||0)+'%'}}/></div>}
           {state.loading&&<p className={`mt-1 text-center text-[11px] ${muted}`}>{state.progress?state.progress+'%':'جارٍ بدء التنزيل'}</p>}
-          {state.progress===100&&!state.loading&&<p className="mt-1 text-center text-[11px] text-emerald-500">اكتمل تجهيز الملف للتنزيل</p>}
+          {state.progress===100&&!state.loading&&<p className="mt-1 text-center text-[11px] text-emerald-500">اكتمل التجهيز • اضغط للتحميل عبر المتصفح</p>}
           {state.error&&<p className="mt-2 text-center text-xs text-rose-500">{state.error}</p>}
         </div>
       </article>})}
     </section>}
 
-    {page==='viewer'&&file&&<section className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-5xl flex-col p-0">
-      <div className={`min-h-[calc(100dvh-142px)] flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:annotationTool?'pan-y':'pan-y pinch-zoom'}}>
+    {page==='viewer'&&file&&<section className="mx-auto flex h-[calc(100dvh-64px)] min-h-0 max-w-5xl flex-col p-0">
+      <div className={`h-[calc(100dvh-142px)] min-h-0 flex-1 overflow-y-auto overflow-x-auto overscroll-y-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:annotationTool?'pan-y':'pan-y pinch-zoom',overscrollBehaviorY:'contain'}}>
         <PDFReader file={file} zoom={zoom} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} />
       </div>
       <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
