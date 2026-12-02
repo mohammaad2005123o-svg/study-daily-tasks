@@ -2132,6 +2132,8 @@ function TimerSettingsPanel({
 
 
 function App() {
+  const [showSplash,setShowSplash]=useState(true);
+  useEffect(()=>{const timer=window.setTimeout(()=>setShowSplash(false),1250);return()=>window.clearTimeout(timer);},[]);
   const [section, setSection] = useState('home');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
   const [showAppSettings, setShowAppSettings] = useState(false);
@@ -2201,6 +2203,11 @@ function App() {
       {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => setShowAppSettings(true)} soundChoices={soundChoices} />}
       {setupDone && section === 'pharmacy' && <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />}
       {showAppSettings && <AppSettings darkMode={darkMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} />}
+      {showSplash && <div className="sdt-splash" role="status" aria-label="جارٍ فتح study ByOrabi">
+        <div className="sdt-orb-scene"><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div>
+        <div className="sdt-splash-title">study_ByOrabi</div>
+        <div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div>
+      </div>}
     </div>
   );
 }
