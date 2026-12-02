@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-const NativeDownloads = registerPlugin('NativeDownloads');
 import AppSettings from './AppSettings.jsx';
 import PharmacyHub from './PharmacyHub.jsx';
 import { playStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -51,6 +50,8 @@ import {
   Target,
   AlertCircle,
 } from 'lucide-react';
+
+const NativeDownloads = registerPlugin('NativeDownloads');
 
 // ==========================================
 // 1. تهيئة Firebase (خارج المكون الرئيسي)
