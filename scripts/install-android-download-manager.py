@@ -13,6 +13,7 @@ package_path.mkdir(parents=True, exist_ok=True)
 
 plugin = r'''package __PACKAGE__;
 
+import android.Manifest;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.database.Cursor;
@@ -23,8 +24,12 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
 
-@CapacitorPlugin(name = "NativeDownloads")
+@CapacitorPlugin(name = "NativeDownloads", permissions = {
+    @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }),
+    @Permission(alias = "legacyStorage", strings = { Manifest.permission.WRITE_EXTERNAL_STORAGE })
+})
 public class NativeDownloadsPlugin extends Plugin {
     @PluginMethod
     public void enqueue(PluginCall call) {
