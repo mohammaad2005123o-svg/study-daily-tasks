@@ -137,7 +137,6 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const [annotationTool,setAnnotationTool]=useState('');
   const [inkColor,setInkColor]=useState('#e53935');
   const [inkSize,setInkSize]=useState('medium');
-  const pinchStart=useRef(null);
   const [loading,setLoading]=useState(false);
   const [loadError,setLoadError]=useState('');
   const [downloadState,setDownloadState]=useState({});
