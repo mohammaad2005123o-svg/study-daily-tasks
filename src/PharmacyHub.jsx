@@ -67,7 +67,7 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
       const base=page.getViewport({scale:1}); setRatio(base.width+' / '+base.height);
       const availableWidth=Math.max(280,Math.min(window.innerWidth-12,1100));
       const scale=(availableWidth/base.width)*zoom, viewport=page.getViewport({scale});
-      const dpr=Math.min(window.devicePixelRatio||1,1.5), canvas=canvasRef.current;
+      const dpr=Math.min(Math.max(window.devicePixelRatio||1,2),2.5), canvas=canvasRef.current;
       const context=canvas.getContext('2d',{alpha:false});
       canvas.width=Math.floor(viewport.width*dpr); canvas.height=Math.floor(viewport.height*dpr);
       canvas.style.width=viewport.width+'px'; canvas.style.height=viewport.height+'px';
