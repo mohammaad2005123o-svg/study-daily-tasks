@@ -268,7 +268,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings }) {
       if (!target || target.closest('[data-no-sound="true"]')) return;
       const control = target.closest('button, a, [role="button"], input[type="checkbox"]');
       if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true') return;
-      playStudySound('tap', soundProfile);
+      playStudySound('tap');
     };
     document.addEventListener('click', onInteractiveClick, true);
     return () => document.removeEventListener('click', onInteractiveClick, true);
@@ -497,13 +497,13 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings }) {
       sessionElapsedSecondsRef.current = 0;
       logStudyMinutes(completedMins, linkedTaskId);
       showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
-      if (soundEnabled) playStudySound('focus', soundProfile);
+      if (soundEnabled) playStudySound('focus');
       showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
       setTimerMode('break');
       setSecondsLeft(breakDuration * 60);
     } else {
       showToast('انتهت الاستراحة! حان وقت جولة تركيز جديدة.', 'info');
-      if (soundEnabled) playStudySound('reminder', soundProfile);
+      if (soundEnabled) playStudySound('reminder');
       showStudyNotification('انتهت الاستراحة', 'حان وقت جولة تركيز جديدة.', 'reminder').catch(() => {});
       setTimerMode('focus');
       setSecondsLeft(focusDuration * 60);
@@ -699,7 +699,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings }) {
       );
     }
     if (nextCompleted) {
-      if (soundEnabled) playStudySound('task', soundProfile);
+      if (soundEnabled) playStudySound('task');
       showStudyNotification('إنجاز جديد!', `اكتملت المهمة: ${task.title}`, 'task').catch(() => {});
       showToast('رائع! تم تسجيل إنجاز المهمة.', 'success');
     }
@@ -2163,15 +2163,15 @@ function App() {
     return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
   }, [section]);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
-  const finishSetup = async ask => { if (ask) setPermissionStatus(await requestStudyNotificationPermission()); localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
+  const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
   return (
     <div dir="rtl" className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
-      {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">نحتاج إذنك لتفعيل إشعارات المؤقت والتذكيرات والإنجازات. يمكنك المتابعة دون منح الإذن، وستبقى بقية وظائف التطبيق متاحة.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">السماح بالإشعارات والمتابعة</button><button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl bg-slate-500/10 px-4 py-3 text-sm font-bold">المتابعة دون تفعيلها الآن</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يمنح النظام الإذن؛ يمكنك المحاولة لاحقاً.</p>}</section></main>}
+      {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">قبل الدخول، اطلب إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات والإنجازات. سيظهر طلب Android فوق هذه الشاشة ولن تحتاج إلى مغادرة التطبيق.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">تفعيل الإشعارات والدخول</button><button onClick={() => finishSetup(true)} className="mt-2 w-full rounded-xl bg-slate-500/10 px-4 py-3 text-sm font-bold">إعادة طلب الإذن</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}</section></main>}
       {setupDone && section === 'home' && (
-        <main className="min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br from-slate-50 via-white to-indigo-50 text-slate-900">
-          <div className="absolute top-4 left-4 flex items-center gap-2">
-            <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className="rounded-xl border border-slate-200 bg-white p-3 text-slate-700 shadow-sm">{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
-            <button onClick={() => setShowAppSettings(true)} aria-label="الإعدادات" className="rounded-xl border border-slate-200 bg-white p-3 text-indigo-700 shadow-sm"><Settings className="h-5 w-5"/></button>
+        <main className={`min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
+          <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
+            <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-amber-300":"border-slate-200 bg-white text-slate-700"}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
+            <button onClick={() => setShowAppSettings(true)} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
           </div>
           <div className="w-full max-w-md space-y-4">
             <div className="text-center mb-8">
