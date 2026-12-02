@@ -71,6 +71,25 @@ public class NativeDownloadsPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void openInBrowser(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || !url.trim().toLowerCase().startsWith("https://")) {
+            call.reject("A secure HTTPS browser URL is required.");
+            return;
+        }
+        try {
+            android.content.Intent intent = new android.content.Intent(
+                android.content.Intent.ACTION_VIEW, Uri.parse(url.trim())
+            );
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Could not open the PDF in an external browser.", error);
+        }
+    }
+
+    @PluginMethod
     public void getDownloadStatus(PluginCall call) {
         Long id = call.getLong("downloadId");
         if (id == null || id < 0) {
