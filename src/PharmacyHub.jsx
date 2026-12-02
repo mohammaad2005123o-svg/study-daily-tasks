@@ -77,7 +77,7 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
   const pointFromEvent=event=>{const rect=event.currentTarget.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};};
   const drawSegment=(from,to,stroke)=>{const ctx=inkCanvasRef.current?.getContext('2d');if(!ctx)return;ctx.strokeStyle=stroke.color;ctx.lineWidth=stroke.size*2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(from.x*1000,from.y*1414);ctx.lineTo(to.x*1000,to.y*1414);ctx.stroke();};
   const onPointerDown=event=>{
-    if(!annotationTool||!annotationsLoaded||(event.pointerType==='mouse'&&event.button!==0))return;
+    if(!annotationTool||!annotationsLoaded||event.pointerType==='touch'||(event.pointerType==='mouse'&&event.button!==0))return;
     event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);
     const point=pointFromEvent(event);
     if(annotationTool==='eraser'){const radius=inkSize==='small' ? 0.012 : inkSize==='medium' ? 0.025 : 0.045;setStrokes(current=>current.filter(stroke=>!stroke.points.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<radius)));return;}
@@ -92,7 +92,7 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
     <svg viewBox="0 0 1000 1414" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" style={{overflow:'visible'}}>
       {strokes.map(stroke=><polyline key={stroke.id} points={stroke.points.map(p=>(p.x*1000)+','+(p.y*1414)).join(' ')} fill="none" stroke={stroke.color} strokeWidth={stroke.size*2.4} strokeLinecap="round" strokeLinejoin="round"/>)}
     </svg>
-    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full" style={{pointerEvents:annotationTool?'auto':'none',touchAction:annotationTool?'none':'pan-y pinch-zoom',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke}/>
+    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full" style={{pointerEvents:annotationTool?'auto':'none',touchAction:'pan-y pinch-zoom',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke}/>
   </div>;
 }
 function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
@@ -300,7 +300,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
             <button type="button" aria-label="تكبير" onClick={()=>setZoom(z=>Math.min(3.2,Number((z+.15).toFixed(2))))} className="grid h-10 w-10 place-items-center rounded-xl bg-slate-500/10 text-lg font-black">＋</button>
           </div>
         </div>
-        <div className="mx-auto mt-1 max-w-3xl text-center text-[9px] opacity-55">تُحفظ ملاحظاتك تلقائياً على هذا الجهاز</div>
+        <div className="mx-auto mt-1 max-w-3xl text-center text-[9px] opacity-55">تُحفظ ملاحظاتك تلقائياً • السحب بالإصبع للتمرير، والقلم اللمسي للكتابة</div>
       </div>
     </section>}
   </main>;
