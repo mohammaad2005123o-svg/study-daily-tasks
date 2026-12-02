@@ -52,7 +52,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     if(page!=='files'||!isMicro||materials.length||materialsLoading||materialsError)return;
     let live=true;
     setMaterialsLoading(true);setMaterialsError('');
-    fetch(`${(import.meta.env.VITE_MATERIALS_API_BASE_URL || 'https://study-daily-tasks.vercel.app').replace(/\\/+$/, '')}/api/materials`,{headers:{Accept:'application/json'}})
+    fetch(`${(import.meta.env.VITE_MATERIALS_API_BASE_URL || 'https://study-daily-tasks.vercel.app').replace(/\/+$/, '')}/api/materials`,{headers:{Accept:'application/json'}})
       .then(async response=>{if(!response.ok)throw new Error('تعذّر جلب قائمة الملفات');return response.json();})
       .then(data=>{if(!live)return;const files=Array.isArray(data.files)?data.files:[];setMaterials(files.map((item,index)=>({...item,id:item.pathname||item.url||String(index),name:item.pathname?.split('/').pop()||item.name||'ملف PDF'})));})
       .catch(error=>{console.error(error);if(live)setMaterialsError('تعذّر الاتصال بمخزن الملفات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');})
