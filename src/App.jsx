@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import AppSettings from './AppSettings.jsx';
 import PharmacyHub from './PharmacyHub.jsx';
 import { playStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
@@ -173,14 +175,13 @@ function readLocalData(key, fallback) {
   }
 }
 
-function TasksApp({ darkMode, setDarkMode, onBack }) {
+function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings }) {
   // حالة المصادقة والمستخدم
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [syncError, setSyncError] = useState(null);
 
   // حالة السمة (فاتح / داكن)
-  const [showSettings, setShowSettings] = useState(false);
   const [soundProfile, setSoundProfile] = useState(() => localStorage.getItem('sdt_sound_profile') || 'crystal');
 
   // التاريخ المحدد حالياً
@@ -897,7 +898,7 @@ function TasksApp({ darkMode, setDarkMode, onBack }) {
               {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
 
-            <button onClick={() => setShowSettings(true)} aria-label="إعدادات التطبيق" title="إعدادات التطبيق" className={`p-2.5 rounded-xl border ${darkMode ? 'bg-slate-800 border-slate-700 text-indigo-300' : 'bg-slate-100 border-slate-200 text-indigo-700'}`}><Settings className="w-5 h-5" /></button>
+            <button onClick={onOpenSettings} aria-label="إعدادات التطبيق" title="إعدادات التطبيق" className={`p-2.5 rounded-xl border ${darkMode ? 'bg-slate-800 border-slate-700 text-indigo-300' : 'bg-slate-100 border-slate-200 text-indigo-700'}`}><Settings className="w-5 h-5" /></button>
             {/* زر إضافة مهمة سريعة */}
             <button
               onClick={openAddTaskModal}
@@ -909,8 +910,6 @@ function TasksApp({ darkMode, setDarkMode, onBack }) {
           </div>
         </div>
       </header>
-
-      {showSettings && <div className="fixed inset-0 z-[80] bg-slate-950/60 backdrop-blur-sm p-4 grid place-items-center" onClick={() => setShowSettings(false)}><section role="dialog" aria-modal="true" onClick={e => e.stopPropagation()} className={`w-full max-w-md rounded-3xl border p-5 shadow-2xl ${darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900'}`}><div className="flex justify-between items-center mb-5"><h2 className="text-xl font-black">إعدادات التطبيق</h2><button onClick={() => setShowSettings(false)} aria-label="إغلاق"><X/></button></div><div className="space-y-4"><div className="flex items-center justify-between"><div><b>المؤثرات الصوتية</b><p className="text-xs opacity-60">الضغط والإنجاز والمؤقت</p></div><input type="checkbox" checked={soundEnabled} onChange={e => setSoundEnabled(e.target.checked)} className="w-5 h-5 accent-indigo-600"/></div><label className="block text-sm font-bold">طابع الصوت<select value={soundProfile} onChange={e => setSoundProfile(e.target.value)} className={`mt-2 w-full rounded-xl border p-3 ${darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'}`}><option value="crystal">Crystal — بلوري</option><option value="studio">Studio — متوازن</option><option value="pulse">Pulse — رقمي</option><option value="soft">Soft — ناعم</option></select></label><button onClick={() => soundEnabled && playStudySound('task', soundProfile)} className="w-full rounded-xl bg-indigo-600 p-3 text-sm font-bold text-white">معاينة صوت الإنجاز</button><div className="border-t border-slate-500/20 pt-3"><div className="flex items-center justify-between"><b className="text-sm">التذكير اليومي</b><input type="checkbox" checked={reminderEnabled} onChange={e => setReminderEnabled(e.target.checked)} className="w-5 h-5 accent-indigo-600"/></div><input type="time" value={reminderTime} onChange={e => setReminderTime(e.target.value)} className="mt-3 rounded-lg border p-2 text-sm"/><button onClick={saveDailyReminder} className="mr-2 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">حفظ</button></div><button onClick={enableStudyNotifications} className="w-full rounded-xl border border-slate-500/20 p-3 text-sm font-bold">طلب إذن الإشعارات</button><p className="text-xs opacity-60">حالة الإذن: {notificationPermission}</p></div></section></div>}
 
       {/* تنبيه في حال وجود خطأ مزامنة */}
       {syncError && (
@@ -2146,10 +2145,23 @@ function TimerSettingsPanel({
 function App() {
   const [section, setSection] = useState('home');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
+  const [showAppSettings, setShowAppSettings] = useState(false);
+  const [soundChoices, setSoundChoices] = useState(() => { try { return JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); } catch { return {}; } });
+  useEffect(() => { localStorage.setItem('sdt_sound_choices', JSON.stringify(soundChoices)); }, [soundChoices]);
   const [setupDone, setSetupDone] = useState(() => localStorage.getItem('sdt_first_run_done') === 'true');
   const [permissionStatus, setPermissionStatus] = useState('default');
   useEffect(() => { localStorage.setItem('sdt_theme', darkMode ? 'dark' : 'light'); }, [darkMode]);
-  useEffect(() => { const back = () => setSection('home'); window.addEventListener('popstate', back); return () => window.removeEventListener('popstate', back); }, []);
+  useEffect(() => {
+    const onPopState = () => setSection('home');
+    window.addEventListener('popstate', onPopState);
+    let listener;
+    CapacitorApp.addListener('backButton', () => {
+      if (window.history.length > 1) window.history.back();
+      else if (section !== 'home') setSection('home');
+      else CapacitorApp.exitApp();
+    }).then(handle => { listener = handle; }).catch(() => {});
+    return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
+  }, [section]);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
   const finishSetup = async ask => { if (ask) setPermissionStatus(await requestStudyNotificationPermission()); localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
   return (
@@ -2157,11 +2169,15 @@ function App() {
       {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">نحتاج إذنك لتفعيل إشعارات المؤقت والتذكيرات والإنجازات. يمكنك المتابعة دون منح الإذن، وستبقى بقية وظائف التطبيق متاحة.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">السماح بالإشعارات والمتابعة</button><button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl bg-slate-500/10 px-4 py-3 text-sm font-bold">المتابعة دون تفعيلها الآن</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يمنح النظام الإذن؛ يمكنك المحاولة لاحقاً.</p>}</section></main>}
       {setupDone && section === 'home' && (
         <main className="min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br from-slate-50 via-white to-indigo-50 text-slate-900">
+          <div className="absolute top-4 left-4 flex items-center gap-2">
+            <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className="rounded-xl border border-slate-200 bg-white p-3 text-slate-700 shadow-sm">{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
+            <button onClick={() => setShowAppSettings(true)} aria-label="الإعدادات" className="rounded-xl border border-slate-200 bg-white p-3 text-indigo-700 shadow-sm"><Settings className="h-5 w-5"/></button>
+          </div>
           <div className="w-full max-w-md space-y-4">
             <div className="text-center mb-8">
               <div className="mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">✦</div>
               <h1 className="text-2xl font-black tracking-tight">study_ByOrabi</h1>
-              <p className="text-sm text-slate-300 mt-2">مساحتك الذكية للدراسة والإنجاز</p>
+              <p className="text-sm text-slate-600 mt-2">مساحتك الذكية للدراسة والإنجاز</p>
             </div>
             <button onClick={() => navigate('tasks')} className="w-full p-5 rounded-2xl text-right bg-gradient-to-l from-indigo-600 to-violet-600 border border-white/10 shadow-xl hover:scale-[1.01] transition">
               <Target className="h-7 w-7 text-white"/>
@@ -2174,11 +2190,12 @@ function App() {
               <span className="block text-xs text-emerald-100 mt-1">المواد، الأسئلة المؤتمتة، وملفات المقررات</span>
             </button>
           </div>
-          <p className="mt-auto pt-12 text-xs tracking-wide text-slate-300">التطبيق مطوَّر بواسطة محمد اعرابي</p>
+          <p className="mt-auto pt-12 text-xs tracking-wide text-slate-500">التطبيق مطوَّر بواسطة محمد اعرابي</p>
         </main>
       )}
-      {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} />}
-      {setupDone && section === 'pharmacy' && <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} />}
+      {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => setShowAppSettings(true)} />}
+      {setupDone && section === 'pharmacy' && <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />}
+      {showAppSettings && <AppSettings darkMode={darkMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} />}
     </div>
   );
 }
