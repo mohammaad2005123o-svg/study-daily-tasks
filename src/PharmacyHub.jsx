@@ -50,64 +50,194 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
   const [visible, setVisible] = useState(false), [ratio, setRatio] = useState('0.707 / 1');
   const [strokes, setStrokes] = useState([]), [annotationsLoaded, setAnnotationsLoaded] = useState(false);
   const activeStroke = useRef(null), storageKey = documentKey(file) + ':' + pageNumber;
-  useEffect(() => { let live=true; localGet('annotations',storageKey).then(value=>{if(live&&Array.isArray(value))setStrokes(value);}).catch(error=>console.warn('Annotation restore failed',error)).finally(()=>{if(live)setAnnotationsLoaded(true);}); return()=>{live=false;}; },[storageKey]);
-  useEffect(() => { if(annotationsLoaded)localSet('annotations',storageKey,strokes).catch(error=>console.error('Annotation save failed',error)); },[strokes,storageKey,annotationsLoaded]);
+
   useEffect(() => {
-    const node=wrapperRef.current; if(!node)return;
-    if(!('IntersectionObserver' in window)){setVisible(true);return;}
-    const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){setVisible(true);observer.disconnect();}},{rootMargin:'700px 0px'});
-    observer.observe(node); return()=>observer.disconnect();
-  },[]);
+    let live = true;
+    localGet('annotations', storageKey)
+      .then(value => { if (live && Array.isArray(value)) setStrokes(value); })
+      .catch(error => console.warn('Annotation restore failed', error))
+      .finally(() => { if (live) setAnnotationsLoaded(true); });
+    return () => { live = false; };
+  }, [storageKey]);
+
   useEffect(() => {
-    if(!pdf||!visible||!canvasRef.current)return;
-    let cancelled=false, task;
-    (async()=>{try{
-      const page=await pdf.getPage(pageNumber); if(cancelled)return;
-      const base=page.getViewport({scale:1}); setRatio(base.width+' / '+base.height);
-      const availableWidth=Math.max(280,Math.min(window.innerWidth-12,1100));
-      const scale=(availableWidth/base.width)*zoom, viewport=page.getViewport({scale});
-      const dpr=Math.min(Math.max(window.devicePixelRatio||1,2),2.5), canvas=canvasRef.current;
-      const context=canvas.getContext('2d',{alpha:false});
-      canvas.width=Math.floor(viewport.width*dpr); canvas.height=Math.floor(viewport.height*dpr);
-      canvas.style.width=viewport.width+'px'; canvas.style.height=viewport.height+'px';
-      task=page.render({canvasContext:context,viewport:page.getViewport({scale:scale*dpr})}); await task.promise;
-    }catch(error){if(!cancelled&&error?.name!=='RenderingCancelledException')console.error('PDF page render failed',pageNumber,error);}})();
-    return()=>{cancelled=true;try{task?.cancel();}catch{}};
-  },[pdf,pageNumber,zoom,visible]);
-  const pointFromEvent=event=>{const rect=event.currentTarget.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};};
-  const drawSegment=(from,to,stroke)=>{const ctx=inkCanvasRef.current?.getContext('2d');if(!ctx)return;ctx.strokeStyle=stroke.color;ctx.lineWidth=stroke.size*2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(from.x*1000,from.y*1414);ctx.lineTo(to.x*1000,to.y*1414);ctx.stroke();};
-  const onPointerDown=event=>{
-    if(!annotationTool||!annotationsLoaded||(event.pointerType==='mouse'&&event.button!==0))return;
-    event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);
-    const point=pointFromEvent(event);
-    if(annotationTool==='eraser'){const radius=inkSize==='small' ? 0.012 : inkSize==='medium' ? 0.025 : 0.045;setStrokes(current=>current.filter(stroke=>!stroke.points.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<radius)));return;}
-    const stroke={id:Date.now()+Math.random(),color:inkColor,size:inkSize==='small'?2.5:inkSize==='medium'?5:9,points:[point]};
-    activeStroke.current=stroke;drawSegment(point,point,stroke);
+    if (annotationsLoaded) localSet('annotations', storageKey, strokes).catch(error => console.error('Annotation save failed', error));
+  }, [strokes, storageKey, annotationsLoaded]);
+
+  useEffect(() => {
+    const node = wrapperRef.current;
+    if (!node) return;
+    if (!('IntersectionObserver' in window)) { setVisible(true); return; }
+    const observer = new IntersectionObserver(entries => {
+      setVisible(Boolean(entries[0]?.isIntersecting));
+    }, { rootMargin: '900px 0px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!pdf || !canvas) return;
+    if (!visible) {
+      canvas.width = 0;
+      canvas.height = 0;
+      return;
+    }
+    let cancelled = false;
+    let renderTask;
+    (async () => {
+      try {
+        const page = await pdf.getPage(pageNumber);
+        if (cancelled) return;
+        const base = page.getViewport({ scale: 1 });
+        setRatio(base.width + ' / ' + base.height);
+        const availableWidth = Math.max(280, Math.min(window.innerWidth - 16, 1100));
+        const scale = (availableWidth / base.width) * zoom;
+        const viewport = page.getViewport({ scale });
+        const pixelBudgetScale = Math.sqrt(16000000 / Math.max(1, viewport.width * viewport.height));
+        const outputScale = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5, pixelBudgetScale));
+        canvas.width = Math.ceil(viewport.width * outputScale);
+        canvas.height = Math.ceil(viewport.height * outputScale);
+        canvas.style.width = viewport.width + 'px';
+        canvas.style.height = viewport.height + 'px';
+        const context = canvas.getContext('2d', { alpha: false });
+        renderTask = page.render({
+          canvasContext: context,
+          viewport,
+          transform: [outputScale, 0, 0, outputScale, 0, 0],
+          background: 'rgb(255,255,255)',
+          intent: 'display'
+        });
+        await renderTask.promise;
+      } catch (error) {
+        if (!cancelled && error?.name !== 'RenderingCancelledException') console.error('PDF page render failed', pageNumber, error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      try { renderTask?.cancel(); } catch {}
+    };
+  }, [pdf, pageNumber, zoom, visible]);
+
+  const pointFromEvent = event => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width))),
+      y: Math.max(0, Math.min(1, (event.clientY - rect.top) / Math.max(1, rect.height)))
+    };
   };
-  const onPointerMove=event=>{const stroke=activeStroke.current;if(!stroke)return;const point=pointFromEvent(event),previous=stroke.points[stroke.points.length-1];stroke.points.push(point);drawSegment(previous,point,stroke);};
-  const finishStroke=()=>{const stroke=activeStroke.current;if(!stroke)return;activeStroke.current=null;setStrokes(current=>[...current,stroke]);const ctx=inkCanvasRef.current?.getContext('2d');if(ctx)ctx.clearRect(0,0,1000,1414);};
-  return <div ref={wrapperRef} className="relative mx-auto mb-4 overflow-hidden rounded-lg bg-white shadow-xl" style={{width:'max-content',minWidth:'100%',aspectRatio:ratio}}>
-    <canvas ref={canvasRef} className="block max-w-none" aria-label={'صفحة '+pageNumber}/>
-    {!visible&&<div className="absolute inset-0 min-h-96 w-full animate-pulse bg-slate-100"/>}
-    <svg viewBox="0 0 1000 1414" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" style={{overflow:'visible'}}>
-      {strokes.map(stroke=><polyline key={stroke.id} points={stroke.points.map(p=>(p.x*1000)+','+(p.y*1414)).join(' ')} fill="none" stroke={stroke.color} strokeWidth={stroke.size*2.4} strokeLinecap="round" strokeLinejoin="round"/>)}
+
+  const drawSegment = (from, to, stroke) => {
+    const context = inkCanvasRef.current?.getContext('2d');
+    if (!context) return;
+    context.setTransform(1000, 0, 0, 1414, 0, 0);
+    context.strokeStyle = stroke.color;
+    context.lineWidth = stroke.size * 2.4 / 1000;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.beginPath();
+    context.moveTo(from.x, from.y);
+    context.lineTo(to.x, to.y);
+    context.stroke();
+  };
+
+  const eraseAt = point => {
+    const radius = inkSize === 'small' ? 0.012 : inkSize === 'medium' ? 0.025 : 0.045;
+    setStrokes(current => current.filter(stroke =>
+      !stroke.points.some(p => Math.hypot(p.x - point.x, p.y - point.y) < radius)
+    ));
+  };
+
+  const onPointerDown = event => {
+    if (!annotationTool || !annotationsLoaded || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
+    const point = pointFromEvent(event);
+    if (annotationTool === 'eraser') {
+      activeStroke.current = { kind: 'eraser' };
+      eraseAt(point);
+      return;
+    }
+    const stroke = {
+      kind: 'pen',
+      id: Date.now() + Math.random(),
+      color: inkColor,
+      size: inkSize === 'small' ? 2.5 : inkSize === 'medium' ? 5 : 9,
+      points: [point]
+    };
+    activeStroke.current = stroke;
+    drawSegment(point, point, stroke);
+  };
+
+  const onPointerMove = event => {
+    const active = activeStroke.current;
+    if (!active) return;
+    const point = pointFromEvent(event);
+    if (active.kind === 'eraser') { eraseAt(point); return; }
+    const previous = active.points[active.points.length - 1];
+    active.points.push(point);
+    drawSegment(previous, point, active);
+  };
+
+  const finishStroke = () => {
+    const active = activeStroke.current;
+    if (!active) return;
+    activeStroke.current = null;
+    if (active.kind === 'pen') setStrokes(current => [...current, active]);
+    const context = inkCanvasRef.current?.getContext('2d');
+    if (context) context.clearRect(0, 0, 1000, 1414);
+  };
+
+  return <div ref={wrapperRef} className="relative mx-auto mb-4 overflow-hidden rounded-lg bg-white shadow-xl" style={{ width: 'max-content', minWidth: '100%', aspectRatio: ratio }}>
+    <canvas ref={canvasRef} className="block max-w-none" aria-label={'صفحة ' + pageNumber} />
+    {!visible && <div className="absolute inset-0 min-h-96 w-full animate-pulse bg-slate-100" />}
+    <svg viewBox="0 0 1000 1414" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" style={{ overflow: 'visible' }}>
+      {strokes.map(stroke => <polyline key={stroke.id} points={stroke.points.map(p => (p.x * 1000) + ',' + (p.y * 1414)).join(' ')} fill="none" stroke={stroke.color} strokeWidth={stroke.size * 2.4} strokeLinecap="round" strokeLinejoin="round" />)}
     </svg>
-    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full" style={{pointerEvents:annotationTool?'auto':'none',touchAction:'pan-y pinch-zoom',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke}/>
+    <canvas
+      ref={inkCanvasRef}
+      width="1000"
+      height="1414"
+      className="absolute inset-0 h-full w-full"
+      style={{
+        pointerEvents: annotationTool ? 'auto' : 'none',
+        touchAction: annotationTool ? 'none' : 'pan-y pinch-zoom',
+        cursor: annotationTool === 'eraser' ? 'cell' : annotationTool === 'pen' ? 'crosshair' : 'inherit'
+      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={finishStroke}
+      onPointerCancel={finishStroke}
+      onLostPointerCapture={finishStroke}
+    />
   </div>;
 }
+
 function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
   const [pdf, setPdf] = useState(null);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState(0);
+
   useEffect(() => {
     let active = true;
     let loadingTask;
-    setPdf(null); setError(''); setProgress(0);
+    setPdf(null);
+    setError('');
+    setProgress(0);
     try {
-      loadingTask = pdfjsLib.getDocument({ url: file.url, rangeChunkSize: 65536, disableAutoFetch: false, disableStream: false });
-      loadingTask.onProgress = ({ loaded, total }) => { if (active && total) setProgress(Math.min(99, Math.round(loaded / total * 100))); };
+      loadingTask = pdfjsLib.getDocument({
+        url: file.url,
+        rangeChunkSize: 131072,
+        disableAutoFetch: false,
+        disableStream: false,
+        useSystemFonts: true
+      });
+      loadingTask.onProgress = ({ loaded, total }) => {
+        if (active && total) setProgress(Math.min(99, Math.round(loaded / total * 100)));
+      };
       loadingTask.promise.then(document => {
-        if (active) { setPdf(document); setProgress(100); } else document.destroy();
+        if (active) { setPdf(document); setProgress(100); }
+        else document.destroy();
       }).catch(reason => {
         if (active) setError('تعذّر فتح ملف PDF. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
         console.error('PDF load failed', reason);
@@ -116,12 +246,19 @@ function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
       setError('تعذّر بدء عارض PDF.');
       console.error(reason);
     }
-    return () => { active = false; try { loadingTask?.destroy(); } catch {} };
+    return () => {
+      active = false;
+      try { loadingTask?.destroy(); } catch {}
+    };
   }, [file.url]);
+
   if (error) return <div className="rounded-2xl border border-rose-300 bg-white p-6 text-center text-sm text-rose-700">{error}<div className="mt-3"><a className="font-bold underline" href={file.url} target="_blank" rel="noreferrer">فتح الملف في المتصفح</a></div></div>;
   if (!pdf) return <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-700"><div className="mx-auto mb-3 h-2 max-w-xs overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-emerald-500 transition-all" style={{ width: progress + '%' }} /></div>{progress ? 'جارٍ تحميل بيانات PDF: ' + progress + '%' : 'جارٍ فتح ملف PDF...'}</div>;
+
   return <div className="mx-auto w-full max-w-4xl" dir="ltr">
-    {Array.from({ length: pdf.numPages }, (_, index) => <PDFPage key={index + 1} pdf={pdf} pageNumber={index + 1} zoom={zoom} file={file} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} />)}
+    {Array.from({ length: pdf.numPages }, (_, index) =>
+      <PDFPage key={index + 1} pdf={pdf} pageNumber={index + 1} zoom={zoom} file={file} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} />
+    )}
   </div>;
 }
 
@@ -281,14 +418,15 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       </article>})}
     </section>}
 
-    {page==='viewer'&&file&&<section className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-5xl flex-col p-0">
-      <div className={`min-h-[calc(100dvh-142px)] flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:annotationTool?'pan-y':'pan-y pinch-zoom'}}>
+    {page==='viewer'&&file&&<section className="mx-auto flex h-[calc(100dvh-64px)] min-h-0 max-w-5xl flex-col overflow-hidden p-0">
+      <div className={`min-h-0 w-full flex-1 overflow-y-auto overflow-x-auto overscroll-y-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-y pinch-zoom'}}>
         <PDFReader file={file} zoom={zoom} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} />
       </div>
       <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <button type="button" aria-label="قلم" onClick={()=>setAnnotationTool(v=>v==='pen'?'':'pen')} className={`grid h-11 w-11 place-items-center rounded-xl border transition ${annotationTool==='pen'?'border-indigo-500 bg-indigo-500/15 text-indigo-500':'border-transparent bg-slate-500/10'}`}><span className="text-xl">✎</span></button>
+            <button type="button" aria-label="التمرير" title="وضع التمرير" onClick={()=>setAnnotationTool('')} className={`grid h-11 w-11 place-items-center rounded-xl border transition ${!annotationTool?'border-emerald-500 bg-emerald-500/15 text-emerald-600':'border-transparent bg-slate-500/10'}`}><span className="text-xl">↕</span></button>
+            <button type="button" aria-label="قلم" title="وضع الكتابة" onClick={()=>setAnnotationTool(v=>v==='pen'?'':'pen')} className={`grid h-11 w-11 place-items-center rounded-xl border transition ${annotationTool==='pen'?'border-indigo-500 bg-indigo-500/15 text-indigo-500':'border-transparent bg-slate-500/10'}`}><span className="text-xl">✎</span></button>
             {['#e53935','#16a34a','#2563eb'].map(color=><button key={color} type="button" aria-label={`لون ${color}`} onClick={()=>{setInkColor(color);setAnnotationTool('pen');}} className={`h-7 w-7 rounded-full border-2 transition-transform ${inkColor===color&&annotationTool==='pen'?'scale-125 border-slate-500':'border-white/70'}`} style={{backgroundColor:color}} />)}
           </div>
           <div className="flex items-center gap-1">
@@ -300,7 +438,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
             <button type="button" aria-label="تكبير" onClick={()=>setZoom(z=>Math.min(3.2,Number((z+.15).toFixed(2))))} className="grid h-10 w-10 place-items-center rounded-xl bg-slate-500/10 text-lg font-black">＋</button>
           </div>
         </div>
-        <div className="mx-auto mt-1 max-w-3xl text-center text-[9px] opacity-55">تُحفظ ملاحظاتك تلقائياً • السحب بالإصبع للتمرير، والقلم اللمسي للكتابة</div>
+        <div className="mx-auto mt-1 max-w-3xl text-center text-[9px] opacity-65">{annotationTool==='pen'?'وضع الكتابة نشط • اضغط «التمرير» للتنقل بين الصفحات':annotationTool==='eraser'?'وضع الممحاة نشط • اضغط «التمرير» للتنقل بين الصفحات':'وضع التمرير نشط • اختر القلم للكتابة • تُحفظ الملاحظات تلقائياً'}</div>
       </div>
     </section>}
   </main>;
