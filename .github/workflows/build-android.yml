@@ -104,7 +104,14 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+        run: |
+          # GitHub secret values pasted from text files may contain trailing whitespace.
+          ANDROID_KEY_ALIAS="$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '[:space:]')"
+          export ANDROID_KEY_ALIAS
+          keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
       - name: Name APK
         run: cp android/app/build/outputs/apk/release/app-release.apk "Study_By-Orabi_${APP_VERSION}.apk"
       - name: Upload APK
