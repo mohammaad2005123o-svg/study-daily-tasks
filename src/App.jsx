@@ -2180,7 +2180,7 @@ function App() {
           </div>
           <div className="w-full max-w-md space-y-4">
             <div className="text-center mb-8">
-              <div className="sdt-home-mark mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">✦</div>
+              <div className="sdt-orb-scene mx-auto mb-4" aria-label="شعار Study ByOrabi"><div className="sdt-orb"><span className="sdt-orb-glint"/></div><div className="sdt-orb-shadow"/></div>
               <h1 className="text-2xl font-black tracking-tight">study_ByOrabi</h1>
               <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مساحتك الذكية للدراسة والإنجاز</p>
             </div>
