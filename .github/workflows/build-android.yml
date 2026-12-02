@@ -1,7 +1,7 @@
 name: Build Android APK
 on:
   push:
-    branches: [main, feature/premium-motion-pdf-annotations, fix/pdf-pen-scroll-download-startup]
+    branches: [main, feature/premium-motion-pdf-annotations, fix/pdf-pen-scroll-download-startup, fix/pdf-pen-scroll-splash-v2]
   workflow_dispatch:
 permissions:
   contents: read
