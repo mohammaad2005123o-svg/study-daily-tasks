@@ -81,7 +81,7 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
     if(!annotationTool||!annotationsLoaded||(event.pointerType==='mouse'&&event.button!==0))return;
     event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);
     const point=pointFromEvent(event);
-    if(annotationTool==='eraser'){const radius=inkSize==='small' ? 0.012 : inkSize==='medium' ? 0.025 : 0.045;setStrokes(current=>current.filter(stroke=>!stroke.points.some(p=>stroke.points.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<radius))));return;}
+    if(annotationTool==='eraser'){const radius=inkSize==='small' ? 0.012 : inkSize==='medium' ? 0.025 : 0.045;setStrokes(current=>current.filter(stroke=>!stroke.points.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<radius)));return;}
     const stroke={id:Date.now()+Math.random(),color:inkColor,size:inkSize==='small'?2.5:inkSize==='medium'?5:9,points:[point]};
     activeStroke.current=stroke;drawSegment(point,point,stroke);
   };
