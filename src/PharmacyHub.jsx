@@ -46,53 +46,26 @@ async function localSet(store, key, value) {
 const documentKey = file => String(file?.id || file?.url || file?.name || 'pdf');
 
 function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSize }) {
-  const wrapperRef = useRef(null), canvasRef = useRef(null), inkCanvasRef = useRef(null);
-  const [visible, setVisible] = useState(false), [ratio, setRatio] = useState('0.707 / 1');
-  const [strokes, setStrokes] = useState([]), [annotationsLoaded, setAnnotationsLoaded] = useState(false);
-  const activeStroke = useRef(null), storageKey = documentKey(file) + ':' + pageNumber;
-  useEffect(() => { let live=true; localGet('annotations',storageKey).then(value=>{if(live&&Array.isArray(value))setStrokes(value);}).catch(error=>console.warn('Annotation restore failed',error)).finally(()=>{if(live)setAnnotationsLoaded(true);}); return()=>{live=false;}; },[storageKey]);
-  useEffect(() => { if(annotationsLoaded)localSet('annotations',storageKey,strokes).catch(error=>console.error('Annotation save failed',error)); },[strokes,storageKey,annotationsLoaded]);
-  useEffect(() => {
-    const node=wrapperRef.current; if(!node)return;
-    if(!('IntersectionObserver' in window)){setVisible(true);return;}
-    const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){setVisible(true);observer.disconnect();}},{rootMargin:'700px 0px'});
-    observer.observe(node); return()=>observer.disconnect();
-  },[]);
-  useEffect(() => {
-    if(!pdf||!visible||!canvasRef.current)return;
-    let cancelled=false, task;
-    (async()=>{try{
-      const page=await pdf.getPage(pageNumber); if(cancelled)return;
-      const base=page.getViewport({scale:1}); setRatio(base.width+' / '+base.height);
-      const availableWidth=Math.max(280,Math.min(window.innerWidth-12,1100));
-      const scale=(availableWidth/base.width)*zoom, viewport=page.getViewport({scale});
-      const dpr=Math.min(window.devicePixelRatio||1,1.5), canvas=canvasRef.current;
-      const context=canvas.getContext('2d',{alpha:false});
-      canvas.width=Math.floor(viewport.width*dpr); canvas.height=Math.floor(viewport.height*dpr);
-      canvas.style.width=viewport.width+'px'; canvas.style.height=viewport.height+'px';
-      task=page.render({canvasContext:context,viewport:page.getViewport({scale:scale*dpr})}); await task.promise;
-    }catch(error){if(!cancelled&&error?.name!=='RenderingCancelledException')console.error('PDF page render failed',pageNumber,error);}})();
-    return()=>{cancelled=true;try{task?.cancel();}catch{}};
-  },[pdf,pageNumber,zoom,visible]);
-  const pointFromEvent=event=>{const rect=event.currentTarget.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};};
-  const drawSegment=(from,to,stroke)=>{const ctx=inkCanvasRef.current?.getContext('2d');if(!ctx)return;ctx.strokeStyle=stroke.color;ctx.lineWidth=stroke.size*2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(from.x*1000,from.y*1414);ctx.lineTo(to.x*1000,to.y*1414);ctx.stroke();};
-  const onPointerDown=event=>{
-    if(!annotationTool||!annotationsLoaded||event.pointerType==='touch'||(event.pointerType==='mouse'&&event.button!==0))return;
-    event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);
-    const point=pointFromEvent(event);
-    if(annotationTool==='eraser'){const radius=inkSize==='small' ? 0.012 : inkSize==='medium' ? 0.025 : 0.045;setStrokes(current=>current.filter(stroke=>!stroke.points.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<radius)));return;}
-    const stroke={id:Date.now()+Math.random(),color:inkColor,size:inkSize==='small'?2.5:inkSize==='medium'?5:9,points:[point]};
-    activeStroke.current=stroke;drawSegment(point,point,stroke);
-  };
+  const wrapperRef=useRef(null), canvasRef=useRef(null), inkCanvasRef=useRef(null);
+  const [visible,setVisible]=useState(false),[ratio,setRatio]=useState('0.707 / 1');
+  const [strokes,setStrokes]=useState([]),[annotationsLoaded,setAnnotationsLoaded]=useState(false);
+  const activeStroke=useRef(null), storageKey=documentKey(file)+':'+pageNumber;
+  useEffect(()=>{let live=true;localGet('annotations',storageKey).then(value=>{if(live&&Array.isArray(value))setStrokes(value);}).catch(error=>console.warn('Annotation restore failed',error)).finally(()=>{if(live)setAnnotationsLoaded(true);});return()=>{live=false;};},[storageKey]);
+  useEffect(()=>{if(annotationsLoaded)localSet('annotations',storageKey,strokes).catch(error=>console.error('Annotation save failed',error));},[strokes,storageKey,annotationsLoaded]);
+  useEffect(()=>{const node=wrapperRef.current;if(!node)return;if(!('IntersectionObserver'in window)){setVisible(true);return;}const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){setVisible(true);observer.disconnect();}},{rootMargin:'900px 0px'});observer.observe(node);return()=>observer.disconnect();},[]);
+  useEffect(()=>{if(!pdf||!visible||!canvasRef.current)return;let cancelled=false,task;(async()=>{try{const page=await pdf.getPage(pageNumber);if(cancelled)return;const base=page.getViewport({scale:1});setRatio(base.width+' / '+base.height);const availableWidth=Math.max(260,Math.min(window.innerWidth-12,1100));const scale=availableWidth/base.width*zoom;const viewport=page.getViewport({scale});const dpr=Math.min(window.devicePixelRatio||1,1.5);const canvas=canvasRef.current;canvas.width=Math.ceil(viewport.width*dpr);canvas.height=Math.ceil(viewport.height*dpr);canvas.style.width=viewport.width+'px';canvas.style.height=viewport.height+'px';const ctx=canvas.getContext('2d',{alpha:false});task=page.render({canvasContext:ctx,viewport:page.getViewport({scale:scale*dpr})});await task.promise;}catch(error){if(!cancelled&&error?.name!=='RenderingCancelledException')console.error('PDF page render failed',pageNumber,error);}})();return()=>{cancelled=true;try{task?.cancel();}catch{} };},[pdf,pageNumber,zoom,visible]);
+  const pointFromEvent=event=>{const rect=inkCanvasRef.current.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};};
+  const drawSegment=(from,to,stroke)=>{const canvas=inkCanvasRef.current,ctx=canvas?.getContext('2d');if(!ctx)return;ctx.strokeStyle=stroke.color;ctx.lineWidth=stroke.size*2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(from.x*canvas.width,from.y*canvas.height);ctx.lineTo(to.x*canvas.width,to.y*canvas.height);ctx.stroke();};
+  const onPointerDown=event=>{if(!annotationTool||!annotationsLoaded||event.pointerType==='mouse'&&event.button!==0)return;event.preventDefault();try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}const point=pointFromEvent(event);if(annotationTool==='eraser'){const radius=inkSize==='small'?.012:inkSize==='medium'?.025:.045;setStrokes(current=>current.filter(stroke=>!stroke.points.some((p,index)=>{if(Math.hypot(p.x-point.x,p.y-point.y)<radius)return true;const next=stroke.points[index+1];if(!next)return false;const dx=next.x-p.x,dy=next.y-p.y,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,((point.x-p.x)*dx+(point.y-p.y)*dy)/len)):0;return Math.hypot(point.x-(p.x+t*dx),point.y-(p.y+t*dy))<radius;})));return;}const stroke={id:Date.now()+Math.random(),color:inkColor,size:inkSize==='small'?2.5:inkSize==='medium'?5:9,points:[point]};activeStroke.current=stroke;drawSegment(point,point,stroke);};
   const onPointerMove=event=>{const stroke=activeStroke.current;if(!stroke)return;const point=pointFromEvent(event),previous=stroke.points[stroke.points.length-1];stroke.points.push(point);drawSegment(previous,point,stroke);};
-  const finishStroke=()=>{const stroke=activeStroke.current;if(!stroke)return;activeStroke.current=null;setStrokes(current=>[...current,stroke]);const ctx=inkCanvasRef.current?.getContext('2d');if(ctx)ctx.clearRect(0,0,1000,1414);};
-  return <div ref={wrapperRef} className="relative mx-auto mb-4 overflow-hidden rounded-lg bg-white shadow-xl" style={{width:'max-content',minWidth:'100%',aspectRatio:ratio}}>
-    <canvas ref={canvasRef} className="block max-w-none" aria-label={'صفحة '+pageNumber}/>
-    {!visible&&<div className="absolute inset-0 min-h-96 w-full animate-pulse bg-slate-100"/>}
+  const finishStroke=()=>{const stroke=activeStroke.current;if(!stroke)return;activeStroke.current=null;setStrokes(current=>[...current,stroke]);const ctx=inkCanvasRef.current?.getContext('2d');ctx?.clearRect(0,0,inkCanvasRef.current.width,inkCanvasRef.current.height);};
+  return <div ref={wrapperRef} className="relative mx-auto mb-4 w-full overflow-hidden rounded-lg bg-white shadow-xl" style={{aspectRatio:ratio}}>
+    <canvas ref={canvasRef} className="absolute inset-0 block max-w-none" aria-label={'صفحة '+pageNumber}/>
+    {!visible&&<div className="absolute inset-0 min-h-96 animate-pulse bg-slate-100"/>}
     <svg viewBox="0 0 1000 1414" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" style={{overflow:'visible'}}>
       {strokes.map(stroke=><polyline key={stroke.id} points={stroke.points.map(p=>(p.x*1000)+','+(p.y*1414)).join(' ')} fill="none" stroke={stroke.color} strokeWidth={stroke.size*2.4} strokeLinecap="round" strokeLinejoin="round"/>)}
     </svg>
-    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full" style={{pointerEvents:annotationTool?'auto':'none',touchAction:'pan-y pinch-zoom',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke}/>
+    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full select-none" style={{pointerEvents:annotationTool?'auto':'none',touchAction:annotationTool?'none':'pan-y pinch-zoom',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke} onLostPointerCapture={finishStroke}/>
   </div>;
 }
 function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
