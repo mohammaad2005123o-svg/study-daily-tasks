@@ -260,19 +260,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   useEffect(() => { localStorage.setItem('sdt_reminder_enabled', String(reminderEnabled)); }, [reminderEnabled]);
   useEffect(() => { localStorage.setItem('sdt_reminder_time', reminderTime); }, [reminderTime]);
 
-  // Soft tactile audio feedback for every interactive control (buttons, links and icon actions).
-  useEffect(() => {
-    if (!soundEnabled) return undefined;
-    const onInteractiveClick = (event) => {
-      const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-      if (!target || target.closest('[data-no-sound="true"]')) return;
-      const control = target.closest('button, a, [role="button"], input[type="checkbox"]');
-      if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true') return;
-      playStudySound('tap');
-    };
-    document.addEventListener('click', onInteractiveClick, true);
-    return () => document.removeEventListener('click', onInteractiveClick, true);
-  }, [soundEnabled, soundProfile]);
+
 
 
   useEffect(() => {
@@ -2152,6 +2140,19 @@ function App() {
   const [setupDone, setSetupDone] = useState(() => localStorage.getItem('sdt_first_run_done') === 'true');
   const [permissionStatus, setPermissionStatus] = useState('default');
   useEffect(() => { localStorage.setItem('sdt_theme', darkMode ? 'dark' : 'light'); }, [darkMode]);
+  // صوت تفاعلي موحّد لكل عناصر التحكم في التطبيق، بما فيها المكتبة والأسئلة والإعدادات.
+  useEffect(() => {
+    const onInteractiveClick = (event) => {
+      if (localStorage.getItem('sdt_sound_enabled') === 'false') return;
+      const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+      if (!target || target.closest('[data-no-sound="true"]')) return;
+      const control = target.closest('button, a, [role="button"], input[type="checkbox"], input[type="radio"], select');
+      if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true') return;
+      playStudySound('tap');
+    };
+    document.addEventListener('click', onInteractiveClick, true);
+    return () => document.removeEventListener('click', onInteractiveClick, true);
+  }, []);
   useEffect(() => {
     const onPopState = (event) => {
       if (event.state?.appSection) setSection(event.state.appSection);
@@ -2183,15 +2184,15 @@ function App() {
               <h1 className="text-2xl font-black tracking-tight">study_ByOrabi</h1>
               <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مساحتك الذكية للدراسة والإنجاز</p>
             </div>
-            <button onClick={() => navigate('tasks')} className="w-full p-5 rounded-2xl text-right bg-gradient-to-l from-indigo-600 to-violet-600 border border-white/10 shadow-xl hover:scale-[1.01] transition">
-              <Target className="h-7 w-7 text-white"/>
+            <button onClick={() => navigate('tasks')} style={{background:darkMode?'linear-gradient(110deg,#65518f,#8e7747)':'linear-gradient(110deg,#e4d6ff,#f7e8b8)',color:darkMode?'#fff':'#34254f'}} className="w-full p-5 rounded-2xl text-right border border-violet-300/50 shadow-lg hover:scale-[1.01] transition">
+              <Target className="h-7 w-7"/>
               <span className="block text-lg font-extrabold mt-2">المهام والتركيز</span>
-              <span className="block text-xs text-indigo-100 mt-1">المهام اليومية، العادات، ومؤقت التركيز</span>
+              <span className="block text-xs mt-1 opacity-80">المهام اليومية، العادات، ومؤقت التركيز</span>
             </button>
-            <button onClick={() => navigate('pharmacy')} className="w-full p-5 rounded-2xl text-right bg-gradient-to-l from-emerald-600 to-teal-700 border border-white/10 shadow-xl hover:scale-[1.01] transition">
-              <BookOpen className="h-7 w-7 text-white"/>
+            <button onClick={() => navigate('pharmacy')} style={{background:darkMode?'linear-gradient(110deg,#416c55,#8c7748)':'linear-gradient(110deg,#ccefd8,#f6e7b5)',color:darkMode?'#fff':'#244735'}} className="w-full p-5 rounded-2xl text-right border border-emerald-300/50 shadow-lg hover:scale-[1.01] transition">
+              <BookOpen className="h-7 w-7"/>
               <span className="block text-lg font-extrabold mt-2">المواد الخاصة بطلاب الصيدلة</span>
-              <span className="block text-xs text-emerald-100 mt-1">المواد، الأسئلة المؤتمتة، وملفات المقررات</span>
+              <span className="block text-xs mt-1 opacity-80">المواد، الأسئلة المؤتمتة، وملفات المقررات</span>
             </button>
           </div>
           <p className={`mt-auto pt-12 text-xs tracking-wide ${darkMode?"text-slate-400":"text-slate-500"}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
