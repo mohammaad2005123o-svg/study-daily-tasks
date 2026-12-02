@@ -5,15 +5,7 @@ import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Su
 const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة'];
 // Configure VITE_MATERIALS_BASE_URL with the public HTTPS directory that hosts
 // the original PDFs. Keeping the base URL external avoids bundling ~147 MB in the APK.
-const MATERIALS_BASE_URL = (import.meta.env.VITE_MATERIALS_BASE_URL || '').replace(/\/$/, '');
-const MATERIAL_FILES = [
-  { id: 'automation-pdf', name: 'أتمتة أحياء دقيقة.pdf', path: 'microbiology-automation.pdf', note: 'ملف أسئلة الدورات المؤتمتة' },
-  { id: 'course-pdf', name: 'مقرر علم الأحياء الدقيقة.pdf', path: 'microbiology-course.pdf', note: 'المقرر الكامل' },
-  { id: 'important-pdf', name: 'تحديد المهم من مقرر الأحياء الدقيقة.pdf', path: 'microbiology-important.pdf', note: 'تحديد المهم من المقرر' },
-  { id: 'summary1-pdf', name: 'ملخص المهم أحياء دقيقة ج١.pdf', path: 'microbiology-summary-part-1.pdf', note: 'ملخص الجزء الأول' },
-  { id: 'summary2-pdf', name: 'المهم أحياء دقيقة ج٢.pdf', path: 'microbiology-summary-part-2.pdf', note: 'ملخص الجزء الثاني' },
-  { id: 'summary3-pdf', name: 'ملخص المهم ودورات أحياء دقيقة ج٣.pdf', path: 'microbiology-summary-part-3.pdf', note: 'ملخص ودورات الجزء الثالث' },
-].map(item => ({ ...item, url: MATERIALS_BASE_URL ? `${MATERIALS_BASE_URL}/${item.path}` : '', available: Boolean(MATERIALS_BASE_URL) }));
+const MATERIAL_FILES = [];
 function shuffle(items) { const a=[...items]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 
 export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onOpenSettings }) {
@@ -26,6 +18,9 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const [loading,setLoading]=useState(false);
   const [loadError,setLoadError]=useState('');
   const [downloadState,setDownloadState]=useState({});
+  const [materials,setMaterials]=useState([]);
+  const [materialsLoading,setMaterialsLoading]=useState(false);
+  const [materialsError,setMaterialsError]=useState('');
   const skipHistory=useRef(false);
   const firstPage=useRef(true);
   const isMicro=subject==='الأحياء الدقيقة';
@@ -53,6 +48,38 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     return()=>window.removeEventListener('popstate',handleBack);
   },[page,onHome]);
 
+  useEffect(()=>{
+    if(page!=='files'||!isMicro||materials.length||materialsLoading)return;
+    let live=true;
+    setMaterialsLoading(true);setMaterialsError('');
+    fetch('/api/materials',{headers:{Accept:'application/json'}})
+      .then(async response=>{if(!response.ok)throw new Error('تعذّر جلب قائمة الملفات');return response.json();})
+      .then(data=>{if(!live)return;const files=Array.isArray(data.files)?data.files:[];setMaterials(files.map((item,index)=>({...item,id:item.pathname||item.url||String(index),name:item.pathname?.split('/').pop()||item.name||'ملف PDF'})));})
+      .catch(error=>{console.error(error);if(live)setMaterialsError('تعذّر الاتصال بمخزن الملفات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');})
+      .finally(()=>{if(live)setMaterialsLoading(false);});
+    return()=>{live=false;};
+  },[page,isMicro,materials.length,materialsLoading]);
+
+  const downloadMaterial=async item=>{
+    if(downloadState[item.id]?.loading)return;
+    setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress:0,error:''}}));
+    try{
+      const response=await fetch(item.url);
+      if(!response.ok)throw new Error('فشل تنزيل الملف');
+      const total=Number(response.headers.get('content-length'))||Number(item.size)||0;
+      const reader=response.body?.getReader();
+      let blob;
+      if(reader){
+        const chunks=[];let received=0;
+        while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.length;setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress:total?Math.min(99,Math.round(received/total*100)):0,error:''}}));}
+        blob=new Blob(chunks,{type:'application/pdf'});
+      }else blob=await response.blob();
+      const objectUrl=URL.createObjectURL(blob);
+      const anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=item.name||'document.pdf';document.body.appendChild(anchor);anchor.click();anchor.remove();
+      setDownloadState(prev=>({...prev,[item.id]:{loading:false,progress:100,error:''}}));
+      setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+    }catch(error){console.error(error);setDownloadState(prev=>({...prev,[item.id]:{loading:false,progress:0,error:'تعذّر التنزيل، حاول مجدداً.'}}));}
+  };
   useEffect(()=>{
     if(page!=='quiz'||!isMicro||questions.length)return;
     let live=true;setLoading(true);
@@ -101,7 +128,20 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       {questions.map((q,i)=><article key={i} className={`space-y-4 rounded-2xl border p-4 sm:p-5 ${surface}`}><div className="flex items-center justify-between gap-3"><span className="text-xs font-bold text-emerald-500">السؤال {i+1} من 100</span>{answers[i]!==undefined&&<span className={`text-[11px] ${muted}`}>تم تثبيت الإجابة</span>}</div><h2 className="text-[15px] font-extrabold leading-8">{q.question}</h2><div className="space-y-2">{['A','B','C','D'].map(k=>{const chosen=answers[i]===k,locked=answers[i]!==undefined,correct=q.correct===k;const cls=locked&&correct?'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200':locked&&chosen&&!correct?'border-rose-500 bg-rose-500/10 text-rose-700 dark:text-rose-200':darkMode?'border-slate-700 bg-slate-800/70 hover:border-indigo-400':'border-slate-200 bg-slate-50 hover:border-indigo-400';return <button key={k} disabled={locked} onClick={()=>setAnswers(prev=>({...prev,[i]:k}))} className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-right transition ${cls}`}><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-slate-500/10 text-xs font-black">{k}</span><span className="flex-1 text-sm leading-6">{q.options[k]}</span>{locked&&correct&&<CheckCircle2 className="mr-auto h-5 w-5 text-emerald-500"/>}{locked&&chosen&&!correct&&<XCircle className="mr-auto h-5 w-5 text-rose-500"/>}</button>})}</div>{answers[i]!==undefined&&<p className={`text-xs ${muted}`}>تم قفل الإجابة نهائياً، والإجابة الصحيحة مميزة بالأخضر.</p>}</article>)}
     </section>}
 
-    {page==='files'&&<section className="mx-auto max-w-xl space-y-3 px-4 py-6"><div className="mb-4"><h1 className="text-xl font-black">ملفّات {subject}</h1><p className={`mt-1 text-xs ${muted}`}>ستُحمّل الملفات الأصلية من الإنترنت عند فتحها أو تنزيلها.</p></div>{!isMicro?<div className={`rounded-2xl border p-8 text-center ${surface}`}>قائمة فارغة</div>:MATERIAL_FILES.map(item=><article key={item.id} className={`rounded-2xl border p-4 ${surface}`}><div className="flex items-center gap-3"><FileText className="h-8 w-8 shrink-0 text-indigo-500"/><span className="flex-1"><b className="block text-sm">{item.name}</b><small className={muted}>{item.note}</small></span></div><div className="mt-3 flex gap-2"><button disabled={!item.available} onClick={()=>{setFile(item);setPage('viewer');}} className="min-h-11 flex-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white disabled:bg-slate-500">عرض الملف</button><a aria-disabled={!item.available} href={item.available?item.url:undefined} download className={`flex min-h-11 items-center gap-2 rounded-lg px-4 py-3 text-xs font-bold ${item.available?'bg-emerald-600 text-white':'pointer-events-none bg-slate-500/15 text-slate-500'}`}><Download className="h-4 w-4"/>تحميل PDF</a></div>{!item.available&&<p className="mt-2 text-[10px] text-amber-500">يلزم ضبط VITE_MATERIALS_BASE_URL بعد رفع الملفات إلى استضافة HTTPS.</p>}</article>)}</section>}
+    {page==='files'&&<section className="mx-auto max-w-xl space-y-3 px-4 py-6"><div className="mb-4"><h1 className="text-xl font-black">ملفّات {subject}</h1><p className={`mt-1 text-xs ${muted}`}>ملفات PDF الأصلية محفوظة على الإنترنت. افتح أي ملف للقراءة أو نزّله إلى هاتفك.</p></div>
+      {materialsLoading&&<div className={`rounded-2xl border p-6 text-center text-sm ${surface}`}>جارٍ تحميل قائمة الملفات من الإنترنت...</div>}
+      {materialsError&&<div className={`rounded-2xl border border-rose-500/30 p-5 text-center text-sm ${surface}`}><p>{materialsError}</p><button onClick={()=>{setMaterials([]);setMaterialsError('');}} className="mt-3 rounded-xl bg-indigo-600 px-4 py-2 text-white">إعادة المحاولة</button></div>}
+      {!materialsLoading&&!materialsError&&materials.length===0&&<div className={`rounded-2xl border p-8 text-center text-sm ${surface}`}>لا توجد ملفات PDF في مساحة التخزين حالياً.</div>}
+      {materials.map(item=>{const state=downloadState[item.id]||{};return <article key={item.id} className={`overflow-hidden rounded-2xl border ${surface}`}>
+        <button type="button" onClick={()=>{setFile(item);setZoom(1);setPage('viewer');}} className="flex w-full items-center gap-3 p-4 text-right transition hover:bg-slate-500/5"><FileText className="h-9 w-9 shrink-0 text-rose-500"/><span className="min-w-0 flex-1"><b className="block break-words text-sm leading-6">{item.name}</b><small className={muted}>{item.size?(`${(item.size/1048576).toFixed(1)} MB • PDF`):'ملف PDF • اضغط للعرض'}</small></span><ExternalLink className={`h-4 w-4 shrink-0 ${muted}`}/></button>
+        <div className="px-4 pb-3"><button type="button" disabled={state.loading} onClick={()=>downloadMaterial(item)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white disabled:opacity-70"><Download className="h-4 w-4"/>{state.loading?'جارٍ تنزيل PDF...':'تحميل ملف PDF إلى الهاتف'}</button>
+          {(state.loading||state.progress===100)&&<div className={`mt-2 h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-700':'bg-emerald-100'}`} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={state.progress||0}><div className="h-full rounded-full bg-emerald-500 transition-all duration-200" style={{width:(state.progress||0)+'%'}}/></div>}
+          {state.loading&&<p className={`mt-1 text-center text-[11px] ${muted}`}>{state.progress?state.progress+'%':'جارٍ بدء التنزيل'}</p>}
+          {state.progress===100&&!state.loading&&<p className="mt-1 text-center text-[11px] text-emerald-500">اكتمل تجهيز الملف للتنزيل</p>}
+          {state.error&&<p className="mt-2 text-center text-xs text-rose-500">{state.error}</p>}
+        </div>
+      </article>})}
+    </section>}
 
     {page==='viewer'&&file&&<section className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-5xl flex-col gap-3 p-3 sm:p-4">
       <div className={`sticky top-[64px] z-30 flex flex-wrap items-center gap-2 rounded-2xl border p-3 shadow-sm backdrop-blur-xl ${darkMode?'border-slate-700 bg-slate-900/95':'border-slate-200 bg-white/95'}`}>
