@@ -175,7 +175,7 @@ function readLocalData(key, fallback) {
   }
 }
 
-function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings }) {
+function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices }) {
   // حالة المصادقة والمستخدم
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -281,12 +281,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings }) {
       return;
     }
     scheduleTimerNotification(secondsLeft, timerMode).catch((error) => console.warn('Timer notification schedule:', error));
-  }, [isTimerRunning, timerMode, focusDuration, breakDuration]);
+  }, [isTimerRunning, timerMode, focusDuration, breakDuration, soundChoices.focus, soundChoices.reminder]);
 
   useEffect(() => {
     if (!reminderEnabled) return;
     scheduleDailyReminder(reminderTime).catch((error) => console.warn('Daily reminder schedule:', error));
-  }, [reminderEnabled, reminderTime]);
+  }, [reminderEnabled, reminderTime, soundChoices.reminder]);
 
   const enableStudyNotifications = async () => {
     const permission = await requestStudyNotificationPermission();
@@ -2193,7 +2193,7 @@ function App() {
           <p className="mt-auto pt-12 text-xs tracking-wide text-slate-500">التطبيق مطوَّر بواسطة محمد اعرابي</p>
         </main>
       )}
-      {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => setShowAppSettings(true)} />}
+      {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => setShowAppSettings(true)} soundChoices={soundChoices} />}
       {setupDone && section === 'pharmacy' && <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />}
       {showAppSettings && <AppSettings darkMode={darkMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} />}
     </div>
