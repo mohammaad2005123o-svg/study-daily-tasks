@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-
-const NativeDownloads = registerPlugin('NativeDownloads');
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
 import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+const NativeDownloads = registerPlugin('NativeDownloads');
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة'];
