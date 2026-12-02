@@ -55,3 +55,9 @@ button:hover svg, a:hover svg { transform: translateY(-1px) scale(1.045); }
 @media (prefers-reduced-motion: reduce) {
   *, *:before, *:after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+/* Immediate startup and lightweight home motion. */
+html, body, #root { min-height: 100%; }
+body { overflow-x: hidden; }
+.sdt-home-mark { animation: sdt-mark-arrive .48s cubic-bezier(.2,.8,.2,1) both; will-change: transform, opacity; }
+@keyframes sdt-mark-arrive { 0% { opacity:.65; transform:translate3d(0,8px,0) scale(.94); } 70% { transform:translate3d(0,-2px,0) scale(1.025); } 100% { opacity:1; transform:translate3d(0,0,0) scale(1); } }
