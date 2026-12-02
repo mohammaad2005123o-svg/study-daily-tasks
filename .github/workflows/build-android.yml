@@ -60,6 +60,8 @@ jobs:
         run: npm run build
       - name: Create Android project
         run: npx cap add android
+      - name: Configure matching Android launch screen
+        run: python scripts/configure-android-splash.py
       - name: Install native Android Downloads integration
         run: python scripts/install-android-download-manager.py
       - name: Install Android sounds and notification permissions

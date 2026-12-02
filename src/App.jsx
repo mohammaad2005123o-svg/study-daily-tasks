@@ -2139,7 +2139,8 @@ function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
   useEffect(() => {
-    const splashTimer = window.setTimeout(() => setShowSplash(false), 1450);
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const splashTimer = window.setTimeout(() => setShowSplash(false), reducedMotion ? 350 : 3350);
     return () => window.clearTimeout(splashTimer);
   }, []);
   const [showAppSettings, setShowAppSettings] = useState(false);
