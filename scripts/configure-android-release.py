@@ -5,7 +5,7 @@ from decimal import Decimal
 
 gradle_path = "android/app/build.gradle"
 version = os.environ["APP_VERSION"]
-version_code = int(Decimal(version) * 10)
+version_code = int(Decimal(version) * 10) + 1  # keep the first signed release above prior versionCode 1 builds
 text = open(gradle_path, encoding="utf-8").read()
 
 text, count = re.subn(r'versionCode\s+\d+', f'versionCode {version_code}', text, count=1)
