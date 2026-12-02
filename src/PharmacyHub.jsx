@@ -185,7 +185,7 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
     activeStroke.current = null;
     if (active.kind === 'pen') setStrokes(current => [...current, active]);
     const context = inkCanvasRef.current?.getContext('2d');
-    if (context) context.clearRect(0, 0, 1000, 1414);
+    if (context) { context.setTransform(1, 0, 0, 1, 0, 0); context.clearRect(0, 0, 1000, 1414); }
   };
 
   return <div ref={wrapperRef} className="relative mx-auto mb-4 overflow-hidden rounded-lg bg-white shadow-xl" style={{ width: 'max-content', minWidth: '100%', aspectRatio: ratio }}>
