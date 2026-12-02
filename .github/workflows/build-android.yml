@@ -4,7 +4,7 @@ on:
     branches: [main, feature/premium-motion-pdf-annotations, fix/pdf-pen-scroll-download-startup]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,6 +20,38 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Check permanent signing secrets
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          echo "All permanent Android signing secrets are configured."
+      - name: Prepare signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/study-byorabi-upload.jks"
+          chmod 600 "$RUNNER_TEMP/study-byorabi-upload.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/study-byorabi-upload.jks" >> "$GITHUB_ENV"
+      - name: Read release version
+        id: version
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if ! [[ "$VERSION" =~ ^[0-9]+\\.[0-9]+$ ]]; then
+            echo "::error::VERSION must use the format 0.1, 0.2, 1.0, etc."
+            exit 1
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
       - name: Install and remediate dependencies
         run: |
           npm install
@@ -58,17 +90,35 @@ jobs:
           ]
           for permission in permissions:
               if permission not in s:
-                  s = s.replace(marker, marker + "\n" + permission, 1)
+                  s = s.replace(marker, marker + "\\n" + permission, 1)
           p.write_text(s)
           PY
       - name: Sync Android project
         run: npx cap sync android
-      - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Configure permanent Android signing and version
+        run: python scripts/configure-android-release.py
+      - name: Build signed release APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Name APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk "Study_By-Orabi_${APP_VERSION}.apk"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: study_ByOrabi
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Study_By-Orabi_${{ steps.version.outputs.value }}
+          path: Study_By-Orabi_${{ steps.version.outputs.value }}.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Increment version for the next release
+        run: |
+          python - <<'PY'
+          from decimal import Decimal
+          from pathlib import Path
+          p = Path("VERSION")
+          current = Decimal(p.read_text().strip())
+          p.write_text(f"{current + Decimal('0.1'):.1f}\\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add VERSION
+          git commit -m "chore: increment Android release version"
+          git push
