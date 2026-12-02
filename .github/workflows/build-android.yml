@@ -22,6 +22,8 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install
+      - name: Validate microbiology question bank
+        run: node scripts/validate-question-bank.mjs
       - name: Generate web audio assets
         run: python scripts/generate_sounds.py public/sounds
       - name: Build web app
