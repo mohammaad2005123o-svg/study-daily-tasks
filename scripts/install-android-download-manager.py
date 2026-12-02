@@ -169,6 +169,6 @@ manifest_header = '<manifest xmlns:android="http://schemas.android.com/apk/res/a
 for permission in permissions:
     permission_name = re.search(r'android:name="([^"]+)"', permission).group(1)
     if permission_name not in text:
-        text = text.replace(manifest_header, manifest_header + '\\n' + permission, 1)
+        text = text.replace(manifest_header, manifest_header + '\n' + permission, 1)
 manifest.write_text(text, encoding="utf-8")
 print("Installed NativeDownloads Capacitor plugin using Android DownloadManager.")
