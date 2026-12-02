@@ -172,7 +172,7 @@ function readLocalData(key, fallback) {
   }
 }
 
-export default function App() {
+function TasksApp() {
   // حالة المصادقة والمستخدم
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -2135,3 +2135,38 @@ function TimerSettingsPanel({
     </div>
   );
 }
+
+
+function App() {
+  const [section, setSection] = useState('home');
+  return (
+    <div dir="rtl" className="min-h-screen bg-slate-50">
+      {section === 'home' && (
+        <main className="min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white">
+          <div className="w-full max-w-md space-y-4">
+            <div className="text-center mb-8">
+              <div className="mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">✦</div>
+              <h1 className="text-2xl font-black tracking-tight">study_ByOrabi</h1>
+              <p className="text-sm text-slate-300 mt-2">مساحتك الذكية للدراسة والإنجاز</p>
+            </div>
+            <button onClick={() => setSection('tasks')} className="w-full p-5 rounded-2xl text-right bg-gradient-to-l from-indigo-600 to-violet-600 border border-white/10 shadow-xl hover:scale-[1.01] transition">
+              <span className="text-2xl">🎯</span>
+              <span className="block text-lg font-extrabold mt-2">المهام والتركيز</span>
+              <span className="block text-xs text-indigo-100 mt-1">المهام اليومية، العادات، ومؤقت التركيز</span>
+            </button>
+            <button onClick={() => setSection('pharmacy')} className="w-full p-5 rounded-2xl text-right bg-gradient-to-l from-emerald-600 to-teal-700 border border-white/10 shadow-xl hover:scale-[1.01] transition">
+              <span className="text-2xl">⚕️</span>
+              <span className="block text-lg font-extrabold mt-2">المواد الخاصة بطلاب الصيدلة</span>
+              <span className="block text-xs text-emerald-100 mt-1">المواد، الأسئلة المؤتمتة، وملفات المقررات</span>
+            </button>
+          </div>
+          <p className="mt-auto pt-12 text-xs tracking-wide text-slate-300">التطبيق مطوَّر بواسطة محمد اعرابي</p>
+        </main>
+      )}
+      {section === 'tasks' && <><div className="sticky top-0 z-50 px-3 py-2 bg-slate-950"><button onClick={() => setSection('home')} className="text-white text-sm font-bold px-3 py-2 rounded-lg bg-white/10">← القائمة الرئيسية</button></div><TasksApp /></>}
+      {section === 'pharmacy' && <PharmacyHub onHome={() => setSection('home')} />}
+    </div>
+  );
+}
+
+export default App;
