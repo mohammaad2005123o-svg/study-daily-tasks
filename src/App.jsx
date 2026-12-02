@@ -2132,11 +2132,6 @@ function TimerSettingsPanel({
 
 
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setShowSplash(false), 2150);
-    return () => window.clearTimeout(timer);
-  }, []);
   const [section, setSection] = useState('home');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
   const [showAppSettings, setShowAppSettings] = useState(false);
