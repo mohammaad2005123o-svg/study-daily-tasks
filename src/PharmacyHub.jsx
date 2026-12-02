@@ -191,7 +191,7 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
     if (context) { context.setTransform(1, 0, 0, 1, 0, 0); context.clearRect(0, 0, 1000, 1414); }
   };
 
-  return <div ref={wrapperRef} className="relative mx-auto mb-4 overflow-hidden rounded-lg bg-white shadow-xl" style={{ width: 'max-content', minWidth: '100%', aspectRatio: ratio }}>
+  return <div ref={wrapperRef} data-pdf-page="true" className="relative mx-auto mb-4 overflow-hidden rounded-lg bg-white shadow-xl" style={{ width: 'max-content', minWidth: '100%', aspectRatio: ratio }}>
     <canvas ref={canvasRef} className="block max-w-none" aria-label={'صفحة ' + pageNumber} />
     {!visible && <div className="absolute inset-0 min-h-96 w-full animate-pulse bg-slate-100" />}
     <svg viewBox="0 0 1000 1414" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" style={{ overflow: 'visible' }}>
@@ -216,7 +216,9 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
   </div>;
 }
 
-function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
+function PDFReader({ file, zoom, annotationTool, inkColor, inkSize, onReady }) {
+  const readerRef = useRef(null);
+  const touchStart = useRef(null);
   const [pdf, setPdf] = useState(null);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState(0);
@@ -239,7 +241,7 @@ function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
         if (active && total) setProgress(Math.min(99, Math.round(loaded / total * 100)));
       };
       loadingTask.promise.then(document => {
-        if (active) { setPdf(document); setProgress(100); }
+        if (active) { setPdf(document); setProgress(100); onReady?.(true); }
         else document.destroy();
       }).catch(reason => {
         if (active) setError('تعذّر فتح ملف PDF. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
@@ -258,7 +260,10 @@ function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
   if (error) return <div className="rounded-2xl border border-rose-300 bg-white p-6 text-center text-sm text-rose-700">{error}<div className="mt-3"><a className="font-bold underline" href={file.url} target="_blank" rel="noreferrer">فتح الملف في المتصفح</a></div></div>;
   if (!pdf) return <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-700"><div className="mx-auto mb-3 h-2 max-w-xs overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-emerald-500 transition-all" style={{ width: progress + '%' }} /></div>{progress ? 'جارٍ تحميل بيانات PDF: ' + progress + '%' : 'جارٍ فتح ملف PDF...'}</div>;
 
-  return <div className="mx-auto w-full max-w-4xl" dir="ltr">
+  return <div ref={readerRef} className="mx-auto w-full max-w-4xl" dir="ltr"
+    onTouchStart={event=>{if(annotationTool)return;const touch=event.touches?.[0];if(touch)touchStart.current={x:touch.clientX,y:touch.clientY};}}
+    onTouchEnd={event=>{if(annotationTool||!touchStart.current)return;const touch=event.changedTouches?.[0];const start=touchStart.current;touchStart.current=null;if(!touch)return;const dx=touch.clientX-start.x,dy=touch.clientY-start.y;if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.2)return;const scroller=readerRef.current?.parentElement;const pages=Array.from(readerRef.current?.querySelectorAll('[data-pdf-page="true"]')||[]);if(!scroller||!pages.length)return;const top=scroller.getBoundingClientRect().top;let current=0,best=Infinity;pages.forEach((node,index)=>{const distance=Math.abs(node.getBoundingClientRect().top-top);if(distance<best){best=distance;current=index;}});const next=Math.max(0,Math.min(pages.length-1,current+(dx<0?1:-1)));const target=pages[next];const scrollTop=scroller.scrollTop+target.getBoundingClientRect().top-top;scroller.scrollTo({top:scrollTop,behavior:'smooth'});}}
+  >
     {Array.from({ length: pdf.numPages }, (_, index) =>
       <PDFPage key={index + 1} pdf={pdf} pageNumber={index + 1} zoom={zoom} file={file} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} />
     )}
@@ -280,6 +285,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const [loading,setLoading]=useState(false);
   const [loadError,setLoadError]=useState('');
   const [downloadState,setDownloadState]=useState({});
+  const [readerReady,setReaderReady]=useState({});
   const [materials,setMaterials]=useState([]);
   const [materialsLoading,setMaterialsLoading]=useState(false);
   const [materialsError,setMaterialsError]=useState('');
@@ -509,8 +515,9 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       {isMicro&&materialsError&&<div className={`rounded-2xl border border-rose-500/30 p-5 text-center text-sm ${surface}`}><p>{materialsError}</p><button onClick={()=>{setMaterials([]);setMaterialsError('');}} className="mt-3 rounded-xl bg-indigo-600 px-4 py-2 text-white">إعادة المحاولة</button></div>}
       {isMicro&&!materialsLoading&&!materialsError&&materials.length===0&&<div className={`rounded-2xl border p-8 text-center text-sm ${surface}`}>لا توجد ملفات PDF في مساحة تخزين الأحياء الدقيقة حالياً.</div>}
       {isMicro&&materials.map(item=>{const state=downloadState[item.id]||{};return <article key={item.id} className={`overflow-hidden rounded-2xl border ${surface}`}>
-        <button type="button" onClick={()=>{setFile(item);setZoom(1);setPage('viewer');}} className="flex w-full items-center gap-3 p-4 text-right transition hover:bg-slate-500/5"><FileText className="h-9 w-9 shrink-0 text-rose-500"/><span className="min-w-0 flex-1"><b className="block break-words text-sm leading-6">{item.name}</b><small className={muted}>{item.size?(`${(item.size/1048576).toFixed(1)} MB • PDF`):'ملف PDF • اضغط للعرض'}</small></span><ExternalLink className={`h-4 w-4 shrink-0 ${muted}`}/></button>
-        <div className="px-4 pb-3"><button type="button" disabled={state.loading||state.queued} onClick={()=>downloadMaterial(item)} className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold transition-colors disabled:opacity-70 ${state.downloaded?'bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 text-amber-950 shadow-md shadow-amber-500/20':'bg-emerald-600 text-white'}`}><Download className="h-4 w-4"/>{state.downloaded?'تم التنزيل في Downloads':state.queued?'بدأ التنزيل على الهاتف':state.loading?'جارٍ بدء التنزيل...':'إضغط للتحميل إلى الهاتف'}</button>
+        <div className="flex w-full items-center gap-3 p-4 text-right"><FileText className="h-9 w-9 shrink-0 text-rose-500"/><span className="min-w-0 flex-1"><b className="block break-words text-sm leading-6">{item.name}</b><small className={muted}>{item.size?(`${(item.size/1048576).toFixed(1)} MB • PDF`):'ملف PDF'}</small></span></div>
+        <div className="px-4 pb-3"><button type="button" onClick={()=>{setFile(item);setZoom(1);setPage('viewer');}} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white transition hover:bg-emerald-700"><FileText className="h-4 w-4"/>{readerReady[item.id]?'فتح الملف':'تحميل الملف وعرضه'}</button>
+          {readerReady[item.id]&&<button type="button" disabled={state.loading||state.queued||state.downloaded} onClick={()=>downloadMaterial(item)} className="mt-2 mx-auto flex min-h-9 w-[82%] items-center justify-center gap-2 rounded-lg bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 px-3 py-2 text-[11px] font-extrabold text-amber-950 shadow-sm shadow-amber-500/20 disabled:opacity-70"><Download className="h-3.5 w-3.5"/>{state.downloaded?'تم حفظه في الهاتف':state.queued?'التنزيل جارٍ في الخلفية':state.loading?'جارٍ حفظ الملف...':'حفظ نسخة في الهاتف'}</button>}
           {(state.loading||state.queued||state.downloaded)&&<div className={`mt-2 h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-700':'bg-emerald-100'}`} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={state.progress||0}><div className="h-full rounded-full bg-emerald-500 transition-all duration-200" style={{width:(state.progress||0)+'%'}}/></div>}
           {(state.loading||state.queued)&&<p className={`mt-1 text-center text-[11px] ${muted}`}>{state.progress?state.progress+'% تم تنزيله':state.loading?'جارٍ إرسال الملف إلى مدير تنزيلات Android...':'التنزيل مستمر في الخلفية. تحقق من إشعارات الهاتف.'}</p>}
           {state.downloaded&&!state.loading&&!state.queued&&<p className="mt-1 text-center text-[11px] text-emerald-500">اكتمل التنزيل. ستجد الملف في مجلد Downloads في الهاتف.</p>}
@@ -522,7 +529,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
 
     {page==='viewer'&&file&&<section className="mx-auto flex h-[calc(100dvh-64px)] min-h-0 max-w-5xl flex-col overflow-hidden p-0">
       <div className={`min-h-0 w-full flex-1 overflow-y-auto overflow-x-auto overscroll-y-contain px-1 pb-36 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-y pinch-zoom'}}>
-        <PDFReader file={file} zoom={zoom} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} />
+        <PDFReader file={file} zoom={zoom} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} onReady={()=>setReaderReady(prev=>({...prev,[file.id||file.url]:true}))} />
       </div>
       <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-2">
