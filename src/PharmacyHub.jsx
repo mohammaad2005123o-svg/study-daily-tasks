@@ -1,41 +1,98 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
+import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library } from 'lucide-react';
 
 const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة'];
-// These paths are populated by the materials asset step; unavailable files remain clearly disabled.
 const MATERIAL_FILES = [
   { id: 'automation-pdf', name: 'أتمتة أحياء دقيقة.pdf', url: '/materials/microbiology-automation.pdf', available: false, note: 'ملف أسئلة الدورات مع الحل — سيُفعّل العرض والتحميل بعد تضمينه في حزمة التطبيق' },
 ];
 function shuffle(items) { const a=[...items]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 
-export default function PharmacyHub({ onHome }) {
-  const [page,setPage]=useState('subjects'); const [subject,setSubject]=useState(''); const [questions,setQuestions]=useState([]);
-  const [answers,setAnswers]=useState({}); const [file,setFile]=useState(null); const [zoom,setZoom]=useState(1);
-  const [loading,setLoading]=useState(false); const [loadError,setLoadError]=useState('');
-  const isMicro=subject==='الأحياء الدقيقة'; const answered=Object.keys(answers).length;
-  const score=questions.reduce((sum,q,i)=>sum+(answers[i]===q.correct?1:0),0); const completed=questions.length===100&&answered===100;
-  useEffect(()=>{if(page!=='quiz'||!isMicro||questions.length)return;let live=true;setLoading(true);loadMicrobiologyQuestions().then(items=>{if(!live)return;setQuestions(shuffle(items));setLoadError('');}).catch(e=>{console.error(e);if(live)setLoadError('تعذّر تحميل بنك الأسئلة من ملفات التطبيق.');}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[page,isMicro,questions.length]);
-  const back=()=>{if(page==='subjects')onHome();else if(page==='subject-actions')setPage('subjects');else if(page==='quiz'||page==='files'||page==='empty')setPage('subject-actions');else if(page==='viewer'){setPage('files');setFile(null);setZoom(1);}};
+export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onOpenSettings }) {
+  const [page,setPage]=useState('subjects');
+  const [subject,setSubject]=useState('');
+  const [questions,setQuestions]=useState([]);
+  const [answers,setAnswers]=useState({});
+  const [file,setFile]=useState(null);
+  const [zoom,setZoom]=useState(1);
+  const [loading,setLoading]=useState(false);
+  const [loadError,setLoadError]=useState('');
+  const skipHistory=useRef(false);
+  const firstPage=useRef(true);
+  const isMicro=subject==='الأحياء الدقيقة';
+  const answered=Object.keys(answers).length;
+  const score=questions.reduce((sum,q,i)=>sum+(answers[i]===q.correct?1:0),0);
+  const completed=questions.length===100&&answered===100;
+  const surface=darkMode?'bg-slate-900 border-slate-800 text-slate-100':'bg-white border-slate-200 text-slate-900 shadow-sm';
+  const muted=darkMode?'text-slate-400':'text-slate-500';
+  const pageBg=darkMode?'bg-slate-950 text-slate-100':'bg-slate-50 text-slate-900';
+
+  useEffect(()=>{
+    if(firstPage.current){firstPage.current=false;return;}
+    if(skipHistory.current){skipHistory.current=false;return;}
+    window.history.pushState({pharmacyPage:page},'',`#pharmacy-${page}`);
+  },[page]);
+
+  useEffect(()=>{
+    const handleBack=()=>{
+      if(page==='subjects'){onHome?.();return;}
+      skipHistory.current=true;
+      setPage(current=>current==='viewer'?'files':current==='quiz'||current==='files'||current==='empty'?'subject-actions':'subjects');
+      if(page==='viewer')setFile(null);
+    };
+    window.addEventListener('popstate',handleBack);
+    return()=>window.removeEventListener('popstate',handleBack);
+  },[page,onHome]);
+
+  useEffect(()=>{
+    if(page!=='quiz'||!isMicro||questions.length)return;
+    let live=true;setLoading(true);
+    loadMicrobiologyQuestions().then(items=>{if(!live)return;setQuestions(shuffle(items));setLoadError('');})
+      .catch(error=>{console.error(error);if(live)setLoadError('تعذّر تحميل بنك الأسئلة من ملفات التطبيق.');})
+      .finally(()=>{if(live)setLoading(false);});
+    return()=>{live=false;};
+  },[page,isMicro,questions.length]);
+
+  const back=()=>{
+    if(page==='subjects'){onHome?.();return;}
+    if(window.history.state?.pharmacyPage)window.history.back();
+    else setPage(page==='viewer'?'files':page==='quiz'||page==='files'||page==='empty'?'subject-actions':'subjects');
+  };
   const chooseSubject=name=>{setSubject(name);setPage('subject-actions');};
   const chooseMode=mode=>{if(mode==='automation'){if(isMicro){setQuestions([]);setAnswers({});setPage('quiz');}else setPage('empty');}else setPage('files');};
-  const restart=async()=>{setAnswers({});setQuestions([]);setLoadError('');setLoading(true);try{setQuestions(shuffle(await loadMicrobiologyQuestions()));}catch(e){setLoadError('تعذّر تحميل بنك الأسئلة.');}finally{setLoading(false);}};
-  const panel='rounded-2xl border border-slate-700/80 bg-slate-900/90 shadow-xl';
-  return <main dir="rtl" className="min-h-screen bg-slate-950 text-slate-100">
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/95 backdrop-blur px-4 py-3 flex items-center gap-3">
-      <button onClick={back} className="rounded-xl bg-white/10 px-3 py-2 text-sm font-bold">← رجوع</button>
-      <div className="min-w-0 flex-1"><div className="font-extrabold truncate">{page==='subjects'?'المواد الخاصة بطلاب الصيدلة':page==='viewer'?file?.name:subject}</div><div className="text-[11px] text-slate-400">المكتبة الأكاديمية • study_ByOrabi</div></div>
-      <button onClick={onHome} className="rounded-xl bg-white/10 px-3 py-2 text-sm">الرئيسية</button>
+  const restart=async()=>{setAnswers({});setQuestions([]);setLoadError('');setLoading(true);try{setQuestions(shuffle(await loadMicrobiologyQuestions()));}catch(error){setLoadError('تعذّر تحميل بنك الأسئلة.');}finally{setLoading(false);}};
+  return <main dir="rtl" className={`min-h-screen transition-colors duration-300 ${pageBg}`}>
+    <header className={`sticky top-0 z-40 flex items-center gap-3 border-b px-4 py-3 backdrop-blur-xl ${darkMode?'bg-slate-950/90 border-slate-800':'bg-white/90 border-slate-200'}`}>
+      {page!=='subjects'&&<button onClick={back} aria-label="رجوع" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700':'bg-slate-50 border-slate-200'}`}><ArrowRight className="h-5 w-5"/></button>}
+      <div className="min-w-0 flex-1"><div className="truncate font-extrabold">{page==='subjects'?'المكتبة الصيدلانية':page==='viewer'?file?.name:subject}</div><div className={`text-[11px] ${muted}`}>study_ByOrabi • Pharmacy Library</div></div>
+      <button onClick={onToggleTheme} aria-label="تبديل المظهر" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700 text-amber-300':'bg-slate-50 border-slate-200 text-slate-700'}`}>{darkMode?<Sun className="h-5 w-5"/>:<Moon className="h-5 w-5"/>}</button>
+      <button onClick={onOpenSettings} aria-label="الإعدادات" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700 text-indigo-300':'bg-slate-50 border-slate-200 text-indigo-700'}`}><Settings className="h-5 w-5"/></button>
     </header>
-    {page==='subjects'&&<section className="mx-auto max-w-xl px-4 py-6 space-y-3"><div className="mb-5"><div className="text-emerald-300 text-xs font-bold tracking-widest">PHARMACY LIBRARY</div><h1 className="text-2xl font-black mt-2">المواد الخاصة بطلاب الصيدلة</h1><p className="text-sm text-slate-400 mt-2">اختر المادة للوصول إلى الأتمتة وملفاتها.</p></div>{SUBJECTS.map((name,i)=><button key={name} onClick={()=>chooseSubject(name)} className={panel+' w-full p-4 flex items-center gap-4 text-right hover:border-emerald-400/60 transition'}><span className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/10 border border-emerald-400/20 grid place-items-center text-lg font-black text-emerald-300">{String(i+1).padStart(2,'0')}</span><span className="flex-1 font-bold text-base">{name}</span><span className="text-slate-400 text-xl">‹</span></button>)}<p className="text-center text-xs text-slate-500 pt-8">التطبيق مطوَّر بواسطة محمد اعرابي</p></section>}
-    {page==='subject-actions'&&<section className="mx-auto max-w-xl px-4 py-6 space-y-4"><h1 className="text-2xl font-black mb-6">{subject}</h1><button onClick={()=>chooseMode('automation')} className={panel+' w-full p-5 text-right hover:border-violet-400/60 transition'}><div className="text-2xl mb-3">✦</div><div className="font-extrabold text-lg">أتمتة المادة</div><p className="text-xs text-slate-400 mt-2">اختبارات اختيار من متعدد وتقييم فوري</p></button><button onClick={()=>chooseMode('files')} className={panel+' w-full p-5 text-right hover:border-cyan-400/60 transition'}><div className="text-2xl mb-3">▤</div><div className="font-extrabold text-lg">ملفّات المادة</div><p className="text-xs text-slate-400 mt-2">المراجع والملفات الدراسية</p></button></section>}
-    {page==='empty'&&<section className="min-h-[70vh] grid place-items-center px-6"><div className={panel+' p-8 text-center w-full max-w-sm'}><div className="text-4xl mb-4 opacity-70">▤</div><h2 className="text-xl font-extrabold">قائمة فارغة</h2></div></section>}
-    {page==='quiz'&&<section className="mx-auto max-w-2xl px-4 py-5 space-y-4">
-      {completed&&<div className="rounded-2xl p-5 border border-amber-300/40 bg-gradient-to-l from-amber-300/20 via-violet-500/20 to-fuchsia-500/20 shadow-lg"><div className="text-xs font-black tracking-widest text-amber-200">نتيجتك النهائية</div><div className="flex items-end gap-2 mt-1"><strong className="text-4xl text-amber-200">{score}</strong><span className="text-lg">/ 100</span></div><p className="text-sm mt-2 text-violet-100">أكملت جميع الأسئلة. إجابات هذه المحاولة مقفلة.</p><button onClick={restart} className="mt-4 rounded-xl bg-amber-300 text-slate-950 px-4 py-2.5 font-extrabold text-sm">بدء اختبار جديد بترتيب عشوائي</button></div>}
-      {!completed&&questions.length>0&&<div className={panel+' p-4'}><div className="flex justify-between text-xs text-slate-400 mb-2"><span>التقدم</span><span>{answered} / 100</span></div><div className="h-2 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-gradient-to-l from-emerald-400 to-cyan-400" style={{width:answered+'%'}}/></div><div className="mt-3 text-xs text-slate-400">الإجابات الصحيحة: <b className="text-emerald-300">{score}</b></div></div>}
-      {loading&&<div className={panel+' p-8 text-center'}>جارٍ تجهيز الأسئلة...</div>}{!loading&&loadError&&<div className={panel+' p-8 text-center'}><b>{loadError}</b><p className="text-xs text-slate-400 mt-2">لن نعرض أسئلة أو إجابات مخمّنة بدلاً من محتوى المصدر.</p></div>}
-      {questions.map((q,i)=><article key={i} className={panel+' p-4 sm:p-5 space-y-4'}><div className="flex items-center justify-between gap-3"><span className="text-xs font-bold text-emerald-300">السؤال {i+1} من 100</span>{answers[i]!==undefined&&<span className="text-[11px] text-slate-400">تم تثبيت الإجابة</span>}</div><h2 className="font-extrabold leading-8 text-[15px]">{q.question}</h2><div className="space-y-2">{['A','B','C','D'].map(k=>{const chosen=answers[i]===k,locked=answers[i]!==undefined,correct=q.correct===k;const cls=locked&&correct?'border-amber-300 bg-emerald-500/20 text-emerald-100 shadow-[0_0_18px_rgba(52,211,153,.22)]':locked&&chosen&&!correct?'border-rose-400 bg-rose-500/20 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,.2)]':'border-slate-700 bg-slate-800/70 hover:border-indigo-400 hover:bg-indigo-500/10';return <button key={k} disabled={locked} onClick={()=>setAnswers(prev=>({...prev,[i]:k}))} className={'w-full text-right rounded-xl border p-3.5 flex items-start gap-3 transition '+cls}><span className="w-7 h-7 shrink-0 rounded-lg bg-slate-950/60 grid place-items-center text-xs font-black">{k}</span><span className="text-sm leading-6">{q.options[k]}</span>{locked&&correct&&<span className="mr-auto text-amber-300 font-black">✓</span>}{locked&&chosen&&!correct&&<span className="mr-auto text-rose-300 font-black">✕</span>}</button>})}</div>{answers[i]!==undefined&&<p className="text-xs text-slate-400">تم قفل الإجابة نهائياً، والصحيح مميز بالأخضر الذهبي.</p>}</article>)}
+
+    {page==='subjects'&&<section className="mx-auto max-w-xl space-y-3 px-4 py-6">
+      <div className="mb-6"><div className="flex items-center gap-2 text-xs font-black tracking-widest text-emerald-500"><Library className="h-4 w-4"/> PHARMACY LIBRARY</div><h1 className="mt-3 text-2xl font-black">المواد الخاصة بطلاب الصيدلة</h1><p className={`mt-2 text-sm ${muted}`}>اختر المادة للوصول إلى الأتمتة وملفاتها.</p></div>
+      {SUBJECTS.map((name,i)=><button key={name} onClick={()=>chooseSubject(name)} className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-right transition hover:border-emerald-400/60 ${surface}`}><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-500"><FlaskConical className="h-6 w-6"/></span><span className="flex-1"><span className="block text-xs font-bold text-emerald-500">المادة {String(i+1).padStart(2,'0')}</span><span className="mt-1 block font-extrabold">{name}</span></span><ChevronLeft className={`h-5 w-5 ${muted}`}/></button>)}
+      <p className={`pt-8 text-center text-xs ${muted}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
     </section>}
-    {page==='files'&&<section className="mx-auto max-w-xl px-4 py-6 space-y-3"><h1 className="text-xl font-black mb-4">ملفّات {subject}</h1>{!isMicro?<div className={panel+' p-8 text-center text-slate-400'}>قائمة فارغة</div>:MATERIAL_FILES.map(item=><article key={item.id} className={panel+' p-4'}><div className="flex items-center gap-3"><span className="text-2xl">📄</span><span className="flex-1"><b className="block text-sm">{item.name}</b><small className="text-slate-400">{item.note}</small></span></div><div className="mt-3 flex gap-2"><button disabled={!item.available} onClick={()=>{setFile(item);setPage('viewer');}} className="flex-1 rounded-lg bg-indigo-600 disabled:bg-slate-700 disabled:text-slate-400 px-3 py-2 text-xs font-bold">عرض الملف</button><a aria-disabled={!item.available} href={item.available?item.url:undefined} download className={'rounded-lg px-4 py-2 text-xs font-bold '+(item.available?'bg-emerald-600':'bg-slate-800 text-slate-500 pointer-events-none')}>تحميل PDF</a></div>{!item.available&&<p className="text-[10px] text-amber-300 mt-2">لم يُضمّن الملف الأصلي في حزمة التطبيق بعد.</p>}</article>)}</section>}
-    {page==='viewer'&&file&&<section className="p-3 space-y-3"><div className="flex items-center justify-between gap-2"><b className="text-sm truncate">{file.name}</b><div className="flex gap-2"><button onClick={()=>setZoom(z=>Math.max(.6,z-.2))} className="rounded-lg bg-white/10 px-3 py-2">−</button><button onClick={()=>setZoom(z=>Math.min(2.2,z+.2))} className="rounded-lg bg-white/10 px-3 py-2">＋</button><a href={file.url} download className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold">تحميل</a></div></div><div className="h-[78vh] overflow-auto rounded-xl bg-slate-800"><iframe title={file.name} src={file.url} className="w-full h-full border-0" style={{transform:'scale('+zoom+')',transformOrigin:'top center',width:(100/zoom)+'%',height:(100/zoom)+'%'}}/></div></section>}
+
+    {page==='subject-actions'&&<section className="mx-auto max-w-xl space-y-4 px-4 py-6">
+      <div className="mb-5"><p className="text-xs font-bold tracking-widest text-emerald-500">SUBJECT WORKSPACE</p><h1 className="mt-2 text-2xl font-black">{subject}</h1><p className={`mt-2 text-sm ${muted}`}>اختر ما تريد فتحه داخل هذه المادة.</p></div>
+      <button onClick={()=>chooseMode('automation')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-violet-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-violet-500/10 text-violet-500"><ClipboardList className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">أتمتة المادة</b><span className={`mt-1 block text-xs ${muted}`}>اختبارات اختيار من متعدد وتقييم فوري</span></span><ChevronLeft className={muted}/></button>
+      <button onClick={()=>chooseMode('files')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-cyan-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-500"><FileText className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">ملفّات المادة</b><span className={`mt-1 block text-xs ${muted}`}>المراجع والملفات الدراسية</span></span><ChevronLeft className={muted}/></button>
+    </section>}
+
+    {page==='empty'&&<section className="grid min-h-[70vh] place-items-center px-6"><div className={`w-full max-w-sm rounded-3xl border p-8 text-center ${surface}`}><FileText className={`mx-auto mb-4 h-10 w-10 ${muted}`}/><h2 className="text-xl font-extrabold">قائمة فارغة</h2><p className={`mt-2 text-xs ${muted}`}>ستظهر المحتويات هنا عند إضافتها.</p></div></section>}
+
+    {page==='quiz'&&<section className="mx-auto max-w-2xl space-y-4 px-4 py-5">
+      {completed&&<div className="rounded-2xl border border-amber-400/40 bg-gradient-to-l from-amber-400/15 via-violet-500/15 to-fuchsia-500/15 p-5 shadow-lg"><div className="flex items-center gap-2 text-xs font-black tracking-widest text-amber-500"><Trophy className="h-4 w-4"/> نتيجتك النهائية</div><div className="mt-2 flex items-end gap-2"><strong className="text-4xl text-amber-500">{score}</strong><span className="text-lg">/ 100</span></div><p className={`mt-2 text-sm ${muted}`}>أكملت جميع الأسئلة. إجابات هذه المحاولة مقفلة.</p><button onClick={restart} className="mt-4 rounded-xl bg-amber-400 px-4 py-3 text-sm font-extrabold text-slate-950">بدء اختبار جديد بترتيب عشوائي</button></div>}
+      {!completed&&questions.length>0&&<div className={`rounded-2xl border p-4 ${surface}`}><div className={`mb-2 flex justify-between text-xs ${muted}`}><span>التقدم</span><span>{answered} / 100</span></div><div className={`h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-800':'bg-slate-100'}`}><div className="h-full rounded-full bg-gradient-to-l from-emerald-400 to-cyan-400" style={{width:answered+'%'}}/></div><div className="mt-3 text-xs">الإجابات الصحيحة: <b className="text-emerald-500">{score}</b></div></div>}
+      {loading&&<div className={`rounded-2xl border p-8 text-center ${surface}`}>جارٍ تجهيز الأسئلة...</div>}
+      {!loading&&loadError&&<div className={`rounded-2xl border p-8 text-center ${surface}`}><b>{loadError}</b><p className={`mt-2 text-xs ${muted}`}>لن نعرض أسئلة أو إجابات مخمّنة بدلاً من محتوى المصدر.</p></div>}
+      {questions.map((q,i)=><article key={i} className={`space-y-4 rounded-2xl border p-4 sm:p-5 ${surface}`}><div className="flex items-center justify-between gap-3"><span className="text-xs font-bold text-emerald-500">السؤال {i+1} من 100</span>{answers[i]!==undefined&&<span className={`text-[11px] ${muted}`}>تم تثبيت الإجابة</span>}</div><h2 className="text-[15px] font-extrabold leading-8">{q.question}</h2><div className="space-y-2">{['A','B','C','D'].map(k=>{const chosen=answers[i]===k,locked=answers[i]!==undefined,correct=q.correct===k;const cls=locked&&correct?'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200':locked&&chosen&&!correct?'border-rose-500 bg-rose-500/10 text-rose-700 dark:text-rose-200':darkMode?'border-slate-700 bg-slate-800/70 hover:border-indigo-400':'border-slate-200 bg-slate-50 hover:border-indigo-400';return <button key={k} disabled={locked} onClick={()=>setAnswers(prev=>({...prev,[i]:k}))} className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-right transition ${cls}`}><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-slate-500/10 text-xs font-black">{k}</span><span className="flex-1 text-sm leading-6">{q.options[k]}</span>{locked&&correct&&<CheckCircle2 className="mr-auto h-5 w-5 text-emerald-500"/>}{locked&&chosen&&!correct&&<XCircle className="mr-auto h-5 w-5 text-rose-500"/>}</button>})}</div>{answers[i]!==undefined&&<p className={`text-xs ${muted}`}>تم قفل الإجابة نهائياً، والإجابة الصحيحة مميزة بالأخضر.</p>}</article>)}
+    </section>}
+
+    {page==='files'&&<section className="mx-auto max-w-xl space-y-3 px-4 py-6"><h1 className="mb-4 text-xl font-black">ملفّات {subject}</h1>{!isMicro?<div className={`rounded-2xl border p-8 text-center ${surface}`}>قائمة فارغة</div>:MATERIAL_FILES.map(item=><article key={item.id} className={`rounded-2xl border p-4 ${surface}`}><div className="flex items-center gap-3"><FileText className="h-8 w-8 shrink-0 text-indigo-500"/><span className="flex-1"><b className="block text-sm">{item.name}</b><small className={muted}>{item.note}</small></span></div><div className="mt-3 flex gap-2"><button disabled={!item.available} onClick={()=>{setFile(item);setPage('viewer');}} className="min-h-11 flex-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white disabled:bg-slate-500">عرض الملف</button><a aria-disabled={!item.available} href={item.available?item.url:undefined} download className={`min-h-11 rounded-lg px-4 py-3 text-xs font-bold ${item.available?'bg-emerald-600 text-white':'pointer-events-none bg-slate-500/15 text-slate-500'}`}>تحميل PDF</a></div>{!item.available&&<p className="mt-2 text-[10px] text-amber-500">لم يُضمّن الملف الأصلي في حزمة التطبيق بعد.</p>}</article>)}</section>}
+
+    {page==='viewer'&&file&&<section className="space-y-3 p-3"><div className="flex items-center justify-between gap-2"><b className="truncate text-sm">{file.name}</b><div className="flex gap-2"><button onClick={()=>setZoom(z=>Math.max(.6,z-.2))} className="rounded-lg bg-slate-500/15 px-3 py-2">−</button><button onClick={()=>setZoom(z=>Math.min(2.2,z+.2))} className="rounded-lg bg-slate-500/15 px-3 py-2">＋</button></div></div><div className="h-[78vh] overflow-auto rounded-xl bg-slate-500/10"><iframe title={file.name} src={file.url} className="h-full w-full border-0" style={{transform:'scale('+zoom+')',transformOrigin:'top center',width:(100/zoom)+'%',height:(100/zoom)+'%'}}/></div></section>}
   </main>;
 }
