@@ -4,9 +4,7 @@ import { loadMicrobiologyQuestions } from './microbiology-questions.js';
 const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة'];
 // These paths are populated by the materials asset step; unavailable files remain clearly disabled.
 const MATERIAL_FILES = [
-  { id: 'automation-pdf', name: 'أتمتة أحياء دقيقة.pdf', url: '/materials/microbiology-automation.pdf', available: false, note: 'ملف أسئلة الدورات مع الحل' },
-  { id: 'important-pdf', name: 'تحديد المهم على مقرر الأحياء الدقيقة.pdf', url: '/materials/microbiology-important.pdf', available: false, note: 'ملف تحديد المهم للمقرر' },
-  { id: 'highlights-part2', name: 'الهام من الاحياء الدقيقة ج٢.pdf', url: '/materials/microbiology-highlights-part2.pdf', available: false, note: 'ملف إضافي لمقرر الأحياء الدقيقة' },
+  { id: 'automation-pdf', name: 'أتمتة أحياء دقيقة.pdf', url: '/materials/microbiology-automation.pdf', available: false, note: 'ملف أسئلة الدورات مع الحل — سيُفعّل العرض والتحميل بعد تضمينه في حزمة التطبيق' },
 ];
 function shuffle(items) { const a=[...items]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 
