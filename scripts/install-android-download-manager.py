@@ -35,7 +35,7 @@ public class NativeDownloadsPlugin extends Plugin {
             call.reject("A secure HTTPS download URL is required.");
             return;
         }
-        fileName = fileName == null ? "study-material.pdf" : fileName.replaceAll("[\\\\/:*?\\"<>|]", "_").trim();
+        fileName = fileName == null ? "study-material.pdf" : fileName.replace("/", "_").replace("\\", "_").trim();
         if (fileName.isEmpty()) fileName = "study-material.pdf";
         if (!fileName.toLowerCase().endsWith(".pdf")) fileName += ".pdf";
         try {
