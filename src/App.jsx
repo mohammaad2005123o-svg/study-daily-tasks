@@ -2178,7 +2178,7 @@ function App() {
             <div className="text-center mb-8">
               <div className="mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">✦</div>
               <h1 className="text-2xl font-black tracking-tight">study_ByOrabi</h1>
-              <p className="text-sm text-slate-600 mt-2">مساحتك الذكية للدراسة والإنجاز</p>
+              <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مساحتك الذكية للدراسة والإنجاز</p>
             </div>
             <button onClick={() => navigate('tasks')} className="w-full p-5 rounded-2xl text-right bg-gradient-to-l from-indigo-600 to-violet-600 border border-white/10 shadow-xl hover:scale-[1.01] transition">
               <Target className="h-7 w-7 text-white"/>
@@ -2191,7 +2191,7 @@ function App() {
               <span className="block text-xs text-emerald-100 mt-1">المواد، الأسئلة المؤتمتة، وملفات المقررات</span>
             </button>
           </div>
-          <p className="mt-auto pt-12 text-xs tracking-wide text-slate-500">التطبيق مطوَّر بواسطة محمد اعرابي</p>
+          <p className={`mt-auto pt-12 text-xs tracking-wide ${darkMode?"text-slate-400":"text-slate-500"}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
         </main>
       )}
       {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => setShowAppSettings(true)} soundChoices={soundChoices} />}
