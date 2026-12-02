@@ -1,11 +1,94 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
 import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة'];
 // Configure VITE_MATERIALS_BASE_URL with the public HTTPS directory that hosts
 // the original PDFs. Keeping the base URL external avoids bundling ~147 MB in the APK.
 const MATERIAL_FILES = [];
+
+function PDFPage({ pdf, pageNumber, zoom }) {
+  const wrapperRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [visible, setVisible] = useState(false);
+  const [ratio, setRatio] = useState('0.707 / 1');
+  useEffect(() => {
+    const node = wrapperRef.current;
+    if (!node) return;
+    if (!('IntersectionObserver' in window)) { setVisible(true); return; }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); }
+    }, { rootMargin: '700px 0px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!pdf || !visible || !canvasRef.current) return;
+    let cancelled = false;
+    let task;
+    (async () => {
+      try {
+        const page = await pdf.getPage(pageNumber);
+        if (cancelled) return;
+        const base = page.getViewport({ scale: 1 });
+        setRatio(base.width + ' / ' + base.height);
+        const availableWidth = Math.max(280, Math.min(window.innerWidth - 40, 1100));
+        const scale = (availableWidth / base.width) * zoom;
+        const viewport = page.getViewport({ scale });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = canvasRef.current;
+        const context = canvas.getContext('2d', { alpha: false });
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = '100%';
+        canvas.style.height = 'auto';
+        task = page.render({ canvasContext: context, viewport: page.getViewport({ scale: scale * dpr }) });
+        await task.promise;
+      } catch (error) {
+        if (!cancelled && error?.name !== 'RenderingCancelledException') console.error('PDF page render failed', pageNumber, error);
+      }
+    })();
+    return () => { cancelled = true; try { task?.cancel(); } catch {} };
+  }, [pdf, pageNumber, zoom, visible]);
+  return <div ref={wrapperRef} className="mx-auto mb-3 w-full max-w-4xl overflow-hidden rounded-lg bg-white shadow" style={{ aspectRatio: ratio }}>
+    <canvas ref={canvasRef} className="block h-auto w-full" aria-label={'صفحة ' + pageNumber} />
+    {!visible && <div className="h-full w-full animate-pulse bg-slate-100" />}
+  </div>;
+}
+
+function PDFReader({ file, zoom }) {
+  const [pdf, setPdf] = useState(null);
+  const [error, setError] = useState('');
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    let active = true;
+    let loadingTask;
+    setPdf(null); setError(''); setProgress(0);
+    try {
+      loadingTask = pdfjsLib.getDocument({ url: file.url, rangeChunkSize: 65536, disableAutoFetch: false, disableStream: false });
+      loadingTask.onProgress = ({ loaded, total }) => { if (active && total) setProgress(Math.min(99, Math.round(loaded / total * 100))); };
+      loadingTask.promise.then(document => {
+        if (active) { setPdf(document); setProgress(100); } else document.destroy();
+      }).catch(reason => {
+        if (active) setError('تعذّر فتح ملف PDF. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+        console.error('PDF load failed', reason);
+      });
+    } catch (reason) {
+      setError('تعذّر بدء عارض PDF.');
+      console.error(reason);
+    }
+    return () => { active = false; try { loadingTask?.destroy(); } catch {} };
+  }, [file.url]);
+  if (error) return <div className="rounded-2xl border border-rose-300 bg-white p-6 text-center text-sm text-rose-700">{error}<div className="mt-3"><a className="font-bold underline" href={file.url} target="_blank" rel="noreferrer">فتح الملف في المتصفح</a></div></div>;
+  if (!pdf) return <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-700"><div className="mx-auto mb-3 h-2 max-w-xs overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-emerald-500 transition-all" style={{ width: progress + '%' }} /></div>{progress ? 'جارٍ تحميل بيانات PDF: ' + progress + '%' : 'جارٍ فتح ملف PDF...'}</div>;
+  return <div className="mx-auto w-full max-w-4xl" dir="ltr">
+    {Array.from({ length: pdf.numPages }, (_, index) => <PDFPage key={index + 1} pdf={pdf} pageNumber={index + 1} zoom={zoom} />)}
+  </div>;
+}
+
 function shuffle(items) { const a=[...items]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 
 export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onOpenSettings }) {
@@ -154,7 +237,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
         <a href={file.url?file.url+(file.url.includes('?')?'&':'?')+'download=1':undefined} className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white"><Download className="h-4 w-4"/>تنزيل</a>
       </div>
       <div className={`min-h-[72dvh] flex-1 overflow-auto overscroll-contain rounded-2xl border p-1 sm:p-2 ${darkMode?'border-slate-800 bg-slate-950':'border-slate-200 bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y pinch-zoom'}}>
-        <iframe key={file.id} title={file.name} src={file.url+'#toolbar=1&navpanes=0&view=FitH'} loading="lazy" allow="fullscreen" className="min-h-[72dvh] w-full border-0 bg-white" style={{transform:'scale('+zoom+')',transformOrigin:'top center',width:(100/zoom)+'%',height:(72/zoom)+'dvh'}}/>
+         <PDFReader file={file} zoom={zoom} />
       </div>
     </section>}
   </main>;
