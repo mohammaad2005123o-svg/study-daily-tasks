@@ -384,7 +384,29 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       }
     }catch(error){
       console.error('Native PDF download failed:',error);
-      setDownloadState(prev=>({...prev,[item.id]:{loading:false,queued:false,downloaded:false,progress:0,error:'لم يستطع Android بدء التنزيل: '+(error?.message||'تحقق من الإنترنت ثم أعد المحاولة')}}));
+      // Reliable fallback: hand the original HTTPS URL to Android's external browser.
+      try{
+        await NativeDownloads.openInBrowser({url:item.url.trim()});
+        setDownloadState(prev=>({...prev,[item.id]:{loading:false,queued:false,downloaded:false,progress:0,error:'تعذّر التنزيل المباشر داخل التطبيق، لذلك فتحنا رابط الملف في المتصفح. اضغط تنزيل أو Download لحفظه في الهاتف.'}}));
+      }catch(browserError){
+        console.error('Could not open external browser:',browserError);
+        setDownloadState(prev=>({...prev,[item.id]:{loading:false,queued:false,downloaded:false,progress:0,error:'تعذّر بدء التنزيل وفتح المتصفح. استخدم زر «فتح في Chrome» أدناه أو تحقق من اتصال الإنترنت.'}}));
+      }
+    }
+  };
+
+  const openMaterialInBrowser=async item=>{
+    if(!item?.url||!/^https:\\/\\//i.test(item.url)){
+      setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],error:'رابط الملف غير صالح.'}}));
+      return;
+    }
+    try{
+      if(Capacitor.getPlatform()==='android') await NativeDownloads.openInBrowser({url:item.url.trim()});
+      else window.open(item.url,'_blank','noopener,noreferrer');
+      setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],loading:false,queued:false,error:'فتحنا رابط الملف في المتصفح. اختر تنزيل/Download لحفظه على الهاتف.'}}));
+    }catch(error){
+      console.error('Open browser failed:',error);
+      setDownloadState(prev=>({...prev,[item.id]:{...prev[item.id],loading:false,queued:false,error:'لم نتمكن من فتح المتصفح: '+(error?.message||'حاول مجدداً')}}));
     }
   };
   useEffect(()=>{
@@ -446,6 +468,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
           {(state.loading||state.queued)&&<p className={`mt-1 text-center text-[11px] ${muted}`}>{state.progress?state.progress+'% تم تنزيله':state.loading?'جارٍ إرسال الملف إلى مدير تنزيلات Android...':'التنزيل مستمر في الخلفية. تحقق من إشعارات الهاتف.'}</p>}
           {state.downloaded&&!state.loading&&!state.queued&&<p className="mt-1 text-center text-[11px] text-emerald-500">اكتمل التنزيل. ستجد الملف في مجلد Downloads في الهاتف.</p>}
           {state.error&&<p className="mt-2 text-center text-xs text-rose-500">{state.error}</p>}
+          <button type="button" onClick={()=>openMaterialInBrowser(item)} className="mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"><ExternalLink className="h-4 w-4"/> فتح الملف في Chrome / المتصفح</button>
         </div>
       </article>})}
     </section>}
