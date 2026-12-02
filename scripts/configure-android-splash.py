@@ -13,17 +13,19 @@ if colors.exists():
 else:
     xml = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n'
 color = '<color name="splashBackground">#030711</color>'
-if re.search(r'<color\\s+name=["\\']splashBackground["\\'][^>]*>.*?</color>', xml, re.S):
-    xml = re.sub(r'<color\\s+name=["\\']splashBackground["\\'][^>]*>.*?</color>', color, xml, count=1, flags=re.S)
+color_pattern = r"""<color\s+name=["']splashBackground["'][^>]*>.*?</color>"""
+if re.search(color_pattern, xml, re.S):
+    xml = re.sub(color_pattern, color, xml, count=1, flags=re.S)
 else:
-    xml = xml.replace('</resources>', f'    {color}\\n</resources>')
+    xml = xml.replace('</resources>', f'    {color}\n</resources>')
 colors.write_text(xml, encoding="utf-8")
 
 styles = values / "styles.xml"
 if not styles.exists():
     raise SystemExit("Capacitor Android styles.xml was not generated")
 xml = styles.read_text(encoding="utf-8")
-match = re.search(r'(<style\\s+name=["\\']AppTheme\\.NoActionBarLaunch["\\'][^>]*>)(.*?)(</style>)', xml, re.S)
+style_pattern = r"""(<style\s+name=["']AppTheme\.NoActionBarLaunch["'][^>]*>)(.*?)(</style>)"""
+match = re.search(style_pattern, xml, re.S)
 if not match:
     raise SystemExit("Could not find AppTheme.NoActionBarLaunch in styles.xml")
 block = match.group(2)
@@ -34,12 +36,12 @@ items = {
     "android:windowSplashScreenAnimationDuration": "1000",
 }
 for name, value in items.items():
-    pattern = rf'<item\\s+name=["\\']{re.escape(name)}["\\'][^>]*>.*?</item>'
+    pattern = rf"""<item\s+name=["']{re.escape(name)}["'][^>]*>.*?</item>"""
     item = f'<item name="{name}">{value}</item>'
     if re.search(pattern, block, re.S):
         block = re.sub(pattern, item, block, count=1, flags=re.S)
     else:
-        block += f'\\n        {item}'
+        block += f'\n        {item}'
 xml = xml[:match.start(2)] + block + xml[match.end(2):]
 styles.write_text(xml, encoding="utf-8")
 print("Configured Android native splash background #030711 and centered launcher icon.")
