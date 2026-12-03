@@ -2135,11 +2135,18 @@ function App() {
   const [announcementItems, setAnnouncementItems] = useState([]);
   const [showAnnouncements, setShowAnnouncements] = useState(false);
   const [updateInfo, setUpdateInfo] = useState(null);
-  useEffect(() => { const timer = window.setTimeout(() => setSplashExiting(true), 1550); return () => window.clearTimeout(timer); }, []);
+  useEffect(() => {
+    const exitTimer = window.setTimeout(() => setSplashExiting(true), 1550);
+    // Fail-safe: never let a missing animationend event trap the app behind the splash.
+    const recoveryTimer = window.setTimeout(() => setShowSplash(false), 2600);
+    return () => {
+      window.clearTimeout(exitTimer);
+      window.clearTimeout(recoveryTimer);
+    };
+  }, []);
   useEffect(() => { notifyUpdaterReady().catch(error => console.warn('OTA ready signal:', error)); }, []);
   useEffect(() => {
     let active = true;
-    let installingUpdate = false;
     const refreshServerData = async () => {
       const results = await Promise.allSettled([
         fetch(SERVER_BASE_URL + '/api/announcements', { cache: 'no-store' }).then(response => response.ok ? response.json() : { items: [] }),
@@ -2150,18 +2157,9 @@ function App() {
       if (results[1].status === 'fulfilled') {
         const update = results[1].value;
         setUpdateInfo(update?.available ? update : null);
-        // Compatible web bundles are downloaded and hot-applied inside the app.
-        // Native APK changes remain a separate, user-approved Android installation.
-        if (update?.available && !update.fullUpdateRequired && !installingUpdate) {
-          installingUpdate = true;
-          try {
-            const { installRemoteUpdate } = await import('./app-updates.js');
-            await installRemoteUpdate(update);
-          } catch (error) {
-            installingUpdate = false;
-            console.warn('Automatic in-app update was not applied:', error);
-          }
-        }
+        // Updates are detected and shown to the user, but never installed automatically
+        // during startup. This prevents incompatible OTA bundles from trapping the app
+        // in a reload loop or leaving the Android WebView on a blank screen.
       }
     };
     refreshServerData().catch(error => console.warn('Server data refresh failed:', error));
