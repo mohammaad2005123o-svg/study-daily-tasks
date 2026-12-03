@@ -1,16 +1,13 @@
 import { list, put } from '@vercel/blob';
-import { createSign } from 'node:crypto';
+import { createSign, timingSafeEqual } from 'node:crypto';
 
 const TOKEN_PATH = 'push/device-tokens.json';
 const ADMIN_TOKEN = () => process.env.ANNOUNCEMENTS_ADMIN_TOKEN;
 const safeEqual = (a, b) => {
   const left = Buffer.from(String(a || ''));
   const right = Buffer.from(String(b || ''));
-  return left.length === right.length && left.length > 0 && (awaitTimingSafeEqual(left, right));
+  return left.length > 0 && left.length === right.length && timingSafeEqual(left, right);
 };
-function awaitTimingSafeEqual(a, b) {
-  return import('node:crypto').then(({ timingSafeEqual }) => timingSafeEqual(a, b));
-}
 function b64url(value) {
   return Buffer.from(value).toString('base64url');
 }
