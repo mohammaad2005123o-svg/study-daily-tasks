@@ -276,9 +276,9 @@ jobs:
           SIGNATURE="$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)"
           echo "$SIGNATURE"
           echo "$SIGNATURE" | grep -qi "certificate SHA-256 digest: 95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5"
+          # Android 8+ (minSdk 26) requires APK Signature Scheme v2.
+          # V1 and V3 are optional and must not be hard-required.
           echo "$SIGNATURE" | grep -qi "Verified using v2 scheme (APK Signature Scheme v2): true"
-          echo "$SIGNATURE" | grep -qi "Verified using v3 scheme (APK Signature Scheme v3): true"
-          echo "$SIGNATURE" | grep -qi "Verified using v1 scheme (JAR signing): true"
           BADGING="$("$AAPT" dump badging "$APK")"
           echo "$BADGING"
           echo "$BADGING" | grep -q "sdkVersion:'26'"
