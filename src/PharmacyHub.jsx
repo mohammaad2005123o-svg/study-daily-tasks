@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
 import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { FileTransfer } from '@capacitor/file-transfer';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
@@ -66,7 +69,7 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
       const base=page.getViewport({scale:1}); setRatio(base.width+' / '+base.height);
       const availableWidth=Math.max(280,Math.min(window.innerWidth-12,1100));
       const scale=(availableWidth/base.width)*zoom, viewport=page.getViewport({scale});
-      const dpr=Math.min(window.devicePixelRatio||1,1.5), canvas=canvasRef.current;
+      const dpr=Math.min(window.devicePixelRatio||1,2), canvas=canvasRef.current;
       const context=canvas.getContext('2d',{alpha:false});
       canvas.width=Math.floor(viewport.width*dpr); canvas.height=Math.floor(viewport.height*dpr);
       canvas.style.width=viewport.width+'px'; canvas.style.height=viewport.height+'px';
@@ -77,7 +80,8 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
   const pointFromEvent=event=>{const rect=event.currentTarget.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};};
   const drawSegment=(from,to,stroke)=>{const ctx=inkCanvasRef.current?.getContext('2d');if(!ctx)return;ctx.strokeStyle=stroke.color;ctx.lineWidth=stroke.size*2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(from.x*1000,from.y*1414);ctx.lineTo(to.x*1000,to.y*1414);ctx.stroke();};
   const onPointerDown=event=>{
-    if(!annotationTool||!annotationsLoaded||event.pointerType==='touch'||(event.pointerType==='mouse'&&event.button!==0))return;
+    if(event.pointerType==='touch'){if(annotationTool)event.preventDefault();return;}
+    if(!annotationTool||!annotationsLoaded||(event.pointerType==='mouse'&&event.button!==0))return;
     event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);
     const point=pointFromEvent(event);
     if(annotationTool==='eraser'){const radius=inkSize==='small' ? 0.012 : inkSize==='medium' ? 0.025 : 0.045;setStrokes(current=>current.filter(stroke=>!stroke.points.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<radius)));return;}
@@ -92,7 +96,7 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
     <svg viewBox="0 0 1000 1414" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" style={{overflow:'visible'}}>
       {strokes.map(stroke=><polyline key={stroke.id} points={stroke.points.map(p=>(p.x*1000)+','+(p.y*1414)).join(' ')} fill="none" stroke={stroke.color} strokeWidth={stroke.size*2.4} strokeLinecap="round" strokeLinejoin="round"/>)}
     </svg>
-    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full" style={{pointerEvents:annotationTool?'auto':'none',touchAction:'pan-x pan-y',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke}/>
+    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full" style={{pointerEvents:annotationTool?'auto':'none',touchAction:annotationTool?'none':'pan-x pan-y',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke} onPointerLeave={finishStroke} onLostPointerCapture={finishStroke}/>
   </div>;
 }
 function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
@@ -104,7 +108,9 @@ function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
     let loadingTask;
     setPdf(null); setError(''); setProgress(0);
     try {
-      loadingTask = pdfjsLib.getDocument({ url: file.url, rangeChunkSize: 65536, disableAutoFetch: false, disableStream: false });
+      const parsedUrl = new URL(file.url);
+      if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== 'orhopdlwjosqup05.public.blob.vercel-storage.com' || file.contentType !== 'application/pdf') throw new Error('مصدر PDF غير موثوق أو نوع الملف غير صحيح');
+      loadingTask = pdfjsLib.getDocument({ url: parsedUrl.href, rangeChunkSize: 262144, disableAutoFetch: false, disableStream: false, isEvalSupported: false, useSystemFonts: true });
       loadingTask.onProgress = ({ loaded, total }) => { if (active && total) setProgress(Math.min(99, Math.round(loaded / total * 100))); };
       loadingTask.promise.then(document => {
         if (active) { setPdf(document); setProgress(100); } else document.destroy();
@@ -177,47 +183,48 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     setMaterialsLoading(true);setMaterialsError('');
     fetch(`${(import.meta.env.VITE_MATERIALS_API_BASE_URL || 'https://study-daily-tasks.vercel.app').replace(/\/+$/, '')}/api/materials`,{headers:{Accept:'application/json'}})
       .then(async response=>{if(!response.ok)throw new Error('تعذّر جلب قائمة الملفات');return response.json();})
-      .then(async data=>{if(!live)return;const files=Array.isArray(data.files)?data.files:[];const normalized=files.map((item,index)=>({...item,id:item.pathname||item.url||String(index),name:item.pathname?.split('/').pop()||item.name||'ملف PDF'}));setMaterials(normalized);const saved=await Promise.all(normalized.map(async item=>{try{return [item.id,!!(await localGet('downloads',item.id))];}catch{return [item.id,false];}}));if(live)setDownloadState(previous=>({...previous,...Object.fromEntries(saved.filter(([,ready])=>ready).map(([id])=>[id,{ready:true,downloaded:false,progress:100,loading:false,error:''}]))}));})
+      .then(async data=>{if(!live)return;const files=Array.isArray(data.files)?data.files:[];const normalized=files.filter(item=>{const name=String(item.pathname||item.name||'');let url;try{url=new URL(item.url);}catch{return false;}return /أحياء دقيقة|الأحياء الدقيقة|احياء دقيقة|الأحياء الدقيقه/.test(name)&&item.contentType==='application/pdf'&&url.protocol==='https:'&&url.hostname==='orhopdlwjosqup05.public.blob.vercel-storage.com';}).map((item,index)=>({...item,id:item.pathname||item.url||String(index),name:item.pathname?.split('/').pop()||item.name||'ملف PDF'}));setMaterials(normalized);const saved=await Promise.all(normalized.map(async item=>{try{return [item.id,!!(await localGet('downloads',item.id))];}catch{return [item.id,false];}}));if(live)setDownloadState(previous=>({...previous,...Object.fromEntries(saved.filter(([,ready])=>ready).map(([id])=>[id,{ready:true,downloaded:false,progress:100,loading:false,error:''}]))}));})
       .catch(error=>{console.error(error);if(live)setMaterialsError('تعذّر الاتصال بمخزن الملفات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');})
       .finally(()=>{if(live)setMaterialsLoading(false);});
     return()=>{live=false;};
   },[page,isMicro,materials.length,materialsError]);
 
   const downloadMaterial=async item=>{
-    const current = downloadState[item.id] || {};
-    if (current.loading) return;
-    if (current.ready) {
-      try {
-        const blob = await localGet('downloads', item.id);
-        if (!blob) throw new Error('النسخة المحضرة غير موجودة');
-        const objectUrl = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = objectUrl; anchor.download = item.name || 'document.pdf';
-        document.body.appendChild(anchor); anchor.click(); anchor.remove();
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-        setDownloadState(prev => ({ ...prev, [item.id]: { ...prev[item.id], ready: true, downloaded: true, loading: false, progress: 100, error: '' } }));
-      } catch (error) {
-        console.error(error);
-        setDownloadState(prev => ({ ...prev, [item.id]: { loading: false, ready: false, progress: 0, error: 'تعذّر بدء حفظ الملف على الهاتف. حاول مجدداً.' } }));
-      }
-      return;
-    }
+    const current=downloadState[item.id]||{};
+    if(current.loading||current.downloaded)return;
+    const safeName=String(item.name||'study-material.pdf').split(/[\\/]/).pop().replace(/[\\:*?"<>|]/g,'_');
     setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress:0,error:''}}));
+    let progressHandle;
     try{
-      const response=await fetch(item.url);
-      if(!response.ok)throw new Error('فشل تنزيل الملف');
-      const total=Number(response.headers.get('content-length'))||Number(item.size)||0;
-      const reader=response.body?.getReader();
-      let blob;
-      if(reader){
-        const chunks=[];let received=0;
-        while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.length;setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress:total?Math.min(99,Math.round(received/total*100)):0,error:''}}));}
-        blob=new Blob(chunks,{type:'application/pdf'});
-      }else blob=await response.blob();
-      if (!blob || blob.type && blob.type !== 'application/pdf') blob = new Blob([blob], { type: 'application/pdf' });
-      await localSet('downloads', item.id, blob);
-      setDownloadState(prev => ({ ...prev, [item.id]: { loading: false, ready: true, downloaded: false, progress: 100, error: '' } }));
-    }catch(error){console.error(error);setDownloadState(prev=>({...prev,[item.id]:{loading:false,progress:0,error:'تعذّر التنزيل، حاول مجدداً.'}}));}
+      const parsedUrl=new URL(item.url);
+      if(parsedUrl.protocol!=='https:'||parsedUrl.hostname!=='orhopdlwjosqup05.public.blob.vercel-storage.com'||item.contentType!=='application/pdf')throw new Error('مصدر الملف غير صالح');
+      if(Capacitor.isNativePlatform()){
+        const directoryPath='Study_ByOrabi';
+        try{await Filesystem.mkdir({path:directoryPath,directory:Directory.Documents,recursive:true});}catch(error){if(!String(error?.message||'').toLowerCase().includes('exist'))throw error;}
+        const target=await Filesystem.getUri({path:`${directoryPath}/${safeName}`,directory:Directory.Documents});
+        progressHandle=await FileTransfer.addListener('progress',event=>{
+          const total=Number(event.contentLength)||Number(item.size)||0;
+          const progress=total?Math.min(99,Math.round(Number(event.bytes||0)/total*100)):0;
+          setDownloadState(prev=>({...prev,[item.id]:{loading:true,progress,error:''}}));
+        });
+        await FileTransfer.downloadFile({url:parsedUrl.href,path:target.uri,progress:true});
+        setDownloadState(prev=>({...prev,[item.id]:{loading:false,downloaded:true,progress:100,error:'',savedPath:`Documents/${directoryPath}/${safeName}`}}));
+      }else{
+        const response=await fetch(parsedUrl.href);
+        if(!response.ok)throw new Error('فشل تنزيل الملف');
+        const blob=await response.blob();
+        if(blob.type&&blob.type!=='application/pdf')throw new Error('الملف المستلم ليس PDF');
+        const verifiedBlob=new Blob([blob],{type:'application/pdf'});
+        const objectUrl=URL.createObjectURL(verifiedBlob);
+        const anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=safeName;
+        document.body.appendChild(anchor);anchor.click();anchor.remove();
+        window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+        setDownloadState(prev=>({...prev,[item.id]:{loading:false,downloaded:true,progress:100,error:''}}));
+      }
+    }catch(error){
+      console.error('PDF download failed',error);
+      setDownloadState(prev=>({...prev,[item.id]:{loading:false,downloaded:false,progress:0,error:'تعذّر حفظ الملف على الهاتف. تحقق من الاتصال والمساحة المتاحة ثم أعد المحاولة.'}}));
+    }finally{try{await progressHandle?.remove();}catch{}}
   };
   useEffect(()=>{
     if(page!=='quiz'||!isMicro||questions.length)return;
@@ -235,9 +242,9 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   };
   const chooseSubject=name=>{setSubject(name);setPage('subject-actions');};
   const practicalSections=['مذاكرات','امتحانات','ملفّات وملخصات','دليل طريقة العمل والمخططات'];
-  const onViewerTouchStart=event=>{if(event.touches.length===2){const [a,b]=event.touches;viewerGestureRef.current={distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),zoom,lastUpdate:0};}};
-  const onViewerTouchMove=event=>{if(event.touches.length!==2||!viewerGestureRef.current.distance)return;event.preventDefault();const [a,b]=event.touches;const distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);const now=Date.now();if(now-viewerGestureRef.current.lastUpdate<28)return;const next=Math.max(.65,Math.min(3.2,viewerGestureRef.current.zoom*(distance/viewerGestureRef.current.distance)));setZoom(Number(next.toFixed(2)));viewerGestureRef.current.lastUpdate=now;};
-  const onViewerTouchEnd=event=>{if(event.touches.length<2)viewerGestureRef.current.distance=0;};
+  const onViewerTouchStart=event=>{if(annotationTool)return;if(event.touches.length===2){const [a,b]=event.touches;viewerGestureRef.current={distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),zoom,lastUpdate:0};}};
+  const onViewerTouchMove=event=>{if(annotationTool)return;if(event.touches.length!==2||!viewerGestureRef.current.distance)return;event.preventDefault();const [a,b]=event.touches;const distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);const now=Date.now();if(now-viewerGestureRef.current.lastUpdate<28)return;const next=Math.max(.65,Math.min(3.2,viewerGestureRef.current.zoom*(distance/viewerGestureRef.current.distance)));setZoom(Number(next.toFixed(2)));viewerGestureRef.current.lastUpdate=now;};
+  const onViewerTouchEnd=event=>{if(annotationTool)return;if(event.touches.length<2)viewerGestureRef.current.distance=0;};
   const chooseMode=mode=>{if(mode==='automation'){if(isMicro){setQuestions([]);setAnswers({});setPage('quiz');}else setPage('empty');}else setPage('files');};
   const restart=async()=>{setAnswers({});setQuestions([]);setLoadError('');setLoading(true);try{setQuestions(shuffle(await loadMicrobiologyQuestions()));}catch(error){setLoadError('تعذّر تحميل بنك الأسئلة.');}finally{setLoading(false);}};
   return <main dir="rtl" className={`min-h-screen transition-colors duration-300 ${pageBg}`}>
@@ -281,10 +288,10 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       {!materialsLoading&&!materialsError&&(!isMicro||materials.length===0)&&<div className={`rounded-2xl border p-8 text-center text-sm ${surface}`}>{isMicro?'لا توجد ملفات PDF في مساحة تخزين الأحياء الدقيقة حالياً.':'قائمة فارغة — لا توجد ملفات مضافة لهذه المادة بعد.'}</div>}
       {isMicro && materials.map(item=>{const state=downloadState[item.id]||{};return <article key={item.id} className={`overflow-hidden rounded-2xl border ${surface}`}>
         <button type="button" onClick={()=>{setFile(item);setZoom(1);setPage('viewer');}} className="flex w-full items-center gap-3 p-4 text-right transition hover:bg-slate-500/5"><FileText className="h-9 w-9 shrink-0 text-rose-500"/><span className="min-w-0 flex-1"><b className="block break-words text-sm leading-6">{item.name}</b><small className={muted}>{item.size?(`${(item.size/1048576).toFixed(1)} MB • PDF`):'ملف PDF • اضغط للعرض'}</small></span><ExternalLink className={`h-4 w-4 shrink-0 ${muted}`}/></button>
-        <div className="px-4 pb-3"><button type="button" disabled={state.loading} onClick={()=>downloadMaterial(item)} className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold transition-colors disabled:opacity-70 ${state.ready?'bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 text-amber-950 shadow-md shadow-amber-500/20':'bg-emerald-600 text-white'}`}><Download className="h-4 w-4"/>{state.loading?'جارٍ تجهيز الملف...':state.ready?'اضغط للتحميل':'تجهيز الملف للتحميل'}</button>
+        <div className="px-4 pb-3"><button type="button" disabled={state.loading} onClick={()=>downloadMaterial(item)} className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold transition-colors disabled:opacity-70 ${state.downloaded?'bg-gradient-to-l from-amber-300 via-yellow-400 to-amber-500 text-amber-950 shadow-md shadow-amber-500/20':'bg-emerald-600 text-white'}`}><Download className="h-4 w-4"/>{state.loading?'جارٍ حفظ الملف على الهاتف...':state.downloaded?'تم حفظ الملف على الهاتف':'تحميل الملف إلى الهاتف'}</button>
           {(state.loading||state.progress===100)&&<div className={`mt-2 h-2 overflow-hidden rounded-full ${darkMode?'bg-slate-700':'bg-emerald-100'}`} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={state.progress||0}><div className="h-full rounded-full bg-emerald-500 transition-all duration-200" style={{width:(state.progress||0)+'%'}}/></div>}
           {state.loading&&<p className={`mt-1 text-center text-[11px] ${muted}`}>{state.progress?state.progress+'%':'جارٍ بدء التنزيل'}</p>}
-          {state.progress===100&&!state.loading&&<p className="mt-1 text-center text-[11px] text-emerald-500">اكتمل تجهيز الملف للتنزيل</p>}
+          {state.downloaded&&!state.loading&&<p className="mt-1 text-center text-[11px] text-emerald-500">تم حفظ الملف بنجاح {state.savedPath?`في ${state.savedPath}`:''}</p>}
           {state.error&&<p className="mt-2 text-center text-xs text-rose-500">{state.error}</p>}
         </div>
       </article>})}
