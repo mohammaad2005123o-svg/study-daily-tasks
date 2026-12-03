@@ -32,7 +32,7 @@ button:hover svg, a:hover svg { transform: translateY(-1px) scale(1.045); }
   position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column;
   align-items: center; justify-content: center; overflow: hidden;
   color: #f8fbff; background: radial-gradient(ellipse at 50% 42%, #172c55 0%, #081426 46%, #030711 100%);
-  animation: sdt-splash-out .62s cubic-bezier(.65,0,.25,1) 1.88s both;
+  animation: sdt-splash-out .55s cubic-bezier(.76,0,.24,1) 1.20s both;
 }
 .sdt-orb-scene { position: relative; width: 210px; height: 210px; display: grid; place-items: center; perspective: 700px; isolation: isolate; }
 .sdt-orbit { position:absolute; left:50%; top:50%; border:1px solid #8bd8ff44; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; will-change:transform; }
@@ -97,4 +97,28 @@ body { overflow-x: hidden; }
   max-width: none !important;
   image-rendering: auto;
   -webkit-user-drag: none;
+}
+
+
+/* Bounded PDF viewport: the inner element owns both scroll axes. */
+.pdf-viewer-shell { height: calc(100dvh - 64px); min-height: 0; overflow: hidden; }
+.pdf-viewer-scroll {
+  min-height: 0 !important; height: 100%; flex: 1 1 0%;
+  overflow-x: auto; overflow-y: auto; touch-action: pan-x pan-y;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.pdf-viewer-scroll .pdf-document { min-height: 100%; width: max-content; min-width: 100%; }
+.pdf-viewer-scroll .pdf-document > div { touch-action: pan-x pan-y; }
+
+/* Coordinated hand-off from the orb to the home screen. */
+.sdt-home-reveal { animation: sdt-home-surface-in .72s cubic-bezier(.2,.78,.2,1) both; will-change: opacity, transform; }
+.sdt-home-content { animation: sdt-home-content-in .68s cubic-bezier(.2,.78,.2,1) .08s both; }
+.sdt-home-card-one { animation: sdt-home-card-in .58s cubic-bezier(.2,.78,.2,1) .16s both; }
+.sdt-home-card-two { animation: sdt-home-card-in .58s cubic-bezier(.2,.78,.2,1) .25s both; }
+@keyframes sdt-home-surface-in { from { opacity:0; transform:scale(.985); filter:blur(5px); } to { opacity:1; transform:scale(1); filter:blur(0); } }
+@keyframes sdt-home-content-in { from { opacity:0; transform:translate3d(0,14px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
+@keyframes sdt-home-card-in { from { opacity:0; transform:translate3d(0,12px,0) scale(.985); } to { opacity:1; transform:translate3d(0,0,0) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .sdt-home-reveal, .sdt-home-content, .sdt-home-card-one, .sdt-home-card-two { animation:none !important; }
 }
