@@ -252,6 +252,15 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [linkedTaskId, setLinkedTaskId] = useState('');
   const [showTimerSettings, setShowTimerSettings] = useState(false);
+  useEffect(() => {
+    const handleTaskBack = event => {
+      if (deleteConfirmTask) { setDeleteConfirmTask(null); event.preventDefault(); return; }
+      if (isTaskModalOpen) { setIsTaskModalOpen(false); setEditingTask(null); event.preventDefault(); return; }
+      if (showTimerSettings) { setShowTimerSettings(false); event.preventDefault(); }
+    };
+    window.addEventListener('sdt:back', handleTaskBack);
+    return () => window.removeEventListener('sdt:back', handleTaskBack);
+  }, [deleteConfirmTask, isTaskModalOpen, showTimerSettings]);
   const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem('sdt_reminder_enabled') === 'true');
   const [reminderTime, setReminderTime] = useState(() => localStorage.getItem('sdt_reminder_time') || '19:00');
   const [notificationPermission, setNotificationPermission] = useState('default');
@@ -2234,21 +2243,36 @@ function App() {
     window.addEventListener('pagehide', stopPreviewOnTouch);
     return () => { document.removeEventListener('pointerdown', stopPreviewOnTouch, true); document.removeEventListener('keydown', stopPreviewOnTouch, true); document.removeEventListener('click', onInteractiveClick, true); window.removeEventListener('pagehide', stopPreviewOnTouch); stopStudySound(); };
   }, []);
+  const sectionRef = useRef(section);
+  const settingsOpenRef = useRef(showAppSettings);
+  const announcementsOpenRef = useRef(showAnnouncements);
+  sectionRef.current = section;
+  settingsOpenRef.current = showAppSettings;
+  announcementsOpenRef.current = showAnnouncements;
   useEffect(() => {
-    const onPopState = (event) => {
+    const onPopState = event => {
       stopStudySound();
       if (event.state?.appSection) setSection(event.state.appSection);
       else if (!event.state?.pharmacyPage) setSection('home');
     };
+    const onNativeBack = () => {
+      if (announcementsOpenRef.current) { setShowAnnouncements(false); return; }
+      if (settingsOpenRef.current) { setShowAppSettings(false); return; }
+      const internalBack = new Event('sdt:back', { cancelable: true });
+      window.dispatchEvent(internalBack);
+      if (internalBack.defaultPrevented) return;
+      if (window.history.length > 1 && (window.history.state?.pharmacyPage || window.history.state?.appSection)) {
+        window.history.back();
+        return;
+      }
+      if (sectionRef.current !== 'home') setSection('home');
+      else CapacitorApp.exitApp();
+    };
     window.addEventListener('popstate', onPopState);
     let listener;
-    CapacitorApp.addListener('backButton', () => {
-      if (window.history.length > 1) window.history.back();
-      else if (section !== 'home') setSection('home');
-      else CapacitorApp.exitApp();
-    }).then(handle => { listener = handle; }).catch(() => {});
+    CapacitorApp.addListener('backButton', onNativeBack).then(handle => { listener = handle; }).catch(() => {});
     return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
-  }, [section]);
+  }, []);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
   const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
   return (
