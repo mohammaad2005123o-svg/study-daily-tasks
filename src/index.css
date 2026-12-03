@@ -145,3 +145,7 @@ button, a { transition: transform .16s ease, background-color .16s ease, border-
 
 /* Modern Kufic-style Arabic typography for study cards */
 .font-kufic { font-family: 'Noto Kufi Arabic', 'Tahoma', sans-serif; letter-spacing: -0.025em; }
+
+/* User-controlled accessibility preferences. */
+html { font-size: calc(16px * var(--sdt-font-scale, 1)); }
+.sdt-reduce-motion *, .sdt-reduce-motion *::before, .sdt-reduce-motion *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }

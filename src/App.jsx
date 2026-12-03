@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import AppSettings from './AppSettings.jsx';
+import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resolveThemeMode } from './app-preferences.js';
 import { Bell, DownloadCloud } from 'lucide-react';
 import { checkRemoteUpdate, notifyUpdaterReady, SERVER_BASE_URL } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
@@ -178,7 +179,7 @@ function readLocalData(key, fallback) {
   }
 }
 
-function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices }) {
+function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices, soundEnabled, setSoundEnabled }) {
   // حالة المصادقة والمستخدم
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -244,24 +245,23 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [newSubjectColor, setNewSubjectColor] = useState(SUBJECT_COLOR_PALETTE[0]);
 
   // حالة مؤقت بومودورو
-  const [focusDuration, setFocusDuration] = useState(25);
-  const [breakDuration, setBreakDuration] = useState(5);
+  const [focusDuration, setFocusDuration] = useState(() => readAppPreferences().focusDuration);
+  const [breakDuration, setBreakDuration] = useState(() => readAppPreferences().breakDuration);
   const [timerMode, setTimerMode] = useState('focus'); // focus | break
-  const [secondsLeft, setSecondsLeft] = useState(25 * 60);
+  const [secondsLeft, setSecondsLeft] = useState(() => readAppPreferences().focusDuration * 60);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [linkedTaskId, setLinkedTaskId] = useState('');
   const [showTimerSettings, setShowTimerSettings] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('sdt_sound_enabled') !== 'false');
   const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem('sdt_reminder_enabled') === 'true');
   const [reminderTime, setReminderTime] = useState(() => localStorage.getItem('sdt_reminder_time') || '19:00');
   const [notificationPermission, setNotificationPermission] = useState('default');
   const sessionElapsedSecondsRef = useRef(0);
   const timerDeadlineRef = useRef(null);
 
-  useEffect(() => { localStorage.setItem('sdt_sound_enabled', String(soundEnabled)); }, [soundEnabled]);
   useEffect(() => { localStorage.setItem('sdt_sound_profile', soundProfile); }, [soundProfile]);
   useEffect(() => { localStorage.setItem('sdt_reminder_enabled', String(reminderEnabled)); }, [reminderEnabled]);
   useEffect(() => { localStorage.setItem('sdt_reminder_time', reminderTime); }, [reminderTime]);
+  useEffect(() => { writeAppPreferences({ focusDuration, breakDuration }); }, [focusDuration, breakDuration]);
 
 
 
@@ -2183,7 +2183,28 @@ function App() {
     try { localStorage.setItem('sdt_seen_announcements', JSON.stringify(announcementItems.map(item => item.id))); } catch {}
     setShowAnnouncements(true);
   };
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
+  const [appPreferences, setAppPreferences] = useState(() => readAppPreferences());
+  const [darkMode, setDarkModeState] = useState(() => resolveThemeMode(readAppPreferences().themeMode, typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches));
+  const setDarkMode = (nextValue) => {
+    const resolved = typeof nextValue === 'function' ? nextValue(darkMode) : nextValue;
+    setDarkModeState(!!resolved);
+    setAppPreferences(previous => { const next = normalizeAppPreferences({ ...previous, themeMode: resolved ? 'dark' : 'light' }); writeAppPreferences(next); return next; });
+  };
+  const updateAppPreferences = (patch) => {
+    setAppPreferences(previous => { const next = normalizeAppPreferences({ ...previous, ...patch }); writeAppPreferences(next); return next; });
+  };
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const apply = () => setDarkModeState(resolveThemeMode(appPreferences.themeMode, !!media?.matches));
+    apply();
+    if (appPreferences.themeMode !== 'system' || !media) return undefined;
+    media.addEventListener?.('change', apply);
+    return () => media.removeEventListener?.('change', apply);
+  }, [appPreferences.themeMode]);
+  useEffect(() => {
+    document.documentElement.style.setProperty('--sdt-font-scale', String(appPreferences.fontScale));
+    document.documentElement.classList.toggle('sdt-reduce-motion', appPreferences.reducedMotion);
+  }, [appPreferences.fontScale, appPreferences.reducedMotion]);
   const [showAppSettings, setShowAppSettings] = useState(false);
   const [appSettingsMode, setAppSettingsMode] = useState('all');
   const [soundChoices, setSoundChoices] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); return { ...DEFAULT_SOUND_CHOICES, ...saved, ...Object.fromEntries(Object.entries(DEFAULT_SOUND_CHOICES).map(([key, value]) => [key, saved[key] && saved[key] !== 'classic' ? saved[key] : value])) }; } catch { return { ...DEFAULT_SOUND_CHOICES }; } });
@@ -2204,7 +2225,7 @@ function App() {
     };
   }, []);
 
-  useEffect(() => { localStorage.setItem('sdt_theme', darkMode ? 'dark' : 'light'); }, [darkMode]);
+  useEffect(() => { try { localStorage.setItem('sdt_theme', darkMode ? 'dark' : 'light'); } catch {} }, [darkMode]);
   // صوت تفاعلي موحّد لكل عناصر التحكم في التطبيق، بما فيها المكتبة والأسئلة والإعدادات.
   useEffect(() => {
     const stopPreviewOnTouch = () => stopStudySound();
@@ -2277,13 +2298,13 @@ function App() {
           <p className={`mt-auto pt-12 text-xs tracking-wide ${darkMode?"text-slate-400":"text-slate-500"}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
         </main>
       )}
-      {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} soundChoices={soundChoices} />}
+      {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} soundChoices={soundChoices} soundEnabled={appPreferences.soundEnabled} setSoundEnabled={enabled => updateAppPreferences({ soundEnabled: enabled })} />}
       {setupDone && section === 'pharmacy' && (
         <Suspense fallback={<main dir="rtl" className="grid min-h-screen place-items-center bg-slate-950 text-slate-100"><p className="text-sm font-bold">جارٍ فتح المكتبة الصيدلانية...</p></main>}>
           <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
         </Suspense>
       )}
-      {showAppSettings && <AppSettings darkMode={darkMode} mode={appSettingsMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} updateInfo={updateInfo} onUpdateInfo={setUpdateInfo} />}
+      {showAppSettings && <AppSettings darkMode={darkMode} mode={appSettingsMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} updateInfo={updateInfo} onUpdateInfo={setUpdateInfo} themeMode={appPreferences.themeMode} onThemeModeChange={themeMode => updateAppPreferences({ themeMode })} appPreferences={appPreferences} onUpdatePreferences={updateAppPreferences} />}
       {showAnnouncements && <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/70 p-4" onClick={() => setShowAnnouncements(false)}><section role="dialog" aria-modal="true" aria-labelledby="announcements-title" onClick={event => event.stopPropagation()} className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl"><header className="mb-4 flex items-center justify-between"><div><p className="text-xs font-bold tracking-widest text-violet-500">STUDY BYORABI</p><h2 id="announcements-title" className="mt-1 text-xl font-black">الإشعارات</h2></div><button onClick={() => setShowAnnouncements(false)} aria-label="إغلاق" className="grid h-10 w-10 place-items-center rounded-xl bg-slate-500/10"><X className="h-5 w-5"/></button></header>{announcementItems.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-400/40 p-8 text-center"><Bell className="mx-auto mb-3 h-8 w-8 opacity-50"/><p className="font-bold">لا توجد إشعارات جديدة</p><p className="mt-1 text-xs opacity-60">ستظهر هنا إعلانات وتحديثات التطبيق عند نشرها.</p></div> : <div className="space-y-3">{announcementItems.map(item => <article key={item.id} className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-4"><div className="flex items-start justify-between gap-3"><h3 className="font-extrabold">{item.title}</h3><span className="shrink-0 text-[10px] opacity-55">{item.dateLabel || ""}</span></div><p className="mt-2 whitespace-pre-wrap text-sm leading-7 opacity-80">{item.body}</p>{item.url && <a className="mt-3 inline-block text-xs font-bold text-indigo-500 underline" href={item.url} target="_blank" rel="noreferrer">عرض التفاصيل</a>}</article>)}</div>}</section></div>}
     </div>
   );

@@ -4,6 +4,10 @@ import { createHash } from 'node:crypto';
 import { zipSync } from 'fflate';
 import { put } from '@vercel/blob';
 
+if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') {
+  console.log('Skipping OTA publication for non-production Vercel deployment.');
+  process.exit(0);
+}
 const token = process.env.BLOB_READ_WRITE_TOKEN;
 if (!token) { console.log('Skipping OTA publication: BLOB_READ_WRITE_TOKEN is not configured in this environment.'); process.exit(0); }
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));

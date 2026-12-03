@@ -2,12 +2,13 @@ name: Build study_ByOrabi Android APK
 
 on:
   push:
-    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1]
+    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1, feature/app-preferences-v1-3-4]
     paths:
       - 'src/**'
       - 'public/**'
       - 'api/**'
       - 'scripts/**'
+      - 'tests/**'
       - 'native/android/**'
       - 'package.json'
       - 'capacitor.config.ts'
@@ -43,6 +44,9 @@ jobs:
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
+
+      - name: Test versioned app preferences and legacy migration
+        run: npm run test:preferences
 
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=high
