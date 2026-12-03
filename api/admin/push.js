@@ -110,7 +110,7 @@ export default async function handler(req, res) {
             token: item.token,
             notification: { title: title.trim(), body: body.trim() },
             data: safeData,
-            android: { priority: 'HIGH', notification: { channel_id: 'study_reminders_v5_double-chime' } },
+            android: { priority: 'HIGH', notification: { channel_id: 'study_push_v6_signature' } },
           },
         }),
       });
