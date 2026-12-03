@@ -14,7 +14,8 @@ export async function checkRemoteUpdate() {
   const manifest = await response.json();
   if (!manifest?.version || !manifest?.url) return { available: false };
   if (!Capacitor.isNativePlatform()) return { available: false, manifest };
-  const builtinVersion = await CapacitorUpdater.getBuiltinVersion();
+  const builtinResult = await CapacitorUpdater.getBuiltinVersion();
+  const builtinVersion = builtinResult?.version || '1.2.4';
   if (manifest.nativeVersion && builtinVersion && manifest.nativeVersion !== builtinVersion) {
     return { available: false, incompatible: true, nativeVersion: builtinVersion, requiredNativeVersion: manifest.nativeVersion };
   }
