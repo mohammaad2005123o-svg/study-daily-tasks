@@ -4,10 +4,11 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
 
 const CHANNELS = {
-  focus: { id: 'study_focus_v4', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
-  task: { id: 'study_tasks_v4', name: 'إنجاز المهام', sound: 'task_complete' },
-  reminder: { id: 'study_reminders_v4', name: 'التذكيرات والاستراحة', sound: 'reminder' },
+  focus: { id: 'study_focus_v5', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_bell' },
+  task: { id: 'study_tasks_v5', name: 'إنجاز المهام', sound: 'success_bright' },
+  reminder: { id: 'study_reminders_v5', name: 'التذكيرات والاستراحة', sound: 'reminder_double_chime' },
 };
+export const DEFAULT_SOUND_CHOICES = { tap: 'soft-click', focus: 'focus-bell', task: 'success-bright', reminder: 'double-chime' };
 const NOTIFICATION_SOUND_CHOICES = {
   focus: { 'focus-bell': 'focus_bell', ascending: 'focus_ascending', 'soft-bell': 'focus_soft_bell' },
   task: { 'success-bright': 'success_bright', marimba: 'success_marimba', 'crystal-success': 'success_crystal' },
@@ -15,8 +16,8 @@ const NOTIFICATION_SOUND_CHOICES = {
 };
 function getSelectedChannel(kind) {
   const base = CHANNELS[kind] || CHANNELS.focus;
-  let choice = 'classic';
-  try { choice = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}')[kind] || 'classic'; } catch {}
+  let choice = DEFAULT_SOUND_CHOICES[kind] || 'soft-click';
+  try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}')[kind]; if (saved && saved !== 'classic' && NOTIFICATION_SOUND_CHOICES[kind]?.[saved]) choice = saved; } catch {}
   const sound = NOTIFICATION_SOUND_CHOICES[kind]?.[choice] || base.sound;
   return { id: `${base.id}_${choice}`, name: `${base.name} — ${choice}`, sound };
 }
@@ -38,6 +39,7 @@ export async function initializeRemotePushNotifications(requestPermission = fals
       return false;
     }
 
+    await ensureChannels();
     await PushNotifications.addListener('registration', token => {
       try { localStorage.setItem('sdt_fcm_token', token.value); } catch {}
       fetch(SERVER_BASE_URL + '/api/push/register', {
@@ -117,8 +119,7 @@ async function ensureChannels() {
   if (!Capacitor.isNativePlatform() || channelsReady) return;
   for (const [kind, base] of Object.entries(CHANNELS)) {
     const choices = Object.entries(NOTIFICATION_SOUND_CHOICES[kind] || {});
-    const channels = [{ id: `${base.id}_classic`, name: `${base.name} — classic`, sound: base.sound },
-      ...choices.map(([choice, sound]) => ({ id: `${base.id}_${choice}`, name: `${base.name} — ${choice}`, sound }))];
+    const channels = choices.map(([choice, sound]) => ({ id: `${base.id}_${choice}`, name: `${base.name} — ${choice}`, sound }));
     for (const channel of channels) {
       await LocalNotifications.createChannel({
         id: channel.id,
