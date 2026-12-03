@@ -837,7 +837,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             </div>
             <div>
               <h1 className="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
-                مهام الدراسة اليومية
+                Study Pharma
               </h1>
               <p
                 className={`text-xs hidden sm:block ${
