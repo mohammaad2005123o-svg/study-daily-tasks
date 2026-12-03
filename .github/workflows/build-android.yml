@@ -72,12 +72,50 @@ jobs:
           PY
       - name: Sync Android project
         run: npx cap sync android
+      - name: Configure original Android signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-key.jks
+          keytool -list -keystore android/app/upload-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('android/app/build.gradle')
+          source = path.read_text()
+          marker = '    buildTypes {'
+          if source.count(marker) != 1:
+              raise SystemExit('Could not locate the Android buildTypes block safely')
+          signing = '''    signingConfigs {
+              release {
+                  storeFile file("upload-key.jks")
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+
+'''
+          source = source.replace(marker, signing + marker, 1)
+          release_marker = '        release {'
+          if source.count(release_marker) != 1:
+              raise SystemExit('Could not locate the release build type safely')
+          source = source.replace(release_marker, release_marker + '\n            signingConfig signingConfigs.release', 1)
+          path.write_text(source)
+          PY
       - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: study_ByOrabi
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
