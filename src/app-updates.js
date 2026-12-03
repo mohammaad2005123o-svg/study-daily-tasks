@@ -1,4 +1,6 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const NativeDownloads = registerPlugin('NativeDownloads');
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 export const SERVER_BASE_URL = 'https://stady-by-orabi-0-1-mohammaad2005123o-1222.vercel.app';
@@ -53,4 +55,18 @@ export async function installRemoteUpdate(update) {
   const bundle = await CapacitorUpdater.download({ url: url.href, version: update.version, checksum: update.sha256 });
   await CapacitorUpdater.set({ id: bundle.id });
   await CapacitorUpdater.reload();
+}
+
+export async function downloadFullApkUpdate(update = {}) {
+  if (!Capacitor.isNativePlatform()) throw new Error('تنزيل APK متاح من تطبيق Android فقط.');
+  const url = update.apkUrl || LATEST_APK_URL;
+  const parsed = new URL(url);
+  if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com' ||
+      !parsed.pathname.includes('/releases/download/')) {
+    throw new Error('رابط تحديث APK غير موثوق؛ أُوقف التنزيل.');
+  }
+  return NativeDownloads.downloadApk({
+    url: parsed.href,
+    fileName: 'study_ByOrabi-update.apk',
+  });
 }
