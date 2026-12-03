@@ -249,9 +249,11 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
 
     </header>
 
-    {page==='subjects'&&<section className="mx-auto max-w-xl space-y-3 px-4 py-6">
-      <div className="mb-6"><div className="flex items-center gap-2 text-xs font-black tracking-widest text-emerald-500"><Library className="h-4 w-4"/> PHARMACY LIBRARY</div><h1 className="mt-3 text-2xl font-black">المواد الخاصة بطلاب الصيدلة</h1><p className={`mt-2 text-sm ${muted}`}>اختر المادة للوصول إلى الأتمتة وملفاتها.</p></div>
-      {SUBJECTS.map((name,i)=><button key={name} onClick={()=>chooseSubject(name)} className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-right transition hover:border-emerald-400/60 ${surface}`}><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-500"><FlaskConical className="h-6 w-6"/></span><span className="flex-1"><span className="block text-xs font-bold text-emerald-500">المادة {String(i+1).padStart(2,'0')}</span><span className="mt-1 block font-extrabold">{name}</span></span><ChevronLeft className={`h-5 w-5 ${muted}`}/></button>)}
+    {page==='subjects'&&<section className="mx-auto max-w-5xl space-y-3 px-4 py-6">
+      <div className="mb-5"><div className="flex items-center gap-2 text-xs font-black tracking-widest text-emerald-500"><Library className="h-4 w-4"/> PHARMACY LIBRARY</div><h1 className="mt-3 text-2xl font-black">المواد الخاصة بطلاب الصيدلة</h1><p className={`mt-2 text-sm ${muted}`}>اسحب أفقياً للتنقل بين المواد الست.</p></div>
+      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4" style={{WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y'}}>
+      {SUBJECTS.map((name,i)=><button key={name} onClick={()=>chooseSubject(name)} className={`flex min-h-52 min-w-[78vw] max-w-[340px] snap-center flex-col items-start justify-between rounded-2xl border p-5 text-right transition hover:border-emerald-400/60 ${surface} ${name==='القسم العملي'?'border-amber-400/60':''}`}><span className={`grid h-14 w-14 place-items-center rounded-2xl border ${name==='القسم العملي'?'border-amber-400/30 bg-gradient-to-br from-amber-300/25 to-yellow-500/10 text-amber-500':'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'}`}><FlaskConical className="h-7 w-7"/></span><span><span className={`block text-xs font-bold ${name==='القسم العملي'?'text-amber-500':'text-emerald-500'}`}>{name==='القسم العملي'?'القسم السادس':'المادة '+String(i+1).padStart(2,'0')}</span><span className="mt-2 block text-lg font-extrabold">{name}</span><span className={`mt-2 block text-xs ${muted}`}>اضغط للدخول</span></span><ChevronLeft className={`h-5 w-5 self-end ${muted}`}/></button>)}
+      </div>
       <p className={`pt-8 text-center text-xs ${muted}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
     </section>}
 
