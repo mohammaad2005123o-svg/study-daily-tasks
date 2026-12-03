@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import AppSettings from './AppSettings.jsx';
-import { Bell, CloudDownload } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import { checkRemoteUpdate, notifyUpdaterReady, SERVER_BASE_URL } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -2232,7 +2232,7 @@ function App() {
             </div>
             <div className="flex items-center gap-2">
               <button onClick={openAnnouncements} aria-label="الإشعارات" title="الإشعارات" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-violet-300 bg-white text-violet-700 shadow-sm"><Bell className="h-[19px] w-[19px]"/>{unreadAnnouncementCount > 0 && <span className="absolute -top-1.5 -left-1.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white">{unreadAnnouncementCount > 99 ? "99+" : unreadAnnouncementCount}</span>}</button>
-              <button onClick={() => setShowAppSettings(true)} aria-label="تحديث التطبيق" title="التحقق من التحديثات" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-300 bg-white text-cyan-700 shadow-sm"><CloudDownload className="h-[19px] w-[19px]"/>{updateInfo?.available && <span className="absolute -top-1 -left-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white"/>}</button>
+              
               <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب" title="خدمة العملاء عبر واتساب" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-600 shadow-sm"><MessageCircle className="h-[18px] w-[18px]"/></a>
             </div>
           </div>
