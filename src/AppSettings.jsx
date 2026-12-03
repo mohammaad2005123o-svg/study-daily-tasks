@@ -37,7 +37,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
   const panel = darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900';
   const field = darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-900';
   React.useEffect(() => () => stopStudySound(), []);
-  const preview = (key) => { stopStudySound(); playStudySound(key, soundChoices[key] || (key === 'tap' ? 'soft-click' : 'classic')); };
+  const preview = (key) => { stopStudySound(); const defaults = { tap: 'soft-click', task: 'success-bright', focus: 'focus-bell', reminder: 'double-chime' }; playStudySound(key, soundChoices[key] || defaults[key]); };
   return <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/65 p-4 backdrop-blur-sm" onClick={onClose}>
     <section role="dialog" aria-modal="true" aria-labelledby="app-settings-title" onClick={e=>e.stopPropagation()} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl border p-5 shadow-2xl ${panel}`}>
       <header className="mb-5 flex items-center justify-between gap-3">
