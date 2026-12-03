@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'rea
 import { App as CapacitorApp } from '@capacitor/app';
 import AppSettings from './AppSettings.jsx';
 import { Bell, CloudDownload } from 'lucide-react';
-import { checkRemoteUpdate, notifyUpdaterReady } from './app-updates.js';
+import { checkRemoteUpdate, notifyUpdaterReady, SERVER_BASE_URL } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
@@ -2146,7 +2146,7 @@ function App() {
     let active = true;
     const refreshServerData = async () => {
       const results = await Promise.allSettled([
-        fetch('/api/announcements', { cache: 'no-store' }).then(response => response.ok ? response.json() : { items: [] }),
+        fetch(SERVER_BASE_URL + '/api/announcements', { cache: 'no-store' }).then(response => response.ok ? response.json() : { items: [] }),
         checkRemoteUpdate(),
       ]);
       if (!active) return;
