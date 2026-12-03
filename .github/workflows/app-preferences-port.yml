@@ -64,3 +64,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run android-apk.yml --ref feature/app-preferences-v1-3-4
+
+# A second workflow-file update intentionally re-triggers this one-time integration.
