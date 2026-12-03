@@ -841,6 +841,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
+            <button type="button" onClick={onBack} aria-label="العودة إلى الرئيسية" title="العودة إلى الرئيسية" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition-colors ${darkMode ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700' : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+              <ChevronRight className="h-5 w-5"/>
+            </button>
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
               <BookOpen className="w-5 h-5" />
             </div>
