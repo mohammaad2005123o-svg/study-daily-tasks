@@ -2186,7 +2186,7 @@ function App() {
             <button onClick={() => setShowAppSettings(true)} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
             <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-amber-300":"border-slate-200 bg-white text-slate-700"}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
             </div>
-            <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-300/70 bg-gradient-to-l from-amber-300 via-yellow-400 to-emerald-500 px-3 py-2 font-extrabold text-slate-950 shadow-lg shadow-emerald-500/15"><MessageCircle className="h-5 w-5"/><span className="text-right text-[10px] leading-4">خدمة العملاء<br/><b dir="ltr">+306997227764</b></span></a>
+            <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب +306997227764" title="خدمة العملاء عبر واتساب" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-sm transition hover:-translate-y-0.5 ${darkMode?"border-emerald-400/30 bg-slate-900 text-emerald-300 hover:bg-slate-800":"border-emerald-200 bg-white text-emerald-600 hover:bg-emerald-50"}`}><MessageCircle className="h-[18px] w-[18px]"/></a>
           </div>
           <div className="w-full max-w-md space-y-4">
             <div className="text-center mb-8">
