@@ -3,11 +3,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 const read = path => readFileSync(path, 'utf8');
 const write = (path, value) => writeFileSync(path, value, 'utf8');
 function replaceOnce(source, before, after, label) {
+  if (source.includes(after)) return source;
   const first = source.indexOf(before);
-  if (first < 0) {
-    if (source.includes(after)) return source;
-    throw new Error('Missing patch anchor: ' + label);
-  }
+  if (first < 0) throw new Error('Missing patch anchor: ' + label);
   if (source.indexOf(before, first + before.length) >= 0) throw new Error('Ambiguous patch anchor: ' + label);
   return source.slice(0, first) + after + source.slice(first + before.length);
 }
