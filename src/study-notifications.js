@@ -107,7 +107,6 @@ export async function requestStudyNotificationPermission() {
     if (permission.display !== 'granted') permission = await LocalNotifications.requestPermissions();
     if (permission.display === 'granted') {
       await ensureChannels();
-      await initializeRemotePushNotifications(true);
     }
     return permission.display;
   } catch (error) {
@@ -135,17 +134,6 @@ async function ensureChannels() {
       });
     }
   }
-  await LocalNotifications.createChannel({
-    id: PUSH_CHANNEL.id,
-    name: PUSH_CHANNEL.name,
-    description: 'النغمة المميزة لإشعارات study_ByOrabi',
-    importance: 5,
-    visibility: 1,
-    sound: PUSH_CHANNEL.sound,
-    vibration: true,
-    lights: true,
-    lightColor: '#D4AF37',
-  });
   channelsReady = true;
 }
 
