@@ -191,19 +191,19 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   useEffect(()=>{
     if(firstPage.current){firstPage.current=false;return;}
     if(skipHistory.current){skipHistory.current=false;return;}
-    window.history.pushState({pharmacyPage:page},'',`#pharmacy-${page}`);
+    window.history.pushState({appSection:'pharmacy',pharmacyPage:page},'',`#pharmacy-${page}`);
   },[page]);
 
   useEffect(()=>{
-    const handleBack=()=>{
-      if(page==='subjects'){onHome?.();return;}
+    const handleBack=event=>{
+      const previousPage=event.state?.pharmacyPage || 'subjects';
       skipHistory.current=true;
-      setPage(current=>current==='viewer'?'files':current==='quiz'||current==='files'||current==='empty'?'subject-actions':'subjects');
-      if(page==='viewer')setFile(null);
+      setPage(previousPage);
+      if(previousPage!=='viewer')setFile(null);
     };
     window.addEventListener('popstate',handleBack);
     return()=>window.removeEventListener('popstate',handleBack);
-  },[page,onHome]);
+  },[]);
 
   useEffect(() => {
     if (page !== 'viewer') return;
@@ -335,9 +335,11 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   },[page,isMicro,questions.length]);
 
   const back=()=>{
+    if(window.history.state?.pharmacyPage && window.history.length>1){window.history.back();return;}
+    const parent={ 'viewer':'files', 'quiz':'subject-actions', 'files':'subject-actions', 'empty':'subject-actions', 'study-detail':'studies', 'studies':'subject-actions', 'subject-actions':'subjects' };
     if(page==='subjects'){onHome?.();return;}
-    if(window.history.state?.pharmacyPage)window.history.back();
-    else setPage(page==='viewer'?'files':page==='quiz'||page==='files'||page==='empty'?'subject-actions':'subjects');
+    setPage(parent[page] || 'subjects');
+    if(page==='viewer')setFile(null);
   };
   const chooseSubject=name=>{setSubject(name);setPage('subject-actions');};
   const practicalSections=[{name:'مذاكرات',detail:'مراجعات منظمة للمقررات',Icon:NotebookPen,tile:'bg-amber-500/10 text-amber-600',wash:'from-amber-500/15'},{name:'امتحانات',detail:'تدريب واختبارات عملية',Icon:ClipboardCheck,tile:'bg-rose-500/10 text-rose-500',wash:'from-rose-500/15'},{name:'ملفّات وملخصات',detail:'مراجع وملفات مساندة',Icon:FileStack,tile:'bg-cyan-500/10 text-cyan-600',wash:'from-cyan-500/15'},{name:'دليل طريقة العمل والمخططات',detail:'خطوات العمل والرسوم التوضيحية',Icon:Workflow,tile:'bg-violet-500/10 text-violet-500',wash:'from-violet-500/15'}];
