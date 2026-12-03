@@ -32,7 +32,11 @@ export async function initializeRemotePushNotifications(requestPermission = fals
   pushSetupPromise = (async () => {
     let permission = await PushNotifications.checkPermissions();
     if (permission.receive !== 'granted' && requestPermission) permission = await PushNotifications.requestPermissions();
-    if (permission.receive !== 'granted') return false;
+    if (permission.receive !== 'granted') {
+      // Allow a later explicit permission grant to retry token registration.
+      pushSetupPromise = null;
+      return false;
+    }
 
     await PushNotifications.addListener('registration', token => {
       try { localStorage.setItem('sdt_fcm_token', token.value); } catch {}
