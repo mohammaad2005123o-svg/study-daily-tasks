@@ -4,7 +4,7 @@ import AppSettings from './AppSettings.jsx';
 import { Bell, DownloadCloud } from 'lucide-react';
 import { checkRemoteUpdate, notifyUpdaterReady, SERVER_BASE_URL } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
-import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
+import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -2174,7 +2174,7 @@ function App() {
     };
     refreshServerData().catch(error => console.warn('Server data refresh failed:', error));
     const appStateListener = CapacitorApp.addListener('appStateChange', state => { if (state.isActive) refreshServerData(); });
-    const updatePoll = window.setInterval(() => { if (document.visibilityState === 'visible') refreshServerData(); }, 5 * 60 * 1000);
+    const updatePoll = window.setInterval(() => { if (document.visibilityState === 'visible') refreshServerData(); }, 60 * 1000);
     return () => { active = false; window.clearInterval(updatePoll); appStateListener.then(listener => listener.remove()).catch(() => {}); };
   }, []);
   const seenAnnouncementIds = (() => { try { return JSON.parse(localStorage.getItem('sdt_seen_announcements') || '[]'); } catch { return []; } })();
@@ -2186,7 +2186,7 @@ function App() {
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
   const [showAppSettings, setShowAppSettings] = useState(false);
   const [appSettingsMode, setAppSettingsMode] = useState('all');
-  const [soundChoices, setSoundChoices] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); return { ...saved, tap: saved.tap || 'soft-click' }; } catch { return { tap: 'soft-click' }; } });
+  const [soundChoices, setSoundChoices] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); return { ...DEFAULT_SOUND_CHOICES, ...saved, ...Object.fromEntries(Object.entries(DEFAULT_SOUND_CHOICES).map(([key, value]) => [key, saved[key] && saved[key] !== 'classic' ? saved[key] : value])) }; } catch { return { ...DEFAULT_SOUND_CHOICES }; } });
   useEffect(() => { localStorage.setItem('sdt_sound_choices', JSON.stringify(soundChoices)); }, [soundChoices]);
   const [setupDone, setSetupDone] = useState(() => localStorage.getItem('sdt_first_run_done') === 'true');
   const [permissionStatus, setPermissionStatus] = useState('default');
