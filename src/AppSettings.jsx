@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, Volume2, Sun, Moon, Check, RefreshCw, DownloadCloud } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
-import { checkRemoteUpdate, installRemoteUpdate } from './app-updates.js';
+import { checkRemoteUpdate, installRemoteUpdate, LATEST_APK_URL } from './app-updates.js';
 import { playStudySound, stopStudySound } from './study-notifications.js';
 
 const CATALOG = [
@@ -24,7 +24,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
   const [updateMessage, setUpdateMessage] = React.useState('');
   const checkUpdates = async () => {
     setUpdateBusy(true); setUpdateMessage('جارٍ الاتصال بخادم التحديثات...');
-    try { const result = await checkRemoteUpdate(); onUpdateInfo?.(result?.available ? result : null); setUpdateMessage(result?.available ? 'يتوفر الإصدار ' + result.version : 'التطبيق محدّث إلى آخر إصدار متاح.'); }
+    try { const result = await checkRemoteUpdate(); onUpdateInfo?.(result?.available ? result : null); setUpdateMessage(result?.fullUpdateRequired ? 'يتوفر تحديث كامل جديد يتطلب تثبيت ملف APK.' : result?.available ? 'يتوفر تحديث برمجي ' + result.version : 'التطبيق محدّث إلى آخر إصدار متاح.'); }
     catch (error) { setUpdateMessage(error?.message || 'تعذّر الاتصال بخادم التحديثات.'); }
     finally { setUpdateBusy(false); }
   };
@@ -41,7 +41,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
   return <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/65 p-4 backdrop-blur-sm" onClick={onClose}>
     <section role="dialog" aria-modal="true" aria-labelledby="app-settings-title" onClick={e=>e.stopPropagation()} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl border p-5 shadow-2xl ${panel}`}>
       <header className="mb-5 flex items-center justify-between gap-3">
-        <div><p className="text-xs font-bold tracking-widest text-indigo-500">PERSONALIZATION</p><h2 id="app-settings-title" className="mt-1 text-xl font-black">{mode === "update" ? "تحديث التطبيق" : "تخصيص التطبيق"}</h2></div>
+        <div><p className="text-xs font-bold tracking-widest text-indigo-500">{mode === "update" ? "APP UPDATE" : "PERSONALIZATION"}</p><h2 id="app-settings-title" className="mt-1 text-xl font-black">{mode === "update" ? "تحديث التطبيق" : "تخصيص التطبيق"}</h2></div>
         <button onClick={()=>{stopStudySound();onClose();}} aria-label="إغلاق الإعدادات" className={`grid h-11 w-11 place-items-center rounded-xl border ${field}`}><X className="h-5 w-5"/></button>
       </header>
       {mode !== "update" && (
@@ -51,7 +51,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       </section>
       )}
       {mode === "update" && (
-      <section className={"mb-5 rounded-2xl border p-4 " + field}><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-500/10 text-emerald-500"><DownloadCloud className="h-5 w-5"/></div><div className="min-w-0 flex-1"><b className="text-sm">تحديث التطبيق</b><p className="mt-1 text-xs opacity-60">{updateInfo?.available ? "يتوفر الإصدار " + updateInfo.version : "تحقق من توفر إصدار جديد"}</p></div><button disabled={updateBusy} onClick={checkUpdates} className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-white disabled:opacity-50" aria-label="التحقق من التحديثات"><RefreshCw className={"h-4 w-4 " + (updateBusy ? "animate-spin" : "")}/></button></div>{updateInfo?.available && <button disabled={updateBusy} onClick={installUpdate} className="mt-3 min-h-11 w-full rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white disabled:opacity-50">تنزيل وتطبيق التحديث الآن</button>}{updateMessage && <p className="mt-3 text-xs leading-6 opacity-75" role="status">{updateMessage}</p>}</section>
+      <section className={"mb-5 rounded-2xl border p-4 " + field}><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-500/10 text-emerald-500"><DownloadCloud className="h-5 w-5"/></div><div className="min-w-0 flex-1"><b className="text-sm">تحديث التطبيق</b><p className="mt-1 text-xs opacity-60">{updateInfo?.available ? "يتوفر الإصدار " + updateInfo.version : "تحقق من توفر إصدار جديد"}</p></div><button disabled={updateBusy} onClick={checkUpdates} className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-white disabled:opacity-50" aria-label="التحقق من التحديثات"><RefreshCw className={"h-4 w-4 " + (updateBusy ? "animate-spin" : "")}/></button></div>{updateInfo?.available && (updateInfo.fullUpdateRequired ? <a href={updateInfo.apkUrl || LATEST_APK_URL} target="_blank" rel="noreferrer" className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white">تنزيل ملف APK الكامل</a> : <button disabled={updateBusy} onClick={installUpdate} className="mt-3 min-h-11 w-full rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white disabled:opacity-50">تنزيل وتطبيق التحديث البرمجي</button>)}{updateMessage && <p className="mt-3 text-xs leading-6 opacity-75" role="status">{updateMessage}</p>}</section>
       )}
       {mode !== "update" && (
       <>
