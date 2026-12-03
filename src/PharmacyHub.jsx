@@ -334,21 +334,21 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
             <Download className="h-4 w-4"/>
             {state.loading?'جارٍ إرسال طلب التنزيل...':state.queued?'أُضيف إلى مدير التنزيلات':'تنزيل إلى الهاتف'}
           </button>
-          <button type="button" onClick={()=>openMaterialExternally(item)} className={\`flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold \${darkMode?'border-slate-700 bg-slate-800 text-slate-200':'border-slate-200 bg-slate-50 text-slate-700'}\`}>
+          <button type="button" onClick={()=>openMaterialExternally(item)} className={`flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold ${darkMode?'border-slate-700 bg-slate-800 text-slate-200':'border-slate-200 bg-slate-50 text-slate-700'}`}>
             <ExternalLink className="h-4 w-4"/> فتح الملف خارج التطبيق
           </button>
           {state.queued&&<p className="text-center text-[11px] text-emerald-500">بدأ التنزيل عبر Android Download Manager. ستصلك رسالة عند اكتماله، وستجد الملف في Downloads/Study_ByOrabi.</p>}
-          {state.opened&&<p className={\`text-center text-[11px] \${muted}\`}>تم فتح رابط الملف خارج التطبيق.</p>}
+          {state.opened&&<p className={`text-center text-[11px] ${muted}`}>تم فتح رابط الملف خارج التطبيق.</p>}
           {state.error&&<p className="text-center text-xs text-rose-500">{state.error}</p>}
         </div>
       </article>})}
     </section>}
 
     {page==='viewer'&&file&&<section className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-5xl flex-col p-0">
-      <div ref={viewerRef} dir="ltr" className={\`min-h-[calc(100dvh-142px)] min-w-0 w-full flex-1 overflow-auto overscroll-contain px-1 pb-28 pt-2 \${darkMode?'bg-slate-950':'bg-slate-200'}\`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y',overscrollBehavior:'contain'}} onTouchStart={onViewerTouchStart} onTouchMove={onViewerTouchMove} onTouchEnd={onViewerTouchEnd} onTouchCancel={onViewerTouchEnd}>
+      <div ref={viewerRef} dir="ltr" className={`min-h-[calc(100dvh-142px)] min-w-0 w-full flex-1 overflow-auto overscroll-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y',overscrollBehavior:'contain'}} onTouchStart={onViewerTouchStart} onTouchMove={onViewerTouchMove} onTouchEnd={onViewerTouchEnd} onTouchCancel={onViewerTouchEnd}>
         <PDFReader file={file} zoom={zoom} />
       </div>
-      <div className={\`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl \${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}\`}>
+      <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
         <div className="mx-auto flex max-w-3xl items-center justify-center gap-3">
           <button type="button" aria-label="تصغير" onClick={()=>setZoom(z=>Math.max(.5,Number((z-.15).toFixed(2))))} className="grid h-11 w-11 place-items-center rounded-xl bg-slate-500/10 text-xl font-black">−</button>
           <span className="min-w-16 text-center text-xs font-bold tabular-nums">{Math.round(zoom*100)}%</span>
