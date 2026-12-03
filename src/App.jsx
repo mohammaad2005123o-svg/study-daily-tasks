@@ -5,7 +5,7 @@ import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resol
 import { Bell, DownloadCloud } from 'lucide-react';
 import { checkRemoteUpdate, notifyUpdaterReady, SERVER_BASE_URL } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
-import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
+import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -2137,9 +2137,6 @@ function App() {
   const [updateInfo, setUpdateInfo] = useState(null);
   useEffect(() => { const timer = window.setTimeout(() => setSplashExiting(true), 1550); return () => window.clearTimeout(timer); }, []);
   useEffect(() => { notifyUpdaterReady().catch(error => console.warn('OTA ready signal:', error)); }, []);
-  // Re-register this installation for remote push on launch when Android permission was already granted.
-  // Do not trigger a permission prompt automatically; first-run/user action handles that explicitly.
-  useEffect(() => { initializeRemotePushNotifications(false).catch(error => console.warn('FCM startup registration:', error)); }, []);
   useEffect(() => {
     let active = true;
     let installingUpdate = false;
