@@ -1,10 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
 import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
-import * as pdfjsLib from 'pdfjs-dist';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة', 'القسم العملي'];
 // Configure VITE_MATERIALS_BASE_URL with the public HTTPS directory that hosts
@@ -94,39 +91,46 @@ function PDFReader({ file, zoom }) {
     setPdf(null);
     setError('');
     setProgress(0);
-    try {
-      const parsedUrl = new URL(file.url);
-      if (parsedUrl.protocol !== 'https:' ||
-          parsedUrl.hostname !== 'orhopdlwjosqup05.public.blob.vercel-storage.com' ||
-          file.contentType !== 'application/pdf') {
-        throw new Error('مصدر PDF غير موثوق أو نوع الملف غير صحيح');
-      }
-      loadingTask = pdfjsLib.getDocument({
-        url: parsedUrl.href,
-        rangeChunkSize: 262144,
-        disableAutoFetch: false,
-        disableStream: false,
-        isEvalSupported: false,
-        useSystemFonts: true
-      });
-      loadingTask.onProgress = ({ loaded, total }) => {
-        if (active && total) setProgress(Math.min(99, Math.round(loaded / total * 100)));
-      };
-      loadingTask.promise.then(document => {
+
+    (async () => {
+      try {
+        const parsedUrl = new URL(file.url);
+        if (parsedUrl.protocol !== 'https:' ||
+            parsedUrl.hostname !== 'orhopdlwjosqup05.public.blob.vercel-storage.com' ||
+            file.contentType !== 'application/pdf') {
+          throw new Error('مصدر PDF غير موثوق أو نوع الملف غير صحيح');
+        }
+
+        const [pdfjsModule, workerModule] = await Promise.all([
+          import('pdfjs-dist'),
+          import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+        ]);
+        if (!active) return;
+        pdfjsModule.GlobalWorkerOptions.workerSrc = workerModule.default;
+        loadingTask = pdfjsModule.getDocument({
+          url: parsedUrl.href,
+          rangeChunkSize: 262144,
+          disableAutoFetch: false,
+          disableStream: false,
+          isEvalSupported: false,
+          useSystemFonts: true
+        });
+        loadingTask.onProgress = ({ loaded, total }) => {
+          if (active && total) setProgress(Math.min(99, Math.round(loaded / total * 100)));
+        };
+        const document = await loadingTask.promise;
         if (active) {
           setPdf(document);
           setProgress(100);
         } else {
           document.destroy();
         }
-      }).catch(reason => {
+      } catch (reason) {
         if (active) setError('تعذّر فتح ملف PDF. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
         console.error('PDF load failed', reason);
-      });
-    } catch (reason) {
-      setError('تعذّر بدء عارض PDF.');
-      console.error(reason);
-    }
+      }
+    })();
+
     return () => {
       active = false;
       try { loadingTask?.destroy(); } catch {}
