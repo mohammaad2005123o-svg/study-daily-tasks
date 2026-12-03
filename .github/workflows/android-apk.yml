@@ -52,12 +52,12 @@ jobs:
           if not path.exists():
               raise SystemExit('Generated Android app/build.gradle was not found')
           source = path.read_text()
-          source, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 2', source, count=1)
+          source, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 3', source, count=1)
           source, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.1.0"', source, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit('Could not safely set Android versionCode/versionName')
           path.write_text(source)
-          print('Android version set to 1.1.0 (versionCode 2)')
+          print('Android version set to 1.1.0 (versionCode 3)')
           PY
       - name: Sync Capacitor
         run: npx cap sync android
