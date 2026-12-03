@@ -1,6 +1,15 @@
 import { list } from '@vercel/blob';
 
-const welcomeAnnouncement = () => ({\n  id: 'study-byorabi-welcome-v1',\n  title: 'مرحباً بكم في تطبيقكم',\n  body: 'مرحباً بكم في تطبيقكم أتمنى لكم تجربة رائعة ومميزة',\n  dateLabel: 'رسالة ترحيبية دائمة',\n  publishedAt: '2026-12-03T00:00:00.000Z',\n  persistent: true,\n});\n\nexport default async function handler(req, res) {
+const welcomeAnnouncement = () => ({
+  id: 'study-byorabi-welcome-v1',
+  title: 'مرحباً بكم في تطبيقكم',
+  body: 'مرحباً بكم في تطبيقكم أتمنى لكم تجربة رائعة ومميزة',
+  dateLabel: 'رسالة ترحيبية دائمة',
+  publishedAt: '2026-12-03T00:00:00.000Z',
+  persistent: true,
+});
+
+export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -18,7 +27,9 @@ const welcomeAnnouncement = () => ({\n  id: 'study-byorabi-welcome-v1',\n  title
     const response = await fetch(blob.url, { cache: 'no-store' });
     if (!response.ok) throw new Error('Announcement store unavailable');
     const payload = await response.json();
-    const items = Array.isArray(payload.items) ? payload.items : [];\n    const welcome = welcomeAnnouncement();\n    return res.status(200).json({ items: [welcome, ...items.filter(item => item.id !== welcome.id)].slice(0, 50) });
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    const welcome = welcomeAnnouncement();
+    return res.status(200).json({ items: [welcome, ...items.filter(item => item.id !== welcome.id)].slice(0, 50) });
   } catch (error) {
     console.error('Announcements read error:', error);
     return res.status(200).json({ items: [welcomeAnnouncement()] });
