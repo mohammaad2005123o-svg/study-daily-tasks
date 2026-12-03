@@ -2136,7 +2136,7 @@ function App() {
   const [section, setSection] = useState('home');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
   const [showAppSettings, setShowAppSettings] = useState(false);
-  const [soundChoices, setSoundChoices] = useState(() => { try { return { tap: 'soft-click', ...JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}') }; } catch { return { tap: 'soft-click' }; } });
+  const [soundChoices, setSoundChoices] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); return { ...saved, tap: saved.tap || 'soft-click' }; } catch { return { tap: 'soft-click' }; } });
   useEffect(() => { localStorage.setItem('sdt_sound_choices', JSON.stringify(soundChoices)); }, [soundChoices]);
   const [setupDone, setSetupDone] = useState(() => localStorage.getItem('sdt_first_run_done') === 'true');
   const [permissionStatus, setPermissionStatus] = useState('default');
