@@ -5,7 +5,7 @@ import { zipSync } from 'fflate';
 import { put } from '@vercel/blob';
 
 const token = process.env.BLOB_READ_WRITE_TOKEN;
-if (!token) throw new Error('BLOB_READ_WRITE_TOKEN is required to publish OTA bundles.');
+if (!token) { console.log('Skipping OTA publication: BLOB_READ_WRITE_TOKEN is not configured in this environment.'); process.exit(0); }
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
 const commit = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || 'local-build').slice(0, 8);
 const version = pkg.version + '-' + commit;
