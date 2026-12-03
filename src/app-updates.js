@@ -23,17 +23,21 @@ export async function checkRemoteUpdate() {
 
   // A web bundle cannot safely replace native plugins or Android resources.
   // Direct the user to the signed APK when the published bundle targets another native version.
-  const compatibleNativeVersions = Array.isArray(manifest.nativeVersions) && manifest.nativeVersions.length
-    ? manifest.nativeVersions.map(String)
-    : (manifest.nativeVersion ? [String(manifest.nativeVersion)] : []);
-  if (compatibleNativeVersions.length && !compatibleNativeVersions.includes(String(builtinVersion))) {
+  const minimumNativeVersion = String(manifest.nativeMinVersion || manifest.nativeVersion || '1.3.1');
+  const parseVersion = value => String(value).split('.').slice(0, 3).map(part => Number.parseInt(part, 10) || 0);
+  const isVersionAtLeast = (current, minimum) => {
+    const a = parseVersion(current), b = parseVersion(minimum);
+    for (let index = 0; index < 3; index += 1) { if (a[index] > b[index]) return true; if (a[index] < b[index]) return false; }
+    return true;
+  };
+  if (!isVersionAtLeast(builtinVersion, minimumNativeVersion)) {
     return {
       ...manifest,
       currentVersion,
       available: true,
       fullUpdateRequired: true,
       apkUrl: LATEST_APK_URL,
-      requiredNativeVersion: manifest.nativeVersion,
+      requiredNativeVersion: minimumNativeVersion,
     };
   }
   return { ...manifest, currentVersion, available: manifest.version !== currentVersion, fullUpdateRequired: false };
