@@ -1,7 +1,7 @@
 {
   "name": "study-daily-tasks",
   "private": true,
-  "version": "1.2.6",
+  "version": "1.2.7",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -22,7 +22,8 @@
     "@vercel/blob": "^2.9.0",
     "pdfjs-dist": "^6.2.108",
     "fflate": "^0.8.2",
-    "@capgo/capacitor-updater": "7.53.0"
+    "@capgo/capacitor-updater": "7.53.0",
+    "@capacitor/push-notifications": "^7.0.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
