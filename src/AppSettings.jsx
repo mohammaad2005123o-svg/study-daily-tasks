@@ -1,5 +1,7 @@
 import React from 'react';
-import { X, Volume2, Sun, Moon, Check } from 'lucide-react';
+import { X, Volume2, Sun, Moon, Check, RefreshCw, DownloadCloud } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { checkRemoteUpdate, installRemoteUpdate } from './app-updates.js';
 import { playStudySound, stopStudySound } from './study-notifications.js';
 
 const CATALOG = [
@@ -17,7 +19,21 @@ const CATALOG = [
   ]},
 ];
 
-export default function AppSettings({ darkMode, onClose, soundChoices, setSoundChoices }) {
+export default function AppSettings({ darkMode, onClose, soundChoices, setSoundChoices, updateInfo, onUpdateInfo }) {
+  const [updateBusy, setUpdateBusy] = React.useState(false);
+  const [updateMessage, setUpdateMessage] = React.useState('');
+  const checkUpdates = async () => {
+    setUpdateBusy(true); setUpdateMessage('جارٍ الاتصال بخادم التحديثات...');
+    try { const result = await checkRemoteUpdate(); onUpdateInfo?.(result?.available ? result : null); setUpdateMessage(result?.available ? 'يتوفر الإصدار ' + result.version : 'التطبيق محدّث إلى آخر إصدار متاح.'); }
+    catch (error) { setUpdateMessage(error?.message || 'تعذّر الاتصال بخادم التحديثات.'); }
+    finally { setUpdateBusy(false); }
+  };
+  const installUpdate = async () => {
+    if (!updateInfo?.available || !Capacitor.isNativePlatform()) return;
+    setUpdateBusy(true); setUpdateMessage('جارٍ تنزيل التحديث والتحقق منه...');
+    try { await installRemoteUpdate(updateInfo); setUpdateMessage('اكتمل التنزيل، جارٍ تطبيق التحديث داخل التطبيق...'); }
+    catch (error) { setUpdateMessage(error?.message || 'فشل تثبيت التحديث. بقي الإصدار الحالي كما هو.'); setUpdateBusy(false); }
+  };
   const panel = darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900';
   const field = darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-900';
   React.useEffect(() => () => stopStudySound(), []);
@@ -32,6 +48,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
         <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-white">{darkMode?<Moon/>:<Sun/>}</div><div className="flex-1"><b className="text-sm">المظهر الحالي</b><p className="text-xs opacity-65">{darkMode?'الوضع الداكن':'الوضع الفاتح'}</p></div></div>
         <p className="mt-3 text-xs leading-6 opacity-70">يمكن تغيير المظهر من زر الشمس أو القمر في شريط التطبيق، وسيُحفظ اختيارك تلقائياً.</p>
       </section>
+      <section className={"mb-5 rounded-2xl border p-4 " + field}><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-500/10 text-emerald-500"><DownloadCloud className="h-5 w-5"/></div><div className="min-w-0 flex-1"><b className="text-sm">تحديث التطبيق</b><p className="mt-1 text-xs opacity-60">{updateInfo?.available ? "يتوفر الإصدار " + updateInfo.version : "تحقق من توفر إصدار جديد"}</p></div><button disabled={updateBusy} onClick={checkUpdates} className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-white disabled:opacity-50" aria-label="التحقق من التحديثات"><RefreshCw className={"h-4 w-4 " + (updateBusy ? "animate-spin" : "")}/></button></div>{updateInfo?.available && <button disabled={updateBusy} onClick={installUpdate} className="mt-3 min-h-11 w-full rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white disabled:opacity-50">تنزيل وتطبيق التحديث الآن</button>}{updateMessage && <p className="mt-3 text-xs leading-6 opacity-75" role="status">{updateMessage}</p>}</section>
       <div className="mb-3 flex items-center gap-2"><Volume2 className="h-5 w-5 text-indigo-500"/><h3 className="font-extrabold">مكتبة الأصوات</h3></div>
       <p className="mb-4 text-xs leading-6 opacity-65">اختر نغمة مستقلة لكل حدث، ثم اضغط زر المعاينة للاستماع قبل اعتماد اختيارك.</p>
       <div className="space-y-3">
