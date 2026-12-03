@@ -68,22 +68,55 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          path = Path("android/app/build.gradle")
-          source = path.read_text()
-          patterns = [
-              (r"minSdkVersion\s+\d+", "minSdkVersion 26"),
-              (r"minSdk\s*=\s*\d+", "minSdk = 26"),
+
+          candidates = [
+              Path("android/variables.gradle"),
+              Path("android/app/build.gradle"),
+              Path("android/app/build.gradle.kts"),
           ]
-          for pattern, replacement in patterns:
-              source, count = re.subn(pattern, replacement, source, count=1)
+          changed = []
+          for path in candidates:
+              if not path.exists():
+                  continue
+              source = path.read_text()
+              updated = source
+              # Capacitor's generated Gradle template normally defines this
+              # value in android/variables.gradle and references it from app/build.gradle.
+              updated, count = re.subn(
+                  r"(\\bminSdkVersion\\s*(?:=\\s*)?)\\d+",
+                  r"\\g<1>26",
+                  updated,
+                  count=1,
+              )
+              if count == 0:
+                  updated, count = re.subn(
+                      r"(\\bminSdk\\s*=\\s*)\\d+",
+                      r"\\g<1>26",
+                      updated,
+                      count=1,
+                  )
               if count:
-                  break
-          else:
-              raise SystemExit("Could not find minSdk setting in generated Android Gradle file")
-          path.write_text(source)
-          if not re.search(r"minSdkVersion\s+26|minSdk\s*=\s*26", source):
-              raise SystemExit("Android minSdk was not set to API 26")
+                  path.write_text(updated)
+                  changed.append(str(path))
+
+          if not changed:
+              raise SystemExit("Could not locate a numeric minSdkVersion/minSdk setting in generated Android Gradle files")
+
+          # Confirm the app module uses the shared minimum SDK or defines API 26 directly.
+          app_files = [Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]
+          app_text = "\\n".join(p.read_text() for p in app_files if p.exists())
+          variables = Path("android/variables.gradle")
+          if variables.exists():
+              var_text = variables.read_text()
+              if not re.search(r"\\bminSdkVersion\\s*(?:=\\s*)?26\\b", var_text):
+                  raise SystemExit("Shared Android minSdkVersion is not API 26")
+              if "minSdkVersion" not in app_text:
+                  raise SystemExit("App module does not reference minSdkVersion")
+          elif not re.search(r"\\bminSdk(?:Version)?\\s*(?:=\\s*)?26\\b", app_text):
+              raise SystemExit("App module minimum SDK is not API 26")
+
           print("Minimum Android API set to 26 (Android 8.0 Oreo)")
+          print("Updated:", ", ".join(changed))
           PY
 
       - name: Install Android Download Manager bridge
