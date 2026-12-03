@@ -19,7 +19,7 @@ const CATALOG = [
   ]},
 ];
 
-export default function AppSettings({ darkMode, onClose, soundChoices, setSoundChoices, updateInfo, onUpdateInfo }) {
+export default function AppSettings({ darkMode, onClose, soundChoices, setSoundChoices, updateInfo, onUpdateInfo, mode = 'all' }) {
   const [updateBusy, setUpdateBusy] = React.useState(false);
   const [updateMessage, setUpdateMessage] = React.useState('');
   const checkUpdates = async () => {
@@ -41,14 +41,17 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
   return <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/65 p-4 backdrop-blur-sm" onClick={onClose}>
     <section role="dialog" aria-modal="true" aria-labelledby="app-settings-title" onClick={e=>e.stopPropagation()} className={`w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl border p-5 shadow-2xl ${panel}`}>
       <header className="mb-5 flex items-center justify-between gap-3">
-        <div><p className="text-xs font-bold tracking-widest text-indigo-500">PERSONALIZATION</p><h2 id="app-settings-title" className="mt-1 text-xl font-black">تخصيص التطبيق</h2></div>
+        <div><p className="text-xs font-bold tracking-widest text-indigo-500">PERSONALIZATION</p><h2 id="app-settings-title" className="mt-1 text-xl font-black">{mode === "update" ? "تحديث التطبيق" : "تخصيص التطبيق"}</h2></div>
         <button onClick={()=>{stopStudySound();onClose();}} aria-label="إغلاق الإعدادات" className={`grid h-11 w-11 place-items-center rounded-xl border ${field}`}><X className="h-5 w-5"/></button>
       </header>
+      {mode !== "update" && (
       <section className="mb-5 rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-4">
         <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-white">{darkMode?<Moon/>:<Sun/>}</div><div className="flex-1"><b className="text-sm">المظهر الحالي</b><p className="text-xs opacity-65">{darkMode?'الوضع الداكن':'الوضع الفاتح'}</p></div></div>
         <p className="mt-3 text-xs leading-6 opacity-70">يمكن تغيير المظهر من زر الشمس أو القمر في شريط التطبيق، وسيُحفظ اختيارك تلقائياً.</p>
       </section>
+      )}
       <section className={"mb-5 rounded-2xl border p-4 " + field}><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-500/10 text-emerald-500"><DownloadCloud className="h-5 w-5"/></div><div className="min-w-0 flex-1"><b className="text-sm">تحديث التطبيق</b><p className="mt-1 text-xs opacity-60">{updateInfo?.available ? "يتوفر الإصدار " + updateInfo.version : "تحقق من توفر إصدار جديد"}</p></div><button disabled={updateBusy} onClick={checkUpdates} className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-white disabled:opacity-50" aria-label="التحقق من التحديثات"><RefreshCw className={"h-4 w-4 " + (updateBusy ? "animate-spin" : "")}/></button></div>{updateInfo?.available && <button disabled={updateBusy} onClick={installUpdate} className="mt-3 min-h-11 w-full rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white disabled:opacity-50">تنزيل وتطبيق التحديث الآن</button>}{updateMessage && <p className="mt-3 text-xs leading-6 opacity-75" role="status">{updateMessage}</p>}</section>
+      {mode !== "update" && (
       <div className="mb-3 flex items-center gap-2"><Volume2 className="h-5 w-5 text-indigo-500"/><h3 className="font-extrabold">مكتبة الأصوات</h3></div>
       <p className="mb-4 text-xs leading-6 opacity-65">اختر نغمة مستقلة لكل حدث، ثم اضغط زر المعاينة للاستماع قبل اعتماد اختيارك.</p>
       <div className="space-y-3">
@@ -64,6 +67,8 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       </div>
       <div className="mt-5 flex items-center justify-between rounded-xl bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-300"><span className="flex items-center gap-2"><Check className="h-4 w-4"/> تُحفظ تفضيلات الأصوات على هذا الجهاز</span></div>
       <button onClick={()=>{stopStudySound();onClose();}} className="mt-4 min-h-12 w-full rounded-xl bg-indigo-600 font-bold text-white">حفظ وإغلاق</button>
+      )}
+
     </section>
   </div>;
 }
