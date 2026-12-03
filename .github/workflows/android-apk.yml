@@ -73,17 +73,13 @@ jobs:
           if not app.exists():
               raise SystemExit("Generated Android app/build.gradle is missing")
           source = app.read_text()
-
-          # Capacitor's current generated Groovy Gradle template may delegate
-          # minSdk to a version catalog or root extension. Add an explicit
-          # application-level override so the packaged APK is API 26 minimum.
           marker = "// study_ByOrabi Android 8 minimum SDK override"
           if marker not in source:
-              source += "\\n\\n" + marker + "\\nandroid {\\n    defaultConfig {\\n        minSdkVersion 26\\n    }\\n}\\n"
+              source += "\n\n" + marker + "\nandroid {\n    defaultConfig {\n        minSdkVersion 26\n    }\n}\n"
               app.write_text(source)
 
           source = app.read_text()
-          if marker not in source or not re.search(r"minSdkVersion\\s+26", source):
+          if marker not in source or not re.search(r"minSdkVersion\s+26", source):
               raise SystemExit("Could not enforce Android API 26 in app module")
           print("Minimum Android API explicitly set to 26 (Android 8.0 Oreo)")
           PY
