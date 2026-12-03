@@ -22,6 +22,18 @@ const TIMER_NOTIFICATION_ID = 9410;
 const DAILY_REMINDER_ID = 9411;
 let channelsReady = false;
 let lastTapAt = 0;
+let activeAudio = null;
+let activeAudioContext = null;
+let activeOscillators = [];
+let activeSoundTimer = null;
+
+export function stopStudySound() {
+  if (activeSoundTimer) { clearTimeout(activeSoundTimer); activeSoundTimer = null; }
+  if (activeAudio) { try { activeAudio.pause(); activeAudio.currentTime = 0; } catch {} activeAudio = null; }
+  activeOscillators.forEach(oscillator => { try { oscillator.stop(); } catch {} });
+  activeOscillators = [];
+  if (activeAudioContext) { const context = activeAudioContext; activeAudioContext = null; context.close().catch(() => {}); }
+}
 
 export async function requestStudyNotificationPermission() {
   try {
@@ -88,6 +100,8 @@ function playToneSequence(frequencies, duration, waveform = 'sine') {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return false;
   const context = new AudioContextClass();
+  activeAudioContext = context;
+  activeOscillators = [];
   const notes = Array.isArray(frequencies) ? frequencies : [frequencies];
   const noteDuration = duration / notes.length;
   notes.forEach((frequency, index) => {
@@ -99,17 +113,19 @@ function playToneSequence(frequencies, duration, waveform = 'sine') {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.exponentialRampToValueAtTime(0.12, start + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + noteDuration * 0.92);
+    activeOscillators.push(oscillator);
     oscillator.connect(gain);
     gain.connect(context.destination);
     oscillator.start(start);
     oscillator.stop(start + noteDuration);
   });
-  window.setTimeout(() => context.close().catch(() => {}), duration * 1000 + 120);
+  activeSoundTimer = window.setTimeout(() => { if (activeAudioContext === context) { activeAudioContext = null; activeOscillators = []; } context.close().catch(() => {}); activeSoundTimer = null; }, duration * 1000 + 120);
   return true;
 }
 
 export function playStudySound(kind = 'focus', choice) {
   if (typeof window === 'undefined') return;
+  stopStudySound();
   const now = Date.now();
   if (kind === 'tap' && now - lastTapAt < 65) return;
   if (kind === 'tap') lastTapAt = now;
@@ -123,10 +139,11 @@ export function playStudySound(kind = 'focus', choice) {
   }
   try {
     const audio = new Audio(`/sounds/${SOUND_FILES[kind] || SOUND_FILES.focus}.wav`);
+    activeAudio = audio;
     audio.preload = 'auto';
     audio.volume = kind === 'tap' ? 0.18 : 0.82;
     const playback = audio.play();
-    if (playback?.catch) playback.catch((error) => console.debug('Audio playback blocked:', error));
+    if (playback?.catch) playback.catch((error) => { if (activeAudio === audio) activeAudio = null; console.debug('Audio playback blocked:', error); });
   } catch (error) {
     console.warn('Audio playback unavailable:', error);
   }
