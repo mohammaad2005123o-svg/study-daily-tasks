@@ -1,9 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
-import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
+import { ArrowRight, BookOpen, BookOpenCheck, Microscope, Leaf, Pill, FlaskConical, Atom, ClipboardCheck, NotebookPen, FileStack, Workflow, FolderOpen, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
-const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة', 'القسم العملي'];
+const SUBJECTS = [
+  {name:'الأحياء الدقيقة',label:'MICROBIOLOGY',detail:'الكائنات الدقيقة والمختبر',Icon:Microscope,tile:'bg-emerald-500/10 text-emerald-500',wash:'from-emerald-500/15'},
+  {name:'العقاقير',label:'PHARMACOGNOSY',detail:'مصادر العقاقير والنباتات الطبية',Icon:Leaf,tile:'bg-lime-500/10 text-lime-600',wash:'from-lime-500/15'},
+  {name:'الأدوية',label:'PHARMACOLOGY',detail:'الأدوية وتأثيراتها',Icon:Pill,tile:'bg-violet-500/10 text-violet-500',wash:'from-violet-500/15'},
+  {name:'تكنولوجيا الصيدلة',label:'PHARMACEUTICS',detail:'التصنيع والأشكال الصيدلانية',Icon:FlaskConical,tile:'bg-cyan-500/10 text-cyan-600',wash:'from-cyan-500/15'},
+  {name:'كيمياء الصيدلة',label:'PHARMACEUTICAL CHEMISTRY',detail:'البنية والتحليل الكيميائي',Icon:Atom,tile:'bg-blue-500/10 text-blue-500',wash:'from-blue-500/15'},
+  {name:'القسم العملي',label:'PRACTICAL SECTION',detail:'المذاكرات والامتحانات العملية',Icon:ClipboardCheck,tile:'bg-amber-500/10 text-amber-600',wash:'from-amber-500/15'}
+];
 // Configure VITE_MATERIALS_BASE_URL with the public HTTPS directory that hosts
 // the original PDFs. Keeping the base URL external avoids bundling ~147 MB in the APK.
 const MATERIAL_FILES = [];
@@ -333,31 +340,43 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     else setPage(page==='viewer'?'files':page==='quiz'||page==='files'||page==='empty'?'subject-actions':'subjects');
   };
   const chooseSubject=name=>{setSubject(name);setPage('subject-actions');};
-  const practicalSections=['مذاكرات','امتحانات','ملفّات وملخصات','دليل طريقة العمل والمخططات'];
+  const practicalSections=[{name:'مذاكرات',detail:'مراجعات منظمة للمقررات',Icon:NotebookPen,tile:'bg-amber-500/10 text-amber-600',wash:'from-amber-500/15'},{name:'امتحانات',detail:'تدريب واختبارات عملية',Icon:ClipboardCheck,tile:'bg-rose-500/10 text-rose-500',wash:'from-rose-500/15'},{name:'ملفّات وملخصات',detail:'مراجع وملفات مساندة',Icon:FileStack,tile:'bg-cyan-500/10 text-cyan-600',wash:'from-cyan-500/15'},{name:'دليل طريقة العمل والمخططات',detail:'خطوات العمل والرسوم التوضيحية',Icon:Workflow,tile:'bg-violet-500/10 text-violet-500',wash:'from-violet-500/15'}];
   const chooseMode=mode=>{if(mode==='automation'){if(isMicro){setQuestions([]);setAnswers({});setPage('quiz');}else setPage('empty');}else setPage('files');};
   const restart=async()=>{setAnswers({});setQuestions([]);setLoadError('');setLoading(true);try{setQuestions(shuffle(await loadMicrobiologyQuestions()));}catch(error){setLoadError('تعذّر تحميل بنك الأسئلة.');}finally{setLoading(false);}};
   return <main dir="rtl" className={`min-h-screen transition-colors duration-300 ${pageBg}`}>
     <header className={`sticky top-0 z-40 flex items-center gap-3 border-b px-4 py-3 backdrop-blur-xl ${darkMode?'bg-slate-950/90 border-slate-800':'bg-white/90 border-slate-200'}`}>
       {page!=='subjects'&&<button onClick={back} aria-label="رجوع" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700':'bg-slate-50 border-slate-200'}`}><ArrowRight className="h-5 w-5"/></button>}
-      <div className="min-w-0 flex-1"><div className="truncate font-extrabold">{page==='subjects'?'المكتبة الصيدلانية':page==='viewer'?file?.name:subject}</div><div className={`text-[11px] ${muted}`}>study_ByOrabi • Pharmacy Library</div></div>
+      <div className="min-w-0 flex-1"><div className="truncate font-extrabold">{page==='subjects'?'المكتبة الصيدلانية':page==='viewer'?file?.name:subject}</div><div className={`text-[11px] ${muted}`}>Study Pharma • Pharmacy Library</div></div>
       <button onClick={onOpenSettings} aria-label="الإعدادات" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700 text-indigo-300':'bg-slate-50 border-slate-200 text-indigo-700'}`}><Settings className="h-5 w-5"/></button>
       <button onClick={onToggleTheme} aria-label="تبديل المظهر" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700 text-amber-300':'bg-slate-50 border-slate-200 text-slate-700'}`}>{darkMode?<Sun className="h-5 w-5"/>:<Moon className="h-5 w-5"/>}</button>
 
     </header>
 
     {page==='subjects'&&<section className="mx-auto max-w-2xl space-y-3 px-4 py-6">
-      <div className="mb-5"><div className="flex items-center gap-2 text-xs font-black tracking-widest text-emerald-500"><Library className="h-4 w-4"/> PHARMACY LIBRARY</div><h1 className="mt-3 text-2xl font-black">المواد الخاصة بطلاب الصيدلة</h1><p className={`mt-2 text-sm ${muted}`}>اختر المادة من القائمة.</p></div>
-      <div className="flex flex-col gap-3">
-      {SUBJECTS.map((name,i)=><button key={name} onClick={()=>chooseSubject(name)} className={`flex min-h-[76px] w-full items-center gap-4 rounded-2xl border p-4 text-right transition hover:border-emerald-400/60 ${surface} ${name==='القسم العملي'?'border-amber-400/60':''}`}><span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl border ${name==='القسم العملي'?'border-amber-400/30 bg-gradient-to-br from-amber-300/25 to-yellow-500/10 text-amber-500':'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'}`}><FlaskConical className="h-6 w-6"/></span><span className="min-w-0 flex-1"><span className={`block text-[11px] font-bold ${name==='القسم العملي'?'text-amber-500':'text-emerald-500'}`}>{name==='القسم العملي'?'القسم السادس':'المادة '+String(i+1).padStart(2,'0')}</span><span className="mt-1 block text-base font-extrabold">{name}</span></span><ChevronLeft className={`h-5 w-5 shrink-0 ${muted}`}/></button>)}
+      <div className="relative mb-5 overflow-hidden rounded-[26px] border border-emerald-500/15 bg-gradient-to-l from-emerald-500/10 via-cyan-500/5 to-transparent p-5">
+        <div className="flex items-center gap-2 text-[10px] font-black tracking-[.22em] text-emerald-500"><Library className="h-4 w-4"/> STUDY PHARMA LIBRARY</div>
+        <h1 className="mt-3 text-2xl font-black">المواد الخاصة بطلاب الصيدلة</h1>
+        <p className={`mt-2 text-sm leading-6 ${muted}`}>مساحة مرتبة لكل مادة، بأدواتها وملفاتها.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {SUBJECTS.map((item,i)=>{const Icon=item.Icon;return <button key={item.name} onClick={()=>chooseSubject(item.name)} className={`group relative isolate flex min-h-[174px] flex-col overflow-hidden rounded-[24px] border p-4 text-right shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg ${surface} ${item.name==='القسم العملي'?'border-amber-400/50':''}`}>
+          <span className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-br ${item.wash} to-transparent opacity-90`}/>
+          <span className="pointer-events-none absolute -left-7 -top-7 h-24 w-24 rounded-full border border-current opacity-[.07]"/>
+          <span className={`relative grid h-14 w-14 place-items-center rounded-[18px] border border-current/10 shadow-sm ${item.tile}`}><Icon className="h-7 w-7 transition-transform duration-300 group-hover:scale-110"/></span>
+          <span className="relative mt-4 block text-[9px] font-black tracking-[.12em] opacity-55" dir="ltr">{item.label}</span>
+          <span className="relative mt-1 block text-[15px] font-black leading-6">{item.name}</span>
+          <span className={`relative mt-1 text-[10px] leading-5 ${muted}`}>{item.detail}</span>
+          <span className="absolute left-3 bottom-4 grid h-7 w-7 place-items-center rounded-full bg-slate-500/5"><ChevronLeft className={`h-4 w-4 ${muted}`}/></span>
+        </button>;})}
       </div>
       <p className={`pt-8 text-center text-xs ${muted}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
     </section>}
 
     {page==='subject-actions'&&<section className="mx-auto max-w-xl space-y-4 px-4 py-6">
       <div className="mb-5"><p className="text-xs font-bold tracking-widest text-emerald-500">SUBJECT WORKSPACE</p><h1 className="mt-2 text-2xl font-black">{subject}</h1><p className={`mt-2 text-sm ${muted}`}>{subject==='القسم العملي'?'اختر القسم العملي الذي تريد استعراضه.':'اختر ما تريد فتحه داخل هذه المادة.'}</p></div>
-      {subject==='القسم العملي'?<div className="space-y-3">{practicalSections.map(name=><button key={name} onClick={()=>setPage(name==='مذاكرات'?'studies':'empty')} className={`flex min-h-20 w-full items-center gap-4 rounded-2xl border border-violet-400/30 bg-gradient-to-l from-violet-500/10 to-white/5 p-4 text-right transition hover:border-violet-400 ${surface}`}><span className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white"><BookOpen className="h-6 w-6"/></span><span className="flex-1 font-extrabold">{name}</span><ChevronLeft className={muted}/></button>)}</div>:<>
-      <button onClick={()=>chooseMode('automation')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-violet-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-violet-500/10 text-violet-500"><ClipboardList className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">أتمتة المادة</b><span className={`mt-1 block text-xs ${muted}`}>اختبارات اختيار من متعدد وتقييم فوري</span></span><ChevronLeft className={muted}/></button>
-      <button onClick={()=>chooseMode('files')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-cyan-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-500"><FileText className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">ملفّات المادة</b><span className={`mt-1 block text-xs ${muted}`}>المراجع والملفات الدراسية</span></span><ChevronLeft className={muted}/></button>
+      {subject==='القسم العملي'?<div className="grid grid-cols-2 gap-3">{practicalSections.map(item=>{const Icon=item.Icon;return <button key={item.name} onClick={()=>setPage(item.name==='مذاكرات'?'studies':'empty')} className={`group relative isolate flex min-h-[154px] flex-col overflow-hidden rounded-[24px] border p-4 text-right shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${surface}`}><span className={`pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-br ${item.wash} to-transparent`}/><span className={`relative grid h-12 w-12 place-items-center rounded-2xl border border-current/10 ${item.tile}`}><Icon className="h-6 w-6 transition-transform duration-300 group-hover:scale-110"/></span><span className="relative mt-4 text-sm font-black leading-6">{item.name}</span><span className={`relative mt-1 text-[10px] leading-5 ${muted}`}>{item.detail}</span><ChevronLeft className={`absolute left-3 bottom-4 h-4 w-4 ${muted}`}/></button>;})}</div>:<>
+      <button onClick={()=>chooseMode('automation')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-violet-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-violet-500/10 text-violet-500"><BookOpenCheck className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">أتمتة المادة</b><span className={`mt-1 block text-xs ${muted}`}>اختبارات اختيار من متعدد وتقييم فوري</span></span><ChevronLeft className={muted}/></button>
+      <button onClick={()=>chooseMode('files')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-cyan-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-500"><FolderOpen className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">ملفّات المادة</b><span className={`mt-1 block text-xs ${muted}`}>المراجع والملفات الدراسية</span></span><ChevronLeft className={muted}/></button>
       </>}
     </section>}
 
@@ -420,7 +439,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
           <button type="button" onClick={()=>openMaterialExternally(item)} className={`flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold ${darkMode?'border-slate-700 bg-slate-800 text-slate-200':'border-slate-200 bg-slate-50 text-slate-700'}`}>
             <ExternalLink className="h-4 w-4"/> فتح الملف خارج التطبيق
           </button>
-          {state.queued&&<p className="text-center text-[11px] text-emerald-500">بدأ التنزيل عبر Android Download Manager. ستصلك رسالة عند اكتماله، وستجد الملف في Downloads/Study_ByOrabi.</p>}
+          {state.queued&&<p className="text-center text-[11px] text-emerald-500">بدأ التنزيل عبر Android Download Manager. ستصلك رسالة عند اكتماله، وستجد الملف في Downloads/Study Pharma.</p>}
           {state.opened&&<p className={`text-center text-[11px] ${muted}`}>تم فتح رابط الملف خارج التطبيق.</p>}
           {state.error&&<p className="text-center text-xs text-rose-500">{state.error}</p>}
         </div>
