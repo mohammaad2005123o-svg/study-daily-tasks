@@ -1,18 +1,21 @@
-name: Build Android APK
+name: Build study_ByOrabi Android APK
 
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, fix/study-byorabi-release-1-2-0]
     paths:
       - 'src/**'
       - 'public/**'
+      - 'api/**'
+      - 'scripts/**'
+      - 'native/android/**'
       - 'package.json'
       - 'capacitor.config.ts'
       - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -20,47 +23,103 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
+
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=high
+
       - name: Validate microbiology question bank
         run: node scripts/validate-question-bank.mjs
+
       - name: Validate microbiology PDF library
         run: node scripts/validate-material-library.mjs
+
       - name: Generate sound assets
         run: python scripts/generate_sounds.py public/sounds
+
       - name: Build web application
         run: npm run build
+
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Install Android Download Manager bridge
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          config = Path("capacitor.config.ts").read_text()
+          app_id = config.partition("appId:")[2].split(",", 1)[0].strip().strip("'\"")
+          if not app_id or "." not in app_id:
+              raise SystemExit("Could not determine the Capacitor appId")
+          package_path = Path("android/app/src/main/java").joinpath(*app_id.split("."))
+          package_path.mkdir(parents=True, exist_ok=True)
+          plugin = Path("native/android/NativeDownloadsPlugin.java")
+          if not plugin.exists():
+              raise SystemExit("NativeDownloadsPlugin.java is missing")
+          (package_path / "NativeDownloadsPlugin.java").write_text(plugin.read_text())
+          activities = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+          if len(activities) != 1:
+              raise SystemExit(f"Expected one MainActivity.java, found {len(activities)}")
+          activity = activities[0]
+          source = activity.read_text()
+          if "registerPlugin(NativeDownloadsPlugin.class)" not in source:
+              source = source.replace(
+                  "import com.getcapacitor.BridgeActivity;",
+                  "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;"
+              )
+              source = source.replace(
+                  "public class MainActivity extends BridgeActivity {",
+                  "public class MainActivity extends BridgeActivity {\n"
+                  "    @Override\n"
+                  "    public void onCreate(Bundle savedInstanceState) {\n"
+                  "        registerPlugin(NativeDownloadsPlugin.class);\n"
+                  "        super.onCreate(savedInstanceState);\n"
+                  "    }\n"
+              )
+              activity.write_text(source)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
+          if permission not in xml:
+              xml = xml.replace("<application", permission + "\n    <application", 1)
+          manifest.write_text(xml)
+          print(f"Installed DownloadManager bridge for {app_id}")
+          PY
+
       - name: Set Android release version
         run: |
           python - <<'PY'
           from pathlib import Path
           import re
-          path = Path('android/app/build.gradle')
+          path = Path("android/app/build.gradle")
           if not path.exists():
-              raise SystemExit('Generated Android app/build.gradle was not found')
+              raise SystemExit("Generated Android app/build.gradle was not found")
           source = path.read_text()
-          source, code_count = re.subn(r'versionCode\s+\d+', 'versionCode 3', source, count=1)
-          source, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.1.0"', source, count=1)
+          source, code_count = re.subn(r"versionCode\s+\d+", "versionCode 4", source, count=1)
+          source, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.2.0"', source, count=1)
           if code_count != 1 or name_count != 1:
-              raise SystemExit('Could not safely set Android versionCode/versionName')
+              raise SystemExit("Could not safely set Android versionCode/versionName")
           path.write_text(source)
-          print('Android version set to 1.1.0 (versionCode 3)')
+          print("Android version set to 1.2.0 (versionCode 4)")
           PY
+
       - name: Sync Capacitor
         run: npx cap sync android
+
       - name: Configure original Android signing key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -75,11 +134,14 @@ jobs:
           test -n "$ANDROID_KEY_PASSWORD"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-key.jks
           keytool -list -keystore android/app/upload-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          cat >> android/app/build.gradle <<'GRADLE'
-
-          // Signing configuration supplied securely by GitHub Actions.
-          android {
-              signingConfigs {
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          marker = "    buildTypes {"
+          if source.count(marker) != 1:
+              raise SystemExit("Could not locate the Android buildTypes block safely")
+          signing = '''    signingConfigs {
                   release {
                       storeFile file("upload-key.jks")
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
@@ -87,13 +149,19 @@ jobs:
                       keyPassword System.getenv("ANDROID_KEY_PASSWORD")
                   }
               }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                  }
-              }
-          }
-          GRADLE
+
+          '''
+          source = source.replace(marker, signing + marker, 1)
+          build_types_index = source.index(marker)
+          release_marker = "        release {"
+          release_index = source.find(release_marker, build_types_index)
+          if release_index < 0:
+              raise SystemExit("Could not locate release build type")
+          insert_at = release_index + len(release_marker)
+          source = source[:insert_at] + "\n            signingConfig signingConfigs.release" + source[insert_at:]
+          path.write_text(source)
+          PY
+
       - name: Build signed release APK
         working-directory: android
         env:
@@ -104,10 +172,22 @@ jobs:
           set -euo pipefail
           chmod +x gradlew
           ./gradlew assembleRelease
-      - name: Upload APK
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: study_ByOrabi-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish direct APK download
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2.0
+          name: study_ByOrabi v1.2.0
+          generate_release_notes: true
+          make_latest: true
+          files: android/app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true
