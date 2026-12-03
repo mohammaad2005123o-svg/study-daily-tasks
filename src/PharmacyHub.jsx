@@ -355,13 +355,48 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
 
     {page==='subject-actions'&&<section className="mx-auto max-w-xl space-y-4 px-4 py-6">
       <div className="mb-5"><p className="text-xs font-bold tracking-widest text-emerald-500">SUBJECT WORKSPACE</p><h1 className="mt-2 text-2xl font-black">{subject}</h1><p className={`mt-2 text-sm ${muted}`}>{subject==='القسم العملي'?'اختر القسم العملي الذي تريد استعراضه.':'اختر ما تريد فتحه داخل هذه المادة.'}</p></div>
-      {subject==='القسم العملي'?<div className="space-y-3">{practicalSections.map(name=><button key={name} onClick={()=>setPage('empty')} className={`flex min-h-20 w-full items-center gap-4 rounded-2xl border border-violet-400/30 bg-gradient-to-l from-violet-500/10 to-white/5 p-4 text-right transition hover:border-violet-400 ${surface}`}><span className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white"><BookOpen className="h-6 w-6"/></span><span className="flex-1 font-extrabold">{name}</span><ChevronLeft className={muted}/></button>)}</div>:<>
+      {subject==='القسم العملي'?<div className="space-y-3">{practicalSections.map(name=><button key={name} onClick={()=>setPage(name==='مذاكرات'?'studies':'empty')} className={`flex min-h-20 w-full items-center gap-4 rounded-2xl border border-violet-400/30 bg-gradient-to-l from-violet-500/10 to-white/5 p-4 text-right transition hover:border-violet-400 ${surface}`}><span className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white"><BookOpen className="h-6 w-6"/></span><span className="flex-1 font-extrabold">{name}</span><ChevronLeft className={muted}/></button>)}</div>:<>
       <button onClick={()=>chooseMode('automation')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-violet-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-violet-500/10 text-violet-500"><ClipboardList className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">أتمتة المادة</b><span className={`mt-1 block text-xs ${muted}`}>اختبارات اختيار من متعدد وتقييم فوري</span></span><ChevronLeft className={muted}/></button>
       <button onClick={()=>chooseMode('files')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-cyan-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-500"><FileText className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">ملفّات المادة</b><span className={`mt-1 block text-xs ${muted}`}>المراجع والملفات الدراسية</span></span><ChevronLeft className={muted}/></button>
       </>}
     </section>}
 
     {page==='empty'&&<section className="grid min-h-[70vh] place-items-center px-6"><div className={`w-full max-w-sm rounded-3xl border p-8 text-center ${surface}`}><FileText className={`mx-auto mb-4 h-10 w-10 ${muted}`}/><h2 className="text-xl font-extrabold">القائمة فارغة حالياً</h2><p className={`mt-2 text-xs ${muted}`}>ستظهر المحتويات هنا عند إضافتها.</p></div></section>}
+
+    {page==='studies'&&<section className="mx-auto max-w-xl space-y-4 px-4 py-6">
+      <div><p className="text-xs font-black tracking-widest text-amber-500">PRACTICAL STUDY NOTES</p><h1 className="mt-2 text-2xl font-black">المذاكرات</h1><p className={`mt-2 text-sm ${muted}`}>اختر المذاكرة لعرض محتواها.</p></div>
+      <button onClick={()=>setPage('study-detail')} className="relative isolate w-full overflow-hidden rounded-[26px] border-2 border-amber-400/80 bg-gradient-to-br from-[#fff9e9] via-white to-[#f8edcf] p-5 text-right text-slate-900 shadow-[0_12px_34px_rgba(180,130,35,.16)] transition hover:-translate-y-0.5">
+        <span className="pointer-events-none absolute inset-1 rounded-[20px] border border-amber-500/50"/>
+        <span className="absolute right-0 top-0 h-14 w-14 rounded-bl-[28px] border-b-2 border-l-2 border-amber-400/90"/>
+        <span className="absolute bottom-0 left-0 h-14 w-14 rounded-tr-[28px] border-t-2 border-r-2 border-amber-400/90"/>
+        <span className="relative flex items-center gap-4">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-amber-400/70 bg-gradient-to-br from-amber-200 to-yellow-500 text-amber-950 shadow-inner"><BookOpen className="h-7 w-7"/></span>
+          <span className="min-w-0 flex-1"><span className="block font-kufic text-base font-black leading-8">المذاكرة الأولى_أحياء دقيقة</span><span className="mt-1 block text-xs text-amber-800/80">أربعة محاور للمراجعة العملية</span></span>
+          <ChevronLeft className="h-5 w-5 text-amber-700"/>
+        </span>
+      </button>
+    </section>}
+    {page==='study-detail'&&<section className="mx-auto max-w-2xl space-y-5 px-4 py-6 text-slate-900">
+      <article className="relative overflow-hidden rounded-[26px] border-2 border-amber-400/80 bg-gradient-to-br from-[#fffaf0] via-white to-[#f6e9c9] p-5 shadow-[0_12px_34px_rgba(180,130,35,.14)]">
+        <div className="pointer-events-none absolute inset-1 rounded-[20px] border border-amber-500/40"/>
+        <p className="relative text-center text-xs font-black tracking-widest text-amber-700">PRACTICAL MICROBIOLOGY</p>
+        <h1 className="relative mt-3 text-center font-kufic text-xl font-black leading-[2.1]">المذاكرة الأولى_أحياء دقيقة</h1>
+        <div className="relative mt-3 h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent"/>
+        <div className="relative mt-5 space-y-5 text-right">
+          <div><h2 className="font-kufic text-base font-black text-amber-800">أولاً: أسئلة التعقيم والأوساط الزرعية</h2>
+            <ol className="mt-3 list-decimal space-y-3 pr-5 text-sm leading-8 marker:font-bold marker:text-amber-700">
+              <li>اذكر طرق تعقيم كل من: (حليب، ممصات زجاجية، اطباق بلاستيك، اطباق بتري)</li>
+              <li>حدد نوع الوسط الزرعي لكل من: (مرق لا عضوي صنعي، مرق خلاصة الخميرة، آغار فينيل إيثيل كحولي، آغار كلوريد الصوديوم)</li>
+              <li>صنف الأوساط الزرعية حسب القوام مع التعليل</li>
+              <li>علل يعتبر آغار ماكونكي وسط زرعي تفريقي وعلل يعد أيضا وسط تمييزي</li>
+            </ol>
+          </div>
+          <div className="h-px bg-amber-300/70"/>
+          <div><h2 className="font-kufic text-base font-black text-amber-800">توقيع كاتب المذاكرة</h2><p className="mt-3 text-left font-kufic text-lg font-black text-amber-800">محمد حسن دربيس</p></div>
+        </div>
+      </article>
+    </section>}
+
 
     {page==='quiz'&&<section className="mx-auto max-w-2xl space-y-4 px-4 py-5">
       {completed&&<div className="rounded-2xl border border-amber-400/40 bg-gradient-to-l from-amber-400/15 via-violet-500/15 to-fuchsia-500/15 p-5 shadow-lg"><div className="flex items-center gap-2 text-xs font-black tracking-widest text-amber-500"><Trophy className="h-4 w-4"/> نتيجتك النهائية</div><div className="mt-2 flex items-end gap-2"><strong className="text-4xl text-amber-500">{score}</strong><span className="text-lg">/ 100</span></div><p className={`mt-2 text-sm ${muted}`}>أكملت جميع الأسئلة. إجابات هذه المحاولة مقفلة.</p><button onClick={restart} className="mt-4 rounded-xl bg-amber-400 px-4 py-3 text-sm font-extrabold text-slate-950">بدء اختبار جديد بترتيب عشوائي</button></div>}
