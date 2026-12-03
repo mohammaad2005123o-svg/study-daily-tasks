@@ -8,7 +8,7 @@ const token = process.env.BLOB_READ_WRITE_TOKEN;
 if (!token) { console.log('Skipping OTA publication: BLOB_READ_WRITE_TOKEN is not configured in this environment.'); process.exit(0); }
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
 const commit = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || 'local-build').slice(0, 8);
-const version = pkg.version + '-' + commit;
+const version = pkg.version + '.' + Date.now();
 
 async function collect(dir, prefix = '') {
   const result = {};
