@@ -35,6 +35,12 @@ export async function initializeRemotePushNotifications() {
 
     await PushNotifications.addListener('registration', token => {
       try { localStorage.setItem('sdt_fcm_token', token.value); } catch {}
+      fetch('/api/push/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token.value, platform: 'android', appId: 'com.study.dailytasks' }),
+        keepalive: true,
+      }).catch(error => console.warn('FCM token registration failed:', error));
       window.dispatchEvent(new CustomEvent('sdt:fcm-token', { detail: token.value }));
     });
     await PushNotifications.addListener('registrationError', error => {
