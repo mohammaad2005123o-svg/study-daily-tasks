@@ -43,10 +43,10 @@ function PDFPage({ pdf, pageNumber, zoom }) {
         if (cancelled) return;
         const base = page.getViewport({ scale: 1 });
         setRatio(base.width + ' / ' + base.height);
-        const availableWidth = Math.max(280, Math.min(window.innerWidth - 16, 1100));
+        const availableWidth = Math.max(280, Math.min(window.innerWidth - 24, 1440));
         const scale = (availableWidth / base.width) * zoom;
         const viewport = page.getViewport({ scale });
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 3.25);
         const canvas = canvasRef.current;
         if (!canvas) return;
         canvas.width = Math.floor(viewport.width * dpr);
@@ -198,6 +198,53 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     return()=>window.removeEventListener('popstate',handleBack);
   },[page,onHome]);
 
+  useEffect(() => {
+    if (page !== 'viewer') return;
+    const node = viewerRef.current;
+    if (!node) return;
+
+    const getDistance = touches => Math.hypot(
+      touches[0].clientX - touches[1].clientX,
+      touches[0].clientY - touches[1].clientY
+    );
+    const onStart = event => {
+      if (event.touches.length === 2) {
+        viewerGestureRef.current = {
+          distance: getDistance(event.touches),
+          zoom,
+          lastUpdate: 0
+        };
+      }
+    };
+    const onMove = event => {
+      if (event.touches.length !== 2 || !viewerGestureRef.current.distance) return;
+      event.preventDefault();
+      const now = performance.now();
+      if (now - viewerGestureRef.current.lastUpdate < 16) return;
+      const next = Math.max(0.5, Math.min(
+        4,
+        viewerGestureRef.current.zoom *
+          (getDistance(event.touches) / viewerGestureRef.current.distance)
+      ));
+      setZoom(Number(next.toFixed(2)));
+      viewerGestureRef.current.lastUpdate = now;
+    };
+    const onEnd = event => {
+      if (event.touches.length < 2) viewerGestureRef.current.distance = 0;
+    };
+
+    node.addEventListener('touchstart', onStart, { passive: true });
+    node.addEventListener('touchmove', onMove, { passive: false });
+    node.addEventListener('touchend', onEnd, { passive: true });
+    node.addEventListener('touchcancel', onEnd, { passive: true });
+    return () => {
+      node.removeEventListener('touchstart', onStart);
+      node.removeEventListener('touchmove', onMove);
+      node.removeEventListener('touchend', onEnd);
+      node.removeEventListener('touchcancel', onEnd);
+    };
+  }, [page, zoom]);
+
   useEffect(()=>{
     if(page!=='files'||!isMicro||materials.length||materialsLoading||materialsError)return;
     let live=true;
@@ -287,9 +334,6 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   };
   const chooseSubject=name=>{setSubject(name);setPage('subject-actions');};
   const practicalSections=['مذاكرات','امتحانات','ملفّات وملخصات','دليل طريقة العمل والمخططات'];
-  const onViewerTouchStart=event=>{if(event.touches.length!==2)return;const [a,b]=event.touches;viewerGestureRef.current={distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),zoom,lastUpdate:0};};
-  const onViewerTouchMove=event=>{if(event.touches.length!==2||!viewerGestureRef.current.distance)return;event.preventDefault();const [a,b]=event.touches;const distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);const now=Date.now();if(now-viewerGestureRef.current.lastUpdate<20)return;const next=Math.max(.5,Math.min(4,viewerGestureRef.current.zoom*(distance/viewerGestureRef.current.distance)));setZoom(Number(next.toFixed(2)));viewerGestureRef.current.lastUpdate=now;};
-  const onViewerTouchEnd=event=>{if(event.touches.length<2)viewerGestureRef.current.distance=0;};
   const chooseMode=mode=>{if(mode==='automation'){if(isMicro){setQuestions([]);setAnswers({});setPage('quiz');}else setPage('empty');}else setPage('files');};
   const restart=async()=>{setAnswers({});setQuestions([]);setLoadError('');setLoading(true);try{setQuestions(shuffle(await loadMicrobiologyQuestions()));}catch(error){setLoadError('تعذّر تحميل بنك الأسئلة.');}finally{setLoading(false);}};
   return <main dir="rtl" className={`min-h-screen transition-colors duration-300 ${pageBg}`}>
@@ -349,7 +393,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     </section>}
 
     {page==='viewer'&&file&&<section className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-5xl flex-col p-0">
-      <div ref={viewerRef} dir="ltr" className={`min-h-[calc(100dvh-142px)] min-w-0 w-full flex-1 overflow-auto overscroll-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y',overscrollBehavior:'contain'}} onTouchStart={onViewerTouchStart} onTouchMove={onViewerTouchMove} onTouchEnd={onViewerTouchEnd} onTouchCancel={onViewerTouchEnd}>
+      <div ref={viewerRef} dir="ltr" className={`pdf-viewer-scroll min-h-[calc(100dvh-142px)] min-w-0 w-full flex-1 overflow-auto overscroll-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y',overscrollBehavior:'contain',overscrollBehaviorX:'contain'}}>
         <PDFReader file={file} zoom={zoom} />
       </div>
       <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
