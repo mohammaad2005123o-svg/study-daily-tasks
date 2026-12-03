@@ -47,6 +47,60 @@ public class NativeDownloadsPlugin extends Plugin {
         enqueueDownload(call, uri, requestedName);
     }
 
+
+    @PluginMethod
+    public void downloadApk(PluginCall call) {
+        String url = call.getString("url");
+        String requestedName = call.getString("fileName", "study_ByOrabi-update.apk");
+        if (url == null || url.trim().isEmpty()) {
+            call.reject("رابط تحديث التطبيق غير موجود");
+            return;
+        }
+        Uri uri = Uri.parse(url);
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+        if (!"https".equalsIgnoreCase(uri.getScheme()) ||
+            !"github.com".equals(host) ||
+            uri.getPath() == null ||
+            !uri.getPath().contains("/releases/download/")) {
+            call.reject("مصدر تحديث APK غير موثوق");
+            return;
+        }
+        enqueueApkDownload(call, uri, requestedName);
+    }
+
+    private void enqueueApkDownload(PluginCall call, Uri uri, String requestedName) {
+        try {
+            DownloadManager manager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+            if (manager == null) {
+                call.reject("مدير التنزيلات غير متاح على هذا الجهاز");
+                return;
+            }
+            String safeName = requestedName == null ? "study_ByOrabi-update.apk" :
+                requestedName.replaceAll("[\\\\/:*?\\"<>|\\p{Cntrl}]", "_");
+            if (!safeName.toLowerCase().endsWith(".apk")) safeName += ".apk";
+            DownloadManager.Request request = new DownloadManager.Request(uri);
+            request.setTitle("تحديث study_ByOrabi");
+            request.setDescription("اكتمل التنزيل؟ اضغط الإشعار لفتح مُثبّت Android");
+            request.setMimeType("application/vnd.android.package-archive");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(false);
+            request.setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_DOWNLOADS,
+                "Study_ByOrabi/" + safeName
+            );
+            long downloadId = manager.enqueue(request);
+            JSObject result = new JSObject();
+            result.put("downloadId", downloadId);
+            result.put("fileName", safeName);
+            result.put("directory", "Downloads/Study_ByOrabi");
+            result.put("installer", "Android DownloadManager notification");
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("تعذّر بدء تنزيل تحديث التطبيق", error);
+        }
+    }
+
     @PermissionCallback
     private void storagePermissionCallback(PluginCall call) {
         if (getPermissionState("storage") != PermissionState.GRANTED) {
