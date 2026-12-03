@@ -19,7 +19,7 @@
     "@capacitor/local-notifications": "^7.0.3",
     "@capacitor/app": "^7.0.1",
     "@vercel/blob": "^2.9.0",
-    "pdfjs-dist": "^5.4.394",
+    "pdfjs-dist": "^6.2.108",
     "fflate": "^0.8.2"
   },
   "devDependencies": {
