@@ -78,13 +78,13 @@ jobs:
               end = source.find("}", start)
               if end < 0:
                   raise SystemExit("Root Gradle dependencies block is malformed")
-              source = source[:end] + "    classpath 'com.google.gms:google-services:4.4.2'\\n" + source[end:]
+              source = source[:end] + "    classpath 'com.google.gms:google-services:4.4.2'\n" + source[end:]
               root.write_text(source)
           app = Path("android/app/build.gradle")
           source = app.read_text()
           marker = "apply plugin: 'com.google.gms.google-services'"
           if marker not in source:
-              source += "\\n\\n" + marker + "\\n"
+              source += "\n\n" + marker + "\n"
               app.write_text(source)
           print("Firebase Google Services plugin configured")
           PY
