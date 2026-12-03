@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700;800;900&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -140,5 +141,7 @@ button, a { transition: transform .16s ease, background-color .16s ease, border-
 /* Release workflow: official APK channel enabled. */
 
 /* Arabic modern Kufic-style typography for authored study cards */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600;700;800;900&display=swap');
+.font-kufic { font-family: 'Noto Kufi Arabic', 'Tahoma', sans-serif; letter-spacing: -0.025em; }
+
+/* Modern Kufic-style Arabic typography for study cards */
 .font-kufic { font-family: 'Noto Kufi Arabic', 'Tahoma', sans-serif; letter-spacing: -0.025em; }
