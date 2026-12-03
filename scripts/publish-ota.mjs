@@ -30,7 +30,7 @@ const bundle = await put('ota/' + version + '.zip', archive, {
   contentType: 'application/zip', token,
 });
 const manifest = {
-  version, url: bundle.url, sha256: checksum, nativeVersion: pkg.version, nativeMinVersion: '1.3.2',
+  version, url: bundle.url, sha256: checksum, nativeVersion: pkg.version, nativeMinVersion: '1.3.3',
   releaseNotes: 'تحسينات في الأداء والاستقرار والواجهة.', publishedAt: new Date().toISOString(),
 };
 await put('ota/latest.json', JSON.stringify(manifest), {
