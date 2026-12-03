@@ -4,9 +4,9 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
 
 const CHANNELS = {
-  focus: { id: 'study_focus_v3', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
-  task: { id: 'study_tasks_v3', name: 'إنجاز المهام', sound: 'task_complete' },
-  reminder: { id: 'study_reminders_v3', name: 'التذكيرات والاستراحة', sound: 'reminder' },
+  focus: { id: 'study_focus_v4', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
+  task: { id: 'study_tasks_v4', name: 'إنجاز المهام', sound: 'task_complete' },
+  reminder: { id: 'study_reminders_v4', name: 'التذكيرات والاستراحة', sound: 'reminder' },
 };
 const NOTIFICATION_SOUND_CHOICES = {
   focus: { 'focus-bell': 'focus_bell', ascending: 'focus_ascending', 'soft-bell': 'focus_soft_bell' },
