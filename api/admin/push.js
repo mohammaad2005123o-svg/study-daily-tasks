@@ -1,7 +1,26 @@
 import { list, put } from '@vercel/blob';
-import { createSign, timingSafeEqual } from 'node:crypto';
+import { createSign, timingSafeEqual, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const TOKEN_PATH = 'push/device-tokens.json';
+function encryptionKey() {
+  const key = Buffer.from(process.env.FCM_TOKEN_ENCRYPTION_KEY || '', 'base64');
+  if (key.length !== 32) throw new Error('FCM token encryption key is not configured');
+  return key;
+}
+function decryptTokens(envelope) {
+  if (!envelope || envelope.version !== 1) throw new Error('Unsupported token store format');
+  const decipher = createDecipheriv('aes-256-gcm', encryptionKey(), Buffer.from(envelope.iv, 'base64'));
+  decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
+  const plain = Buffer.concat([decipher.update(Buffer.from(envelope.data, 'base64')), decipher.final()]);
+  return JSON.parse(plain.toString('utf8'));
+}
+function encryptTokens(payload) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', encryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(payload), 'utf8'), cipher.final()]);
+  return { version: 1, iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: encrypted.toString('base64') };
+}
+
 const ADMIN_TOKEN = () => process.env.ANNOUNCEMENTS_ADMIN_TOKEN;
 const safeEqual = (a, b) => {
   const left = Buffer.from(String(a || ''));
@@ -70,7 +89,7 @@ export default async function handler(req, res) {
     if (!blob) return res.status(200).json({ ok: true, sent: 0, failed: 0 });
     const storedResponse = await fetch(blob.url, { cache: 'no-store' });
     if (!storedResponse.ok) throw new Error('Token store unavailable');
-    const stored = await storedResponse.json();
+    const stored = decryptTokens(await storedResponse.json());
     const tokens = Array.isArray(stored.tokens) ? stored.tokens : [];
     const accessToken = await getAccessToken(account);
     const safeData = data && typeof data === 'object' && !Array.isArray(data)
@@ -105,7 +124,7 @@ export default async function handler(req, res) {
     }
     if (invalid.size) {
       const cleaned = tokens.filter(item => !invalid.has(item.token));
-      await put(TOKEN_PATH, JSON.stringify({ tokens: cleaned, updatedAt: new Date().toISOString() }), {
+      await put(TOKEN_PATH, JSON.stringify(encryptTokens({ tokens: cleaned, updatedAt: new Date().toISOString() })), {
         access: 'public', addRandomSuffix: false, allowOverwrite: true,
         contentType: 'application/json; charset=utf-8', token: storageToken,
       });
