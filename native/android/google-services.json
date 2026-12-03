@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "14760000407",
+    "project_id": "study-by-orabi",
+    "storage_bucket": "study-by-orabi.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:14760000407:android:1e2b8abd102a551b6ba2d2",
+        "android_client_info": {
+          "package_name": "com.study.dailytasks"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_pZnvOU-azRew342CbKkBBgi3tcsFyGg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
