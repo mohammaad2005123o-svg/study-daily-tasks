@@ -101,21 +101,48 @@ jobs:
           PY
 
       - name: Set Android release version
+        id: version
         run: |
-          python - <<'PY'
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "package.json version must be MAJOR.MINOR.PATCH" >&2
+            exit 1
+          fi
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[3]}"
+          if (( MINOR >= 1000 || PATCH >= 1000 || MAJOR >= 2000 )); then
+            echo "Version exceeds Android versionCode mapping range" >&2
+            exit 1
+          fi
+          VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
+          test "$VERSION_CODE" -gt 4
+          python - "$VERSION" "$VERSION_CODE" <<'PY'
           from pathlib import Path
-          import re
+          import re, sys
+          version, code = sys.argv[1], sys.argv[2]
           path = Path("android/app/build.gradle")
-          if not path.exists():
-              raise SystemExit("Generated Android app/build.gradle was not found")
           source = path.read_text()
-          source, code_count = re.subn(r"versionCode\s+\d+", "versionCode 4", source, count=1)
-          source, name_count = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.2.0"', source, count=1)
-          if code_count != 1 or name_count != 1:
-              raise SystemExit("Could not safely set Android versionCode/versionName")
+          source, n1 = re.subn(r"versionCode\s+\d+", f"versionCode {code}", source, count=1)
+          source, n2 = re.subn(r'versionName\s+"[^"]+"', f'versionName "{version}"', source, count=1)
+          if n1 != 1 or n2 != 1:
+              raise SystemExit("Could not safely set Android version fields")
           path.write_text(source)
-          print("Android version set to 1.2.0 (versionCode 4)")
           PY
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Android release: $VERSION (versionCode $VERSION_CODE)"
+
+      - name: Check whether this version already has a release
+        id: release_gate
+        run: |
+          if git rev-parse -q --verify "refs/tags/v${{ steps.version.outputs.version }}" >/dev/null; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Release tag already exists; APK will still be available as a workflow artifact."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Sync Capacitor
         run: npx cap sync android
@@ -182,11 +209,11 @@ jobs:
           retention-days: 30
 
       - name: Publish direct APK download
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.release_gate.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.0
-          name: study_ByOrabi v1.2.0
+          tag_name: v${{ steps.version.outputs.version }}
+          name: study_ByOrabi v${{ steps.version.outputs.version }}
           generate_release_notes: true
           make_latest: true
           files: android/app/build/outputs/apk/release/app-release.apk
