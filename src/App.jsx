@@ -1,6 +1,8 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import AppSettings from './AppSettings.jsx';
+import { Bell, CloudDownload } from 'lucide-react';
+import { checkRemoteUpdate, notifyUpdaterReady } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
@@ -2135,7 +2137,32 @@ function TimerSettingsPanel({
 function App() {
   const [section, setSection] = useState('home');
   const [showSplash, setShowSplash] = useState(true);
+  const [announcementItems, setAnnouncementItems] = useState([]);
+  const [showAnnouncements, setShowAnnouncements] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState(null);
   useEffect(() => { const timer = window.setTimeout(() => setShowSplash(false), 1750); return () => window.clearTimeout(timer); }, []);
+  useEffect(() => { notifyUpdaterReady().catch(error => console.warn('OTA ready signal:', error)); }, []);
+  useEffect(() => {
+    let active = true;
+    const refreshServerData = async () => {
+      const results = await Promise.allSettled([
+        fetch('/api/announcements', { cache: 'no-store' }).then(response => response.ok ? response.json() : { items: [] }),
+        checkRemoteUpdate(),
+      ]);
+      if (!active) return;
+      if (results[0].status === 'fulfilled') setAnnouncementItems(Array.isArray(results[0].value.items) ? results[0].value.items : []);
+      if (results[1].status === 'fulfilled') setUpdateInfo(results[1].value?.available ? results[1].value : null);
+    };
+    refreshServerData().catch(error => console.warn('Server data refresh failed:', error));
+    const appStateListener = CapacitorApp.addListener('appStateChange', state => { if (state.isActive) refreshServerData(); });
+    return () => { active = false; appStateListener.then(listener => listener.remove()).catch(() => {}); };
+  }, []);
+  const seenAnnouncementIds = (() => { try { return JSON.parse(localStorage.getItem('sdt_seen_announcements') || '[]'); } catch { return []; } })();
+  const unreadAnnouncementCount = announcementItems.filter(item => !seenAnnouncementIds.includes(item.id)).length;
+  const openAnnouncements = () => {
+    try { localStorage.setItem('sdt_seen_announcements', JSON.stringify(announcementItems.map(item => item.id))); } catch {}
+    setShowAnnouncements(true);
+  };
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
   const [showAppSettings, setShowAppSettings] = useState(false);
   const [soundChoices, setSoundChoices] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); return { ...saved, tap: saved.tap || 'soft-click' }; } catch { return { tap: 'soft-click' }; } });
@@ -2203,7 +2230,11 @@ function App() {
             <button onClick={() => setShowAppSettings(true)} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
             <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-amber-300":"border-slate-200 bg-white text-slate-700"}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
             </div>
-            <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب +306997227764" title="خدمة العملاء عبر واتساب" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-sm transition hover:-translate-y-0.5 ${darkMode?"border-emerald-400/30 bg-slate-900 text-emerald-300 hover:bg-slate-800":"border-emerald-200 bg-white text-emerald-600 hover:bg-emerald-50"}`}><MessageCircle className="h-[18px] w-[18px]"/></a>
+            <div className="flex items-center gap-2">
+              <button onClick={openAnnouncements} aria-label="الإشعارات" title="الإشعارات" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-violet-300 bg-white text-violet-700 shadow-sm"><Bell className="h-[19px] w-[19px]"/>{unreadAnnouncementCount > 0 && <span className="absolute -top-1.5 -left-1.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white">{unreadAnnouncementCount > 99 ? "99+" : unreadAnnouncementCount}</span>}</button>
+              <button onClick={() => setShowAppSettings(true)} aria-label="تحديث التطبيق" title="التحقق من التحديثات" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-300 bg-white text-cyan-700 shadow-sm"><CloudDownload className="h-[19px] w-[19px]"/>{updateInfo?.available && <span className="absolute -top-1 -left-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white"/>}</button>
+              <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب" title="خدمة العملاء عبر واتساب" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-600 shadow-sm"><MessageCircle className="h-[18px] w-[18px]"/></a>
+            </div>
           </div>
           <div className="sdt-home-content w-full max-w-md space-y-4">
             <div className="text-center mb-8">
@@ -2231,7 +2262,8 @@ function App() {
           <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
         </Suspense>
       )}
-      {showAppSettings && <AppSettings darkMode={darkMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} />}
+      {showAppSettings && <AppSettings darkMode={darkMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} updateInfo={updateInfo} onUpdateInfo={setUpdateInfo} />}
+      {showAnnouncements && <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/70 p-4" onClick={() => setShowAnnouncements(false)}><section role="dialog" aria-modal="true" aria-labelledby="announcements-title" onClick={event => event.stopPropagation()} className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl"><header className="mb-4 flex items-center justify-between"><div><p className="text-xs font-bold tracking-widest text-violet-500">STUDY BYORABI</p><h2 id="announcements-title" className="mt-1 text-xl font-black">الإشعارات</h2></div><button onClick={() => setShowAnnouncements(false)} aria-label="إغلاق" className="grid h-10 w-10 place-items-center rounded-xl bg-slate-500/10"><X className="h-5 w-5"/></button></header>{announcementItems.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-400/40 p-8 text-center"><Bell className="mx-auto mb-3 h-8 w-8 opacity-50"/><p className="font-bold">لا توجد إشعارات جديدة</p><p className="mt-1 text-xs opacity-60">ستظهر هنا إعلانات وتحديثات التطبيق عند نشرها.</p></div> : <div className="space-y-3">{announcementItems.map(item => <article key={item.id} className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-4"><div className="flex items-start justify-between gap-3"><h3 className="font-extrabold">{item.title}</h3><span className="shrink-0 text-[10px] opacity-55">{item.dateLabel || ""}</span></div><p className="mt-2 whitespace-pre-wrap text-sm leading-7 opacity-80">{item.body}</p>{item.url && <a className="mt-3 inline-block text-xs font-bold text-indigo-500 underline" href={item.url} target="_blank" rel="noreferrer">عرض التفاصيل</a>}</article>)}</div>}</section></div>}
     </div>
   );
 }
