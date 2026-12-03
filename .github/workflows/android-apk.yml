@@ -2,7 +2,7 @@ name: Build study_ByOrabi Android APK
 
 on:
   push:
-    branches: [main, fix/study-byorabi-release-1-2-0]
+    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1]
     paths:
       - 'src/**'
       - 'public/**'
