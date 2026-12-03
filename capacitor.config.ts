@@ -1,10 +1,10 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.study.dailytasks',
-  appName: 'study_ByOrabi',
+  appName: 'Study Pharma',
   webDir: 'dist',
   bundledWebRuntime: false,
   server: { androidScheme: 'https' },
-  plugins: { CapacitorUpdater: { autoUpdate: 'off', version: '1.3.2', appReadyTimeout: 20000, autoDeleteFailed: true, autoDeletePrevious: true, resetWhenUpdate: true } },
+  plugins: { CapacitorUpdater: { autoUpdate: 'off', version: '1.3.6', appReadyTimeout: 20000, autoDeleteFailed: true, autoDeletePrevious: true, resetWhenUpdate: true } },
 };
 export default config;
