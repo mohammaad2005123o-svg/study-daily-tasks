@@ -9,7 +9,6 @@
     "preview": "vite preview --host 0.0.0.0",
     "android:sync": "npm run build && cap sync android",
     "postbuild": "node scripts/publish-ota.mjs",
-    "prebuild": "node scripts/apply-preferences-port.mjs",
     "test:preferences": "node --test tests/app-preferences.test.js"
   },
   "dependencies": {
