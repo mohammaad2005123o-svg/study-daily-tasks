@@ -62,6 +62,33 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Configure Firebase Android client
+        run: |
+          set -euo pipefail
+          test -s native/android/google-services.json
+          cp native/android/google-services.json android/app/google-services.json
+          python - <<'PY'
+          from pathlib import Path
+          root = Path("android/build.gradle")
+          source = root.read_text()
+          if "com.google.gms:google-services" not in source:
+              start = source.find("dependencies {")
+              if start < 0:
+                  raise SystemExit("Could not locate root Gradle dependencies block")
+              end = source.find("}", start)
+              if end < 0:
+                  raise SystemExit("Root Gradle dependencies block is malformed")
+              source = source[:end] + "    classpath 'com.google.gms:google-services:4.4.2'\\n" + source[end:]
+              root.write_text(source)
+          app = Path("android/app/build.gradle")
+          source = app.read_text()
+          marker = "apply plugin: 'com.google.gms.google-services'"
+          if marker not in source:
+              source += "\\n\\n" + marker + "\\n"
+              app.write_text(source)
+          print("Firebase Google Services plugin configured")
+          PY
+
       - name: Enforce Android 8.0 minimum compatibility
         run: |
           set -euo pipefail
