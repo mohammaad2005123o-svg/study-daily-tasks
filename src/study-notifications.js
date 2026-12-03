@@ -196,7 +196,8 @@ export function playStudySound(kind = 'focus', choice) {
   if (!selected) {
     try { selected = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}')[kind]; } catch {}
   }
-  if (selected && selected !== 'classic' && TONES[selected]) {
+  if (!selected || selected === 'classic') selected = DEFAULT_SOUND_CHOICES[kind] || 'soft-click';
+  if (TONES[selected]) {
     const [frequencies, duration, waveform] = TONES[selected];
     try { if (playToneSequence(frequencies, duration, waveform)) return; } catch (error) { console.debug('Tone playback unavailable:', error); }
   }
