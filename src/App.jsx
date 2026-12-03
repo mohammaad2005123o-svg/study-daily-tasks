@@ -811,14 +811,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           ? 'bg-slate-950 text-slate-100'
           : 'bg-slate-50 text-slate-900'
       }`}
-      style={{ fontFamily: "'Cairo', 'Tajawal', sans-serif" }}
     >
-      {/* تحميل خط Cairo من Google Fonts */}
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
-        body {
-          font-family: 'Cairo', sans-serif;
-        }
         @keyframes fadeSlideUp {
           from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }
