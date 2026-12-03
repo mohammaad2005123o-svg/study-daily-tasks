@@ -1,11 +1,11 @@
 {
-  "name": "مهام الدراسة اليومية",
-  "short_name": "مهامي",
+  "name": "Study Pharma",
+  "short_name": "Study Pharma",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8fafc",
   "theme_color": "#4f46e5",
-  "description": "تنظيم المهام الدراسية وتتبع وقت التركيز."
+  "description": "Study Pharma: تنظيم الدراسة والمهام والمواد الصيدلانية."
 }
