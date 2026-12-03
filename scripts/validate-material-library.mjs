@@ -10,7 +10,7 @@ for (const file of payload.files) {
   const name = String(file.pathname || file.name || '');
   let url;
   try { url = new URL(file.url); } catch { throw new Error(`Invalid PDF URL: ${name}`); }
-  if (!/أحياء دقيقة|الأحياء الدقيقة|احياء دقيقة|الأحياء الدقيقه/.test(name)) {
+  if (!/أحياء دقيقة|الأحياء الدقيقة|الاحياء الدقيقة|احياء دقيقة|الأحياء الدقيقه/.test(name)) {
     throw new Error(`Non-microbiology file found in the microbiology library: ${name}`);
   }
   if (file.contentType !== 'application/pdf' || url.protocol !== 'https:' || url.hostname !== allowedHost || !Number(file.size)) {
