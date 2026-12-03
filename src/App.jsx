@@ -2233,7 +2233,7 @@ function App() {
               <button onClick={openAnnouncements} aria-label="الإشعارات" title="الإشعارات" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-violet-300 bg-white text-violet-700 shadow-sm"><Bell className="h-[19px] w-[19px]"/>{unreadAnnouncementCount > 0 && <span className="absolute -top-1.5 -left-1.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white">{unreadAnnouncementCount > 99 ? "99+" : unreadAnnouncementCount}</span>}</button>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={() => setShowAppSettings(true)} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
+              <button onClick={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
               <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-amber-300":"border-slate-200 bg-white text-slate-700"}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
             </div>
           </div>
@@ -2257,7 +2257,7 @@ function App() {
           <p className={`mt-auto pt-12 text-xs tracking-wide ${darkMode?"text-slate-400":"text-slate-500"}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
         </main>
       )}
-      {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => setShowAppSettings(true)} soundChoices={soundChoices} />}
+      {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} soundChoices={soundChoices} />}
       {setupDone && section === 'pharmacy' && (
         <Suspense fallback={<main dir="rtl" className="grid min-h-screen place-items-center bg-slate-950 text-slate-100"><p className="text-sm font-bold">جارٍ فتح المكتبة الصيدلانية...</p></main>}>
           <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
