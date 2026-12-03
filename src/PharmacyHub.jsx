@@ -383,24 +383,31 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     {page==='empty'&&<section className="grid min-h-[70vh] place-items-center px-6"><div className={`w-full max-w-sm rounded-3xl border p-8 text-center ${surface}`}><FileText className={`mx-auto mb-4 h-10 w-10 ${muted}`}/><h2 className="text-xl font-extrabold">القائمة فارغة حالياً</h2><p className={`mt-2 text-xs ${muted}`}>ستظهر المحتويات هنا عند إضافتها.</p></div></section>}
 
     {page==='studies'&&<section className="mx-auto max-w-xl space-y-4 px-4 py-6">
-      <div><p className="text-xs font-black tracking-widest text-amber-500">PRACTICAL STUDY NOTES</p><h1 className="mt-2 text-2xl font-black">المذاكرات</h1><p className={`mt-2 text-sm ${muted}`}>اختر المذاكرة لعرض محتواها.</p></div>
-      <button onClick={()=>setPage('study-detail')} className="relative isolate w-full overflow-hidden rounded-[26px] border-2 border-amber-400/80 bg-gradient-to-br from-[#fff9e9] via-white to-[#f8edcf] p-5 text-right text-slate-900 shadow-[0_12px_34px_rgba(180,130,35,.16)] transition hover:-translate-y-0.5">
-        <span className="pointer-events-none absolute inset-1 rounded-[20px] border border-amber-500/50"/>
-        <span className="absolute right-0 top-0 h-14 w-14 rounded-bl-[28px] border-b-2 border-l-2 border-amber-400/90"/>
-        <span className="absolute bottom-0 left-0 h-14 w-14 rounded-tr-[28px] border-t-2 border-r-2 border-amber-400/90"/>
-        <span className="relative flex items-center gap-4">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-amber-400/70 bg-gradient-to-br from-amber-200 to-yellow-500 text-amber-950 shadow-inner"><BookOpen className="h-7 w-7"/></span>
-          <span className="min-w-0 flex-1"><span className="block font-kufic text-base font-black leading-8">المذاكرة الأولى_أحياء دقيقة</span><span className="mt-1 block text-xs text-amber-800/80">أربعة محاور للمراجعة العملية</span></span>
-          <ChevronLeft className="h-5 w-5 text-amber-700"/>
+      <div><p className="text-[10px] font-bold tracking-[0.22em] text-amber-600">PRACTICAL STUDY NOTES</p><h1 className="mt-2 text-2xl font-black">المذاكرات</h1><p className={`mt-2 text-sm ${muted}`}>اختر المذاكرة لعرض محتواها.</p></div>
+      <button onClick={()=>setPage('study-detail')} aria-label="فتح المذاكرة الأولى: أحياء دقيقة" className="group relative isolate w-full overflow-hidden rounded-[26px] border border-amber-300/70 bg-gradient-to-br from-[#fffdf7] via-[#fffaf0] to-[#f7efd9] p-4 text-right text-slate-800 shadow-[0_10px_30px_rgba(148,112,43,.10)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(148,112,43,.16)] active:scale-[.99]">
+        <span className="pointer-events-none absolute -left-10 -top-12 h-36 w-36 rounded-full bg-amber-200/25 blur-2xl"/>
+        <span className="pointer-events-none absolute inset-[5px] rounded-[21px] border border-white/80"/>
+        <span className="relative flex items-center gap-3.5">
+          <span className="relative grid h-[58px] w-[58px] shrink-0 place-items-center rounded-[19px] border border-amber-200/80 bg-gradient-to-br from-amber-100 to-[#f2d58c] text-amber-800 shadow-[inset_0_1px_0_rgba(255,255,255,.9),0_5px_12px_rgba(146,106,28,.10)] transition duration-300 group-hover:scale-[1.04]">
+            <BookOpenCheck className="h-7 w-7 stroke-[1.7]"/>
+            <span className="absolute -bottom-1 -left-1 grid h-5 w-5 place-items-center rounded-full border-2 border-[#fffaf0] bg-emerald-500 text-white"><span className="text-[9px] font-black">1</span></span>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-kufic text-[15px] font-black leading-7">المذاكرة الأولى_أحياء دقيقة</span>
+            <span className="mt-1 block text-[11px] leading-5 text-amber-900/65">أربعة محاور للمراجعة العملية</span>
+            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-white/70 px-2.5 py-1 text-[10px] font-bold text-amber-800/80"><BookOpen className="h-3 w-3"/> فتح المذاكرة</span>
+          </span>
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-100/80 text-amber-800 transition-transform duration-300 group-hover:-translate-x-1"><ChevronLeft className="h-4 w-4"/></span>
         </span>
       </button>
     </section>}
-    {page==='study-detail'&&<section className="mx-auto max-w-2xl space-y-5 px-4 py-6 text-slate-900">
-      <article className="relative overflow-hidden rounded-[26px] border-2 border-amber-400/80 bg-gradient-to-br from-[#fffaf0] via-white to-[#f6e9c9] p-5 shadow-[0_12px_34px_rgba(180,130,35,.14)]">
-        <div className="pointer-events-none absolute inset-1 rounded-[20px] border border-amber-500/40"/>
-        <p className="relative text-center text-xs font-black tracking-widest text-amber-700">PRACTICAL MICROBIOLOGY</p>
-        <h1 className="relative mt-3 text-center font-kufic text-xl font-black leading-[2.1]">المذاكرة الأولى_أحياء دقيقة</h1>
-        <div className="relative mt-3 h-px bg-gradient-to-r from-transparent via-amber-500 to-transparent"/>
+    {page==='study-detail'&&<section className="mx-auto max-w-2xl space-y-4 px-4 py-6 text-slate-900">
+      <article className="relative overflow-hidden rounded-[26px] border border-amber-300/70 bg-gradient-to-br from-[#fffdf8] via-white to-[#f8efd9] p-5 shadow-[0_10px_30px_rgba(148,112,43,.10)]">
+        <div className="pointer-events-none absolute inset-[5px] rounded-[21px] border border-amber-100/90"/>
+        <div className="relative mx-auto mb-3 grid h-12 w-12 place-items-center rounded-[17px] border border-amber-200/80 bg-gradient-to-br from-amber-50 to-amber-100 text-amber-700 shadow-sm"><FileText className="h-6 w-6 stroke-[1.6]"/></div>
+        <p className="relative text-center text-[10px] font-bold tracking-[0.2em] text-amber-700/75">PRACTICAL MICROBIOLOGY</p>
+        <h1 className="relative mt-2 text-center font-kufic text-xl font-black leading-[2]">المذاكرة الأولى_أحياء دقيقة</h1>
+        <div className="relative mx-auto mt-3 h-px w-4/5 bg-gradient-to-r from-transparent via-amber-400/80 to-transparent"/>
         <div className="relative mt-5 space-y-5 text-right">
           <div><h2 className="font-kufic text-base font-black text-amber-800">أولاً: أسئلة التعقيم والأوساط الزرعية</h2>
             <ol className="mt-3 list-decimal space-y-3 pr-5 text-sm leading-8 marker:font-bold marker:text-amber-700">
@@ -410,10 +417,9 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
               <li>علل يعتبر آغار ماكونكي وسط زرعي تفريقي وعلل يعد أيضا وسط تمييزي</li>
             </ol>
           </div>
-          <div className="h-px bg-amber-300/70"/>
-          <div><h2 className="font-kufic text-base font-black text-amber-800">توقيع كاتب المذاكرة</h2><p className="mt-3 text-left font-kufic text-lg font-black text-amber-800">محمد حسن دربيس</p></div>
         </div>
       </article>
+      <p className="pt-1 text-center text-[10px] font-light tracking-wide text-slate-500/60">محمد حسن دربيس</p>
     </section>}
 
 
