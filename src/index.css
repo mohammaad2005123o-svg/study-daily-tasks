@@ -154,3 +154,28 @@ button, a { transition: transform .16s ease, background-color .16s ease, border-
 /* User-controlled accessibility preferences. */
 html { font-size: calc(16px * var(--sdt-font-scale, 1)); }
 .sdt-reduce-motion *, .sdt-reduce-motion *::before, .sdt-reduce-motion *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+
+
+/* Unified icon pulse and tactile opening motion across every app section. */
+button:active svg, a:active svg, [role="button"]:active svg {
+  animation: sdt-icon-open-pulse .46s cubic-bezier(.2,.82,.25,1) both;
+  transform-origin: center;
+}
+.sdt-icon-motion { transform: translateZ(0); transition: transform .34s cubic-bezier(.2,.8,.2,1), filter .34s ease; }
+button:active .sdt-icon-motion { animation: sdt-tile-open-pulse .52s cubic-bezier(.2,.82,.25,1) both; }
+@keyframes sdt-icon-open-pulse {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.22) rotate(-5deg); }
+  68% { transform: scale(.94) rotate(2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes sdt-tile-open-pulse {
+  0% { transform: scale(1); filter: brightness(1); }
+  42% { transform: scale(1.09); filter: brightness(1.08); }
+  72% { transform: scale(.98); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active svg, a:active svg, [role="button"]:active svg,
+  button:active .sdt-icon-motion { animation: none !important; }
+}
