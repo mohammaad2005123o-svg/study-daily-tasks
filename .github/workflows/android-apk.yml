@@ -69,54 +69,23 @@ jobs:
           from pathlib import Path
           import re
 
-          candidates = [
-              Path("android/variables.gradle"),
-              Path("android/app/build.gradle"),
-              Path("android/app/build.gradle.kts"),
-          ]
-          changed = []
-          for path in candidates:
-              if not path.exists():
-                  continue
-              source = path.read_text()
-              updated = source
-              # Capacitor's generated Gradle template normally defines this
-              # value in android/variables.gradle and references it from app/build.gradle.
-              updated, count = re.subn(
-                  r"(\\bminSdkVersion\\s*(?:=\\s*)?)\\d+",
-                  r"\\g<1>26",
-                  updated,
-                  count=1,
-              )
-              if count == 0:
-                  updated, count = re.subn(
-                      r"(\\bminSdk\\s*=\\s*)\\d+",
-                      r"\\g<1>26",
-                      updated,
-                      count=1,
-                  )
-              if count:
-                  path.write_text(updated)
-                  changed.append(str(path))
+          app = Path("android/app/build.gradle")
+          if not app.exists():
+              raise SystemExit("Generated Android app/build.gradle is missing")
+          source = app.read_text()
 
-          if not changed:
-              raise SystemExit("Could not locate a numeric minSdkVersion/minSdk setting in generated Android Gradle files")
+          # Capacitor's current generated Groovy Gradle template may delegate
+          # minSdk to a version catalog or root extension. Add an explicit
+          # application-level override so the packaged APK is API 26 minimum.
+          marker = "// study_ByOrabi Android 8 minimum SDK override"
+          if marker not in source:
+              source += "\\n\\n" + marker + "\\nandroid {\\n    defaultConfig {\\n        minSdkVersion 26\\n    }\\n}\\n"
+              app.write_text(source)
 
-          # Confirm the app module uses the shared minimum SDK or defines API 26 directly.
-          app_files = [Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]
-          app_text = "\\n".join(p.read_text() for p in app_files if p.exists())
-          variables = Path("android/variables.gradle")
-          if variables.exists():
-              var_text = variables.read_text()
-              if not re.search(r"\\bminSdkVersion\\s*(?:=\\s*)?26\\b", var_text):
-                  raise SystemExit("Shared Android minSdkVersion is not API 26")
-              if "minSdkVersion" not in app_text:
-                  raise SystemExit("App module does not reference minSdkVersion")
-          elif not re.search(r"\\bminSdk(?:Version)?\\s*(?:=\\s*)?26\\b", app_text):
-              raise SystemExit("App module minimum SDK is not API 26")
-
-          print("Minimum Android API set to 26 (Android 8.0 Oreo)")
-          print("Updated:", ", ".join(changed))
+          source = app.read_text()
+          if marker not in source or not re.search(r"minSdkVersion\\s+26", source):
+              raise SystemExit("Could not enforce Android API 26 in app module")
+          print("Minimum Android API explicitly set to 26 (Android 8.0 Oreo)")
           PY
 
       - name: Install Android Download Manager bridge
