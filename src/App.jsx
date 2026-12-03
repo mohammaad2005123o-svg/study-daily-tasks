@@ -2135,7 +2135,7 @@ function TimerSettingsPanel({
 function App() {
   const [section, setSection] = useState('home');
   const [showSplash, setShowSplash] = useState(true);
-  useEffect(() => { const timer = window.setTimeout(() => setShowSplash(false), 2500); return () => window.clearTimeout(timer); }, []);
+  useEffect(() => { const timer = window.setTimeout(() => setShowSplash(false), 1750); return () => window.clearTimeout(timer); }, []);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
   const [showAppSettings, setShowAppSettings] = useState(false);
   const [soundChoices, setSoundChoices] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); return { ...saved, tap: saved.tap || 'soft-click' }; } catch { return { tap: 'soft-click' }; } });
@@ -2197,7 +2197,7 @@ function App() {
       {showSplash && <div className="sdt-splash" role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">study_ByOrabi</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
       {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">قبل الدخول، اطلب إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات والإنجازات. سيظهر طلب Android فوق هذه الشاشة ولن تحتاج إلى مغادرة التطبيق.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
       {setupDone && section === 'home' && (
-        <main className={`min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
+        <main className={`sdt-home-screen ${!showSplash ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
           <div className="absolute top-4 inset-x-4 z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
             <button onClick={() => setShowAppSettings(true)} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
@@ -2205,18 +2205,18 @@ function App() {
             </div>
             <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب +306997227764" title="خدمة العملاء عبر واتساب" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-sm transition hover:-translate-y-0.5 ${darkMode?"border-emerald-400/30 bg-slate-900 text-emerald-300 hover:bg-slate-800":"border-emerald-200 bg-white text-emerald-600 hover:bg-emerald-50"}`}><MessageCircle className="h-[18px] w-[18px]"/></a>
           </div>
-          <div className="w-full max-w-md space-y-4">
+          <div className="sdt-home-content w-full max-w-md space-y-4">
             <div className="text-center mb-8">
               <div className="sdt-home-mark mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">✦</div>
               <h1 className="text-2xl font-black tracking-tight">study_ByOrabi</h1>
               <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مساحتك الذكية للدراسة والإنجاز</p>
             </div>
-            <button onClick={() => navigate('tasks')} style={{background:darkMode?'linear-gradient(110deg,#65518f,#8e7747)':'linear-gradient(110deg,#e4d6ff,#f7e8b8)',color:darkMode?'#fff':'#34254f'}} className="w-full p-5 rounded-2xl text-right border border-violet-300/50 shadow-lg hover:scale-[1.01] transition">
+            <button onClick={() => navigate('tasks')} style={{background:darkMode?'linear-gradient(110deg,#65518f,#8e7747)':'linear-gradient(110deg,#e4d6ff,#f7e8b8)',color:darkMode?'#fff':'#34254f'}} className="sdt-home-card sdt-home-card-one w-full p-5 rounded-2xl text-right border border-violet-300/50 shadow-lg hover:scale-[1.01] transition">
               <Target className="h-7 w-7"/>
               <span className="block text-lg font-extrabold mt-2">المهام والتركيز</span>
               <span className="block text-xs mt-1 opacity-80">المهام اليومية، العادات، ومؤقت التركيز</span>
             </button>
-            <button onClick={() => navigate('pharmacy')} style={{background:darkMode?'linear-gradient(110deg,#416c55,#8c7748)':'linear-gradient(110deg,#ccefd8,#f6e7b5)',color:darkMode?'#fff':'#244735'}} className="w-full p-5 rounded-2xl text-right border border-emerald-300/50 shadow-lg hover:scale-[1.01] transition">
+            <button onClick={() => navigate('pharmacy')} style={{background:darkMode?'linear-gradient(110deg,#416c55,#8c7748)':'linear-gradient(110deg,#ccefd8,#f6e7b5)',color:darkMode?'#fff':'#244735'}} className="sdt-home-card sdt-home-card-two w-full p-5 rounded-2xl text-right border border-emerald-300/50 shadow-lg hover:scale-[1.01] transition">
               <BookOpen className="h-7 w-7"/>
               <span className="block text-lg font-extrabold mt-2">المواد الخاصة بطلاب الصيدلة</span>
               <span className="block text-xs mt-1 opacity-80">المواد، الأسئلة المؤتمتة، وملفات المقررات</span>
