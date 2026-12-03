@@ -62,6 +62,30 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Enforce Android 8.0 minimum compatibility
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          patterns = [
+              (r"minSdkVersion\\s+\\d+", "minSdkVersion 26"),
+              (r"minSdk\\s*=\\s*\\d+", "minSdk = 26"),
+          ]
+          for pattern, replacement in patterns:
+              source, count = re.subn(pattern, replacement, source, count=1)
+              if count:
+                  break
+          else:
+              raise SystemExit("Could not find minSdk setting in generated Android Gradle file")
+          path.write_text(source)
+          if not re.search(r"minSdkVersion\\s+26|minSdk\\s*=\\s*26", source):
+              raise SystemExit("Android minSdk was not set to API 26")
+          print("Minimum Android API set to 26 (Android 8.0 Oreo)")
+          PY
+
       - name: Install Android Download Manager bridge
         run: |
           set -euo pipefail
@@ -205,6 +229,25 @@ jobs:
           set -euo pipefail
           chmod +x gradlew
           ./gradlew assembleRelease
+
+      - name: Verify release APK compatibility and signature
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          test -x "$AAPT"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          echo "$BADGING"
+          echo "$BADGING" | grep -q "sdkVersion:'26'"
+          echo "$BADGING" | grep -q "targetSdkVersion:"
+          echo "$BADGING" | grep -q "package: name='com.study.dailytasks'"
+          echo "APK archive, package ID, Android 8 minimum SDK and signature verified."
+          sha256sum "$APK"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
