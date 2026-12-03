@@ -1,4 +1,4 @@
-import { put } from '@vercel/blob';
+import { list, put } from '@vercel/blob';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 
 function safeEqual(a, b) {
@@ -32,9 +32,20 @@ export default async function handler(req, res) {
       dateLabel: new Intl.DateTimeFormat('ar', { dateStyle: 'medium' }).format(new Date()),
       publishedAt: new Date().toISOString(),
     };
-    await put('announcements/' + Date.now() + '-' + item.id + '.json', JSON.stringify(item), {
-      access: 'public', addRandomSuffix: false, contentType: 'application/json; charset=utf-8',
-      token: process.env.BLOB_READ_WRITE_TOKEN,
+    const { blobs } = await list({ prefix: 'announcements/latest.json', token: process.env.BLOB_READ_WRITE_TOKEN });
+    const existing = blobs.find(blob => blob.pathname === 'announcements/latest.json');
+    let items = [];
+    if (existing) {
+      const response = await fetch(existing.url, { cache: 'no-store' });
+      if (response.ok) {
+        const current = await response.json();
+        if (Array.isArray(current.items)) items = current.items;
+      }
+    }
+    items = [item, ...items].slice(0, 50);
+    await put('announcements/latest.json', JSON.stringify({ items }), {
+      access: 'public', addRandomSuffix: false, allowOverwrite: true,
+      contentType: 'application/json; charset=utf-8', token: process.env.BLOB_READ_WRITE_TOKEN,
     });
     return res.status(201).json({ ok: true, item });
   } catch (error) {
