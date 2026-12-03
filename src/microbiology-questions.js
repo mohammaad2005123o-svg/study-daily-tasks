@@ -1,3 +1,5 @@
+import { gunzipSync } from 'fflate';
+
 // Load and validate the bundled source-derived microbiology question bank.
 export async function loadMicrobiologyQuestions() {
   const parts = await Promise.all([1, 2, 3, 4].map(async (part) => {
@@ -7,9 +9,8 @@ export async function loadMicrobiologyQuestions() {
   }));
   const binary = atob(parts.join(''));
   const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-  if (typeof DecompressionStream === 'undefined') throw new Error('إصدار WebView لا يدعم ضغط بنك الأسئلة');
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const data = await new Response(stream).json();
+  // fflate works in Android System WebView versions that do not expose DecompressionStream.
+  const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(gunzipSync(bytes)));
   if (!Array.isArray(data) || data.length !== 100) throw new Error('بنك الأسئلة لا يحتوي على 100 سؤال مكتمل');
   return data;
 }
