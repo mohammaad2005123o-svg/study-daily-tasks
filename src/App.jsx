@@ -4,7 +4,7 @@ import AppSettings from './AppSettings.jsx';
 import { Bell, DownloadCloud } from 'lucide-react';
 import { checkRemoteUpdate, notifyUpdaterReady, SERVER_BASE_URL } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
-import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
+import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -2142,6 +2142,9 @@ function App() {
   const [updateInfo, setUpdateInfo] = useState(null);
   useEffect(() => { const timer = window.setTimeout(() => setShowSplash(false), 1750); return () => window.clearTimeout(timer); }, []);
   useEffect(() => { notifyUpdaterReady().catch(error => console.warn('OTA ready signal:', error)); }, []);
+  // Re-register this installation for remote push on launch when Android permission was already granted.
+  // Do not trigger a permission prompt automatically; first-run/user action handles that explicitly.
+  useEffect(() => { initializeRemotePushNotifications(false).catch(error => console.warn('FCM startup registration:', error)); }, []);
   useEffect(() => {
     let active = true;
     const refreshServerData = async () => {
@@ -2227,7 +2230,7 @@ function App() {
       {setupDone && section === 'home' && (
         <main className={`sdt-home-screen ${!showSplash ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
           <div dir="ltr" className="absolute top-4 left-4 right-4 z-10 flex items-start justify-between gap-2">
-            <div className="flex flex-col items-center gap-2">
+            <div role="group" aria-label="روابط التطبيق السريعة" className="flex shrink-0 flex-col items-center gap-2">
               <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب" title="خدمة العملاء عبر واتساب" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-600 shadow-sm"><MessageCircle className="h-[18px] w-[18px]"/></a>
               <button onClick={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} aria-label="تحديث التطبيق" title="تحديث التطبيق" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-300 bg-white text-cyan-700 shadow-sm"><DownloadCloud className="h-[19px] w-[19px]"/></button>
               <button onClick={openAnnouncements} aria-label="الإشعارات" title="الإشعارات" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-violet-300 bg-white text-violet-700 shadow-sm"><Bell className="h-[19px] w-[19px]"/>{unreadAnnouncementCount > 0 && <span className="absolute -top-1.5 -left-1.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white">{unreadAnnouncementCount > 99 ? "99+" : unreadAnnouncementCount}</span>}</button>
