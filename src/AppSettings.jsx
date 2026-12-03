@@ -6,16 +6,16 @@ import { playStudySound, stopStudySound } from './study-notifications.js';
 
 const CATALOG = [
   { key: 'tap', title: 'نقرات الواجهة', detail: 'ضغط الأزرار والتنقل', options: [
-    ['soft-click','نقرة ناعمة'],['digital-tick','نبضة رقمية'],['crystal-tap','لمسة بلورية'],['classic','الصوت الأساسي']
+    ['soft-click','نقرة ناعمة'],['digital-tick','نبضة رقمية'],['crystal-tap','لمسة بلورية']
   ]},
   { key: 'task', title: 'إنجاز المهام', detail: 'عند إكمال مهمة', options: [
-    ['success-bright','نجاح مشرق'],['marimba','ماريمبا هادئة'],['crystal-success','رنين بلوري'],['classic','الصوت الأساسي']
+    ['success-bright','نجاح مشرق'],['marimba','ماريمبا هادئة'],['crystal-success','رنين بلوري']
   ]},
   { key: 'focus', title: 'انتهاء جلسة التركيز', detail: 'عند انتهاء مؤقت التركيز', options: [
-    ['focus-bell','جرس التركيز'],['ascending','نغمة صاعدة'],['soft-bell','جرس ناعم'],['classic','الصوت الأساسي']
+    ['focus-bell','جرس التركيز'],['ascending','نغمة صاعدة'],['soft-bell','جرس ناعم']
   ]},
   { key: 'reminder', title: 'التذكيرات والاستراحة', detail: 'بداية الاستراحة ونهايتها', options: [
-    ['soft-ping','تنبيه هادئ'],['double-chime','رنين مزدوج'],['pulse','نبضة تنبيه'],['classic','الصوت الأساسي']
+    ['soft-ping','تنبيه هادئ'],['double-chime','رنين مزدوج'],['pulse','نبضة تنبيه']
   ]},
 ];
 
@@ -61,7 +61,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
         {CATALOG.map(item=><article key={item.key} className={`rounded-2xl border p-4 ${field}`}>
           <div className="mb-3"><b className="text-sm">{item.title}</b><p className="mt-1 text-xs opacity-60">{item.detail}</p></div>
           <div className="flex gap-2">
-            <select aria-label={`اختيار صوت ${item.title}`} value={soundChoices[item.key]||(item.key==='tap'?'soft-click':'classic')} onChange={e=>setSoundChoices(prev=>({...prev,[item.key]:e.target.value}))} className="min-h-11 min-w-0 flex-1 rounded-xl border px-3 text-sm">
+            <select aria-label={`اختيار صوت ${item.title}`} value={soundChoices[item.key]||({tap:'soft-click',task:'success-bright',focus:'focus-bell',reminder:'double-chime'}[item.key])} onChange={e=>setSoundChoices(prev=>({...prev,[item.key]:e.target.value}))} className="min-h-11 min-w-0 flex-1 rounded-xl border px-3 text-sm">
               {item.options.map(([value,label])=><option key={value} value={value}>{label}</option>)}
             </select>
             <button onClick={()=>preview(item.key)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white"><Volume2 className="h-4 w-4"/> تجربة</button>
