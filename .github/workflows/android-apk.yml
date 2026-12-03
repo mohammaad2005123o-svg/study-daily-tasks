@@ -62,39 +62,6 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Configure Firebase Cloud Messaging for Android
-        run: |
-          set -euo pipefail
-          test -s google-services.json
-          python - <<'PY'
-          from pathlib import Path
-          import json, re
-          source = Path("google-services.json").read_text()
-          config = json.loads(source)
-          package = config["client"][0]["client_info"]["android_client_info"]["package_name"]
-          if package != "com.study.dailytasks":
-              raise SystemExit(f"Firebase package mismatch: {package}")
-          Path("android/app/google-services.json").write_text(source)
-          root = Path("android/build.gradle")
-          if not root.exists():
-              raise SystemExit("Android root build.gradle is missing")
-          root_source = root.read_text()
-          marker = "com.google.gms:google-services"
-          if marker not in root_source:
-              match = re.search(r"dependencies\\s*\\{", root_source)
-              if not match:
-                  raise SystemExit("Could not locate root Gradle dependencies block")
-              insert = match.end()
-              root_source = root_source[:insert] + "\\n        classpath 'com.google.gms:google-services:4.4.2'" + root_source[insert:]
-              root.write_text(root_source)
-          app = Path("android/app/build.gradle")
-          app_source = app.read_text()
-          plugin = "apply plugin: 'com.google.gms.google-services'"
-          if plugin not in app_source:
-              app.write_text(app_source.rstrip() + "\\n\\n" + plugin + "\\n")
-          print("Firebase Android configuration installed and package ID verified.")
-          PY
-
       - name: Configure Firebase Android client
         run: |
           set -euo pipefail
