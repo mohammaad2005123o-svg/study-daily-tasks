@@ -3,7 +3,6 @@ import { X, Volume2, Sun, Moon, Check, RefreshCw, DownloadCloud, Palette, Bell, 
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
-import { checkRemoteUpdate, installRemoteUpdate, downloadFullApkUpdate } from './app-updates.js';
 import { playStudySound, stopStudySound, requestStudyNotificationPermission } from './study-notifications';
 
 const CATALOG = [
@@ -27,8 +26,6 @@ function getStorageUsage() {
 }
 
 export default function AppSettings({ darkMode, onClose, soundChoices, setSoundChoices, updateInfo, onUpdateInfo, mode = 'all', themeMode = 'light', onThemeModeChange = () => {}, appPreferences = { fontScale: 1, reducedMotion: false, soundEnabled: true }, onUpdatePreferences = () => {} }) {
-  const [updateBusy, setUpdateBusy] = React.useState(false);
-  const [updateMessage, setUpdateMessage] = React.useState('');
   const [permissionStatus, setPermissionStatus] = React.useState('جارٍ التحقق...');
   const [permissionBusy, setPermissionBusy] = React.useState(false);
   const [storageUsage, setStorageUsage] = React.useState('');
@@ -44,18 +41,6 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
   }, []);
   React.useEffect(() => { refreshPermissionStatus(); setStorageUsage(getStorageUsage()); }, [refreshPermissionStatus]);
   const requestPermissions = async () => { setPermissionBusy(true); try { await requestStudyNotificationPermission(); await refreshPermissionStatus(); } finally { setPermissionBusy(false); } };
-  const checkUpdates = async () => {
-    setUpdateBusy(true); setUpdateMessage('جارٍ الاتصال بخادم التحديثات...');
-    try { const result = await checkRemoteUpdate(); onUpdateInfo?.(result?.available ? result : null); setUpdateMessage(result?.fullUpdateRequired ? 'يتوفر تحديث كامل جديد يتطلب تثبيت ملف APK.' : result?.available ? 'يتوفر تحديث برمجي ' + result.version : 'التطبيق محدّث إلى آخر إصدار متاح.'); }
-    catch (error) { setUpdateMessage(error?.message || 'تعذّر الاتصال بخادم التحديثات.'); }
-    finally { setUpdateBusy(false); }
-  };
-  const installUpdate = async () => {
-    if (!updateInfo?.available || !Capacitor.isNativePlatform()) return;
-    setUpdateBusy(true); setUpdateMessage('جارٍ تنزيل التحديث والتحقق منه...');
-    try { if (updateInfo.fullUpdateRequired) { await downloadFullApkUpdate(updateInfo); setUpdateMessage('بدأ تنزيل ملف التحديث عبر Android. بعد اكتماله، اضغط إشعار التنزيل لفتح مُثبّت النظام وإكمال التثبيت.'); } else { await installRemoteUpdate(updateInfo); setUpdateMessage('اكتمل التنزيل، جارٍ تطبيق التحديث البرمجي داخل التطبيق...'); } }
-    catch (error) { setUpdateMessage(error?.message || 'فشل تثبيت التحديث. بقي الإصدار الحالي كما هو.'); setUpdateBusy(false); }
-  };
   const panel = darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900';
   const field = darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-900';
   React.useEffect(() => () => stopStudySound(), []);
@@ -73,7 +58,11 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       </section>
       )}
       {mode === "update" && (
-      <section className={"mb-5 rounded-2xl border p-4 " + field}><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-500/10 text-emerald-500"><DownloadCloud className="h-5 w-5"/></div><div className="min-w-0 flex-1"><b className="text-sm">تحديث التطبيق</b><p className="mt-1 text-xs opacity-60">{updateInfo?.available ? "يتوفر الإصدار " + updateInfo.version : "تحقق من توفر إصدار جديد"}</p></div><button disabled={updateBusy} onClick={checkUpdates} className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-600 text-white disabled:opacity-50" aria-label="التحقق من التحديثات"><RefreshCw className={"h-4 w-4 " + (updateBusy ? "animate-spin" : "")}/></button></div>{updateInfo?.available && <button disabled={updateBusy} onClick={installUpdate} className="mt-3 min-h-11 w-full rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white disabled:opacity-50">{updateInfo.fullUpdateRequired ? "تنزيل تحديث APK وفتحه بمُثبّت Android" : "تنزيل وتطبيق التحديث البرمجي"}</button>}{updateMessage && <p className="mt-3 text-xs leading-6 opacity-75" role="status">{updateMessage}</p>}</section>
+      <section className={`rounded-2xl border p-6 text-center ${field}`}>
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-indigo-500/10 text-indigo-500"><DownloadCloud className="h-7 w-7"/></div>
+        <h3 className="mt-4 text-base font-black">Study Pharma</h3>
+        <p className="mt-2 text-xs leading-6 opacity-65">لا توجد تحديثات معلنة حالياً.</p>
+      </section>
       )}
       {mode !== "update" && (
       <>
@@ -118,7 +107,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       </section>
       <section className="mb-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold"><Info className="h-4 w-4 text-indigo-500"/> معلومات التطبيق</h3>
-        <div className={"rounded-2xl border p-4 " + field}><div className="flex items-center justify-between text-xs"><span className="opacity-60">اسم التطبيق</span><b>study_ByOrabi</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">الإصدار</span><b>1.3.4</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">معرّف الحزمة</span><b dir="ltr" className="text-[10px]">com.study.dailytasks</b></div></div>
+        <div className={"rounded-2xl border p-4 " + field}><div className="flex items-center justify-between text-xs"><span className="opacity-60">اسم التطبيق</span><b>Study Pharma</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">الإصدار</span><b>1.3.6</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">معرّف الحزمة</span><b dir="ltr" className="text-[10px]">com.study.dailytasks</b></div></div>
       </section>
       <div className="mt-5 flex items-center justify-between rounded-xl bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-300"><span className="flex items-center gap-2"><Check className="h-4 w-4"/> تُحفظ تفضيلات الأصوات على هذا الجهاز</span></div>
       <button onClick={()=>{stopStudySound();onClose();}} className="mt-4 min-h-12 w-full rounded-xl bg-indigo-600 font-bold text-white">حفظ وإغلاق</button>
