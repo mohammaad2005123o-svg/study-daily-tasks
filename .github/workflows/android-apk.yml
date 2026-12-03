@@ -30,11 +30,13 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=high
       - name: Validate microbiology question bank
         run: node scripts/validate-question-bank.mjs
+      - name: Validate microbiology PDF library
+        run: node scripts/validate-material-library.mjs
       - name: Generate sound assets
         run: python scripts/generate_sounds.py public/sounds
       - name: Build web application
