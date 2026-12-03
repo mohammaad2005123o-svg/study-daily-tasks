@@ -2147,6 +2147,7 @@ function App() {
   useEffect(() => { initializeRemotePushNotifications(false).catch(error => console.warn('FCM startup registration:', error)); }, []);
   useEffect(() => {
     let active = true;
+    let installingUpdate = false;
     const refreshServerData = async () => {
       const results = await Promise.allSettled([
         fetch(SERVER_BASE_URL + '/api/announcements', { cache: 'no-store' }).then(response => response.ok ? response.json() : { items: [] }),
@@ -2154,11 +2155,27 @@ function App() {
       ]);
       if (!active) return;
       if (results[0].status === 'fulfilled') setAnnouncementItems(Array.isArray(results[0].value.items) ? results[0].value.items : []);
-      if (results[1].status === 'fulfilled') setUpdateInfo(results[1].value?.available ? results[1].value : null);
+      if (results[1].status === 'fulfilled') {
+        const update = results[1].value;
+        setUpdateInfo(update?.available ? update : null);
+        // Compatible web bundles are downloaded and hot-applied inside the app.
+        // Native APK changes remain a separate, user-approved Android installation.
+        if (update?.available && !update.fullUpdateRequired && !installingUpdate) {
+          installingUpdate = true;
+          try {
+            const { installRemoteUpdate } = await import('./app-updates.js');
+            await installRemoteUpdate(update);
+          } catch (error) {
+            installingUpdate = false;
+            console.warn('Automatic in-app update was not applied:', error);
+          }
+        }
+      }
     };
     refreshServerData().catch(error => console.warn('Server data refresh failed:', error));
     const appStateListener = CapacitorApp.addListener('appStateChange', state => { if (state.isActive) refreshServerData(); });
-    return () => { active = false; appStateListener.then(listener => listener.remove()).catch(() => {}); };
+    const updatePoll = window.setInterval(() => { if (document.visibilityState === 'visible') refreshServerData(); }, 5 * 60 * 1000);
+    return () => { active = false; window.clearInterval(updatePoll); appStateListener.then(listener => listener.remove()).catch(() => {}); };
   }, []);
   const seenAnnouncementIds = (() => { try { return JSON.parse(localStorage.getItem('sdt_seen_announcements') || '[]'); } catch { return []; } })();
   const unreadAnnouncementCount = announcementItems.filter(item => !seenAnnouncementIds.includes(item.id)).length;
