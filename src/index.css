@@ -79,3 +79,22 @@ html, body, #root { min-height: 100%; }
 body { overflow-x: hidden; }
 .sdt-home-mark { animation: sdt-mark-arrive .48s cubic-bezier(.2,.8,.2,1) both; will-change: transform, opacity; }
 @keyframes sdt-mark-arrive { 0% { opacity:.65; transform:translate3d(0,8px,0) scale(.94); } 70% { transform:translate3d(0,-2px,0) scale(1.025); } 100% { opacity:1; transform:translate3d(0,0,0) scale(1); } }
+
+
+/* PDF viewer: native one-finger pan from the full page surface. */
+.pdf-viewer-scroll {
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.pdf-viewer-scroll .pdf-document,
+.pdf-viewer-scroll .pdf-document > div {
+  touch-action: pan-x pan-y;
+}
+.pdf-viewer-scroll canvas {
+  display: block;
+  max-width: none !important;
+  image-rendering: auto;
+  -webkit-user-drag: none;
+}
