@@ -5,7 +5,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
-const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة'];
+const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة', 'القسم العملي'];
 // Configure VITE_MATERIALS_BASE_URL with the public HTTPS directory that hosts
 // the original PDFs. Keeping the base URL external avoids bundling ~147 MB in the APK.
 const MATERIAL_FILES = [];
@@ -92,7 +92,7 @@ function PDFPage({ pdf, pageNumber, zoom, file, annotationTool, inkColor, inkSiz
     <svg viewBox="0 0 1000 1414" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" style={{overflow:'visible'}}>
       {strokes.map(stroke=><polyline key={stroke.id} points={stroke.points.map(p=>(p.x*1000)+','+(p.y*1414)).join(' ')} fill="none" stroke={stroke.color} strokeWidth={stroke.size*2.4} strokeLinecap="round" strokeLinejoin="round"/>)}
     </svg>
-    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full" style={{pointerEvents:annotationTool?'auto':'none',touchAction:'pan-y pinch-zoom',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke}/>
+    <canvas ref={inkCanvasRef} width="1000" height="1414" className="absolute inset-0 h-full w-full" style={{pointerEvents:annotationTool?'auto':'none',touchAction:'pan-x pan-y',cursor:annotationTool==='eraser'?'cell':annotationTool==='pen'?'crosshair':'inherit'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={finishStroke} onPointerCancel={finishStroke}/>
   </div>;
 }
 function PDFReader({ file, zoom, annotationTool, inkColor, inkSize }) {
@@ -134,6 +134,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const [answers,setAnswers]=useState({});
   const [file,setFile]=useState(null);
   const [zoom,setZoom]=useState(1);
+  const viewerGestureRef=useRef({distance:0,zoom:1,lastUpdate:0});
   const [annotationTool,setAnnotationTool]=useState('');
   const [inkColor,setInkColor]=useState('#e53935');
   const [inkSize,setInkSize]=useState('medium');
@@ -233,6 +234,10 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     else setPage(page==='viewer'?'files':page==='quiz'||page==='files'||page==='empty'?'subject-actions':'subjects');
   };
   const chooseSubject=name=>{setSubject(name);setPage('subject-actions');};
+  const practicalSections=['مذاكرات','امتحانات','ملفّات وملخصات','دليل طريقة العمل والمخططات'];
+  const onViewerTouchStart=event=>{if(event.touches.length===2){const [a,b]=event.touches;viewerGestureRef.current={distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),zoom,lastUpdate:0};}};
+  const onViewerTouchMove=event=>{if(event.touches.length!==2||!viewerGestureRef.current.distance)return;event.preventDefault();const [a,b]=event.touches;const distance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);const now=Date.now();if(now-viewerGestureRef.current.lastUpdate<28)return;const next=Math.max(.65,Math.min(3.2,viewerGestureRef.current.zoom*(distance/viewerGestureRef.current.distance)));setZoom(Number(next.toFixed(2)));viewerGestureRef.current.lastUpdate=now;};
+  const onViewerTouchEnd=event=>{if(event.touches.length<2)viewerGestureRef.current.distance=0;};
   const chooseMode=mode=>{if(mode==='automation'){if(isMicro){setQuestions([]);setAnswers({});setPage('quiz');}else setPage('empty');}else setPage('files');};
   const restart=async()=>{setAnswers({});setQuestions([]);setLoadError('');setLoading(true);try{setQuestions(shuffle(await loadMicrobiologyQuestions()));}catch(error){setLoadError('تعذّر تحميل بنك الأسئلة.');}finally{setLoading(false);}};
   return <main dir="rtl" className={`min-h-screen transition-colors duration-300 ${pageBg}`}>
@@ -251,9 +256,11 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     </section>}
 
     {page==='subject-actions'&&<section className="mx-auto max-w-xl space-y-4 px-4 py-6">
-      <div className="mb-5"><p className="text-xs font-bold tracking-widest text-emerald-500">SUBJECT WORKSPACE</p><h1 className="mt-2 text-2xl font-black">{subject}</h1><p className={`mt-2 text-sm ${muted}`}>اختر ما تريد فتحه داخل هذه المادة.</p></div>
+      <div className="mb-5"><p className="text-xs font-bold tracking-widest text-emerald-500">SUBJECT WORKSPACE</p><h1 className="mt-2 text-2xl font-black">{subject}</h1><p className={`mt-2 text-sm ${muted}`}>{subject==='القسم العملي'?'اختر القسم العملي الذي تريد استعراضه.':'اختر ما تريد فتحه داخل هذه المادة.'}</p></div>
+      {subject==='القسم العملي'?<div className="space-y-3">{practicalSections.map(name=><button key={name} onClick={()=>setPage('empty')} className={`flex min-h-20 w-full items-center gap-4 rounded-2xl border border-violet-400/30 bg-gradient-to-l from-violet-500/10 to-white/5 p-4 text-right transition hover:border-violet-400 ${surface}`}><span className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white"><BookOpen className="h-6 w-6"/></span><span className="flex-1 font-extrabold">{name}</span><ChevronLeft className={muted}/></button>)}</div>:<>
       <button onClick={()=>chooseMode('automation')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-violet-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-violet-500/10 text-violet-500"><ClipboardList className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">أتمتة المادة</b><span className={`mt-1 block text-xs ${muted}`}>اختبارات اختيار من متعدد وتقييم فوري</span></span><ChevronLeft className={muted}/></button>
       <button onClick={()=>chooseMode('files')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-cyan-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-500"><FileText className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">ملفّات المادة</b><span className={`mt-1 block text-xs ${muted}`}>المراجع والملفات الدراسية</span></span><ChevronLeft className={muted}/></button>
+      </>}
     </section>}
 
     {page==='empty'&&<section className="grid min-h-[70vh] place-items-center px-6"><div className={`w-full max-w-sm rounded-3xl border p-8 text-center ${surface}`}><FileText className={`mx-auto mb-4 h-10 w-10 ${muted}`}/><h2 className="text-xl font-extrabold">قائمة فارغة</h2><p className={`mt-2 text-xs ${muted}`}>ستظهر المحتويات هنا عند إضافتها.</p></div></section>}
@@ -282,7 +289,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     </section>}
 
     {page==='viewer'&&file&&<section className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-5xl flex-col p-0">
-      <div className={`min-h-[calc(100dvh-142px)] flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:annotationTool?'pan-y':'pan-y pinch-zoom'}}>
+      <div className={`min-h-[calc(100dvh-142px)] flex-1 overflow-auto overscroll-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y'}} onTouchStart={onViewerTouchStart} onTouchMove={onViewerTouchMove} onTouchEnd={onViewerTouchEnd} onTouchCancel={onViewerTouchEnd}>
         <PDFReader file={file} zoom={zoom} annotationTool={annotationTool} inkColor={inkColor} inkSize={inkSize} />
       </div>
       <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
