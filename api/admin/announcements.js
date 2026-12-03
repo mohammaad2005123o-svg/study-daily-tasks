@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
   const expected = process.env.ANNOUNCEMENTS_ADMIN_TOKEN;
-  const supplied = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+  const supplied = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!expected || !safeEqual(supplied, expected)) return res.status(401).json({ error: 'Unauthorized' });
   try {
     const { title, body, url } = req.body || {};
