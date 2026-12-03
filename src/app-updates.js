@@ -23,7 +23,10 @@ export async function checkRemoteUpdate() {
 
   // A web bundle cannot safely replace native plugins or Android resources.
   // Direct the user to the signed APK when the published bundle targets another native version.
-  if (manifest.nativeVersion && manifest.nativeVersion !== builtinVersion) {
+  const compatibleNativeVersions = Array.isArray(manifest.nativeVersions) && manifest.nativeVersions.length
+    ? manifest.nativeVersions.map(String)
+    : (manifest.nativeVersion ? [String(manifest.nativeVersion)] : []);
+  if (compatibleNativeVersions.length && !compatibleNativeVersions.includes(String(builtinVersion))) {
     return {
       ...manifest,
       currentVersion,
