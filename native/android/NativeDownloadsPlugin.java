@@ -76,7 +76,7 @@ public class NativeDownloadsPlugin extends Plugin {
                 return;
             }
             String safeName = requestedName == null ? "study_ByOrabi-update.apk" :
-                requestedName.replaceAll("[\\\\/:*?\\"<>|\\p{Cntrl}]", "_");
+                requestedName.replaceAll("[^A-Za-z0-9._-]", "_");
             if (!safeName.toLowerCase().endsWith(".apk")) safeName += ".apk";
             DownloadManager.Request request = new DownloadManager.Request(uri);
             request.setTitle("تحديث study_ByOrabi");
@@ -121,7 +121,7 @@ public class NativeDownloadsPlugin extends Plugin {
             }
 
             String safeName = requestedName == null ? "study-material.pdf" :
-                requestedName.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_");
+                requestedName.replaceAll("[\\\\/:*?\\\"<>|\\p{Cntrl}]", "_");
             if (safeName.trim().isEmpty()) safeName = "study-material.pdf";
             if (!safeName.toLowerCase().endsWith(".pdf")) safeName += ".pdf";
 
