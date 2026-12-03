@@ -31,9 +31,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Apply audited source integration
-        run: node scripts/apply-preferences-port.mjs
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -297,14 +294,6 @@ jobs:
           unzip -p "$APK" AndroidManifest.xml >/dev/null
           echo "APK archive, DEX, package ID, SDK range, size and pinned production signer verified."
           sha256sum "$APK"
-
-      - name: Commit tested integration to feature branch
-        if: success() && github.ref_name == 'feature/app-preferences-v1-3-4'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/App.jsx src/AppSettings.jsx src/app-preferences.js src/index.css tests/app-preferences.test.js package.json .github/workflows/android-apk.yml docs/app-preferences-v1.md scripts/apply-preferences-port.mjs
-          if git diff --cached --quiet; then echo "Source integration already committed."; else git commit -m "Integrate versioned app preferences and timer persistence"; git push origin "$GITHUB_REF_NAME"; fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
