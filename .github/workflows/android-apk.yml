@@ -75,33 +75,25 @@ jobs:
           test -n "$ANDROID_KEY_PASSWORD"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-key.jks
           keytool -list -keystore android/app/upload-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          python - <<'PY'
-          from pathlib import Path
-          path = Path('android/app/build.gradle')
-          source = path.read_text()
-          build_types_marker = '    buildTypes {'
-          if source.count(build_types_marker) != 1:
-              raise SystemExit('Could not locate the Android buildTypes block safely')
-          signing = '''    signingConfigs {
-              release {
-                  storeFile file("upload-key.jks")
-                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          // Signing configuration supplied securely by GitHub Actions.
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("upload-key.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
               }
           }
-
-'''
-          source = source.replace(build_types_marker, signing + build_types_marker, 1)
-          build_types_index = source.index(build_types_marker)
-          release_marker = '        release {'
-          release_index = source.find(release_marker, build_types_index)
-          if release_index < 0:
-              raise SystemExit('Could not locate release build type')
-          insert_at = release_index + len(release_marker)
-          source = source[:insert_at] + '\n            signingConfig signingConfigs.release' + source[insert_at:]
-          path.write_text(source)
-          PY
+          GRADLE
       - name: Build signed release APK
         working-directory: android
         env:
