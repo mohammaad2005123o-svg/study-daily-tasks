@@ -273,12 +273,22 @@ jobs:
           test -x "$APKSIGNER"
           test -x "$AAPT"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
+          SIGNATURE="$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)"
+          echo "$SIGNATURE"
+          echo "$SIGNATURE" | grep -qi "certificate SHA-256 digest: 95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5"
+          echo "$SIGNATURE" | grep -qi "Verified using v2 scheme (APK Signature Scheme v2): true"
+          echo "$SIGNATURE" | grep -qi "Verified using v3 scheme (APK Signature Scheme v3): true"
+          echo "$SIGNATURE" | grep -qi "Verified using v1 scheme (JAR signing): true"
           BADGING="$("$AAPT" dump badging "$APK")"
           echo "$BADGING"
           echo "$BADGING" | grep -q "sdkVersion:'26'"
           echo "$BADGING" | grep -q "targetSdkVersion:"
           echo "$BADGING" | grep -q "package: name='com.study.dailytasks'"
-          echo "APK archive, package ID, Android 8 minimum SDK and signature verified."
+          echo "$BADGING" | grep -q "targetSdkVersion:'35'"
+          test "$(stat -c%s "$APK")" -gt 3000000
+          unzip -p "$APK" classes.dex >/dev/null
+          unzip -p "$APK" AndroidManifest.xml >/dev/null
+          echo "APK archive, DEX, package ID, SDK range, size and pinned production signer verified."
           sha256sum "$APK"
 
       - name: Upload APK artifact
