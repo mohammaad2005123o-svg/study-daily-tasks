@@ -93,25 +93,28 @@ jobs:
           marker = '    buildTypes {'
           if source.count(marker) != 1:
               raise SystemExit('Could not locate the Android buildTypes block safely')
-          signing = '''    signingConfigs {
-              release {
-                  storeFile file("upload-key.jks")
-                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-              }
-          }
-
-'''
+          signing = (
+              '    signingConfigs {\\n'
+              '        release {\\n'
+              '            storeFile file("upload-key.jks")\\n'
+              '            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\\n'
+              '            keyAlias System.getenv("ANDROID_KEY_ALIAS")\\n'
+              '            keyPassword System.getenv("ANDROID_KEY_PASSWORD")\\n'
+              '        }\\n'
+              '    }\\n\\n'
+          )
           source = source.replace(marker, signing + marker, 1)
           release_marker = '        release {'
           if source.count(release_marker) != 1:
               raise SystemExit('Could not locate the release build type safely')
-          source = source.replace(release_marker, release_marker + '\n            signingConfig signingConfigs.release', 1)
+          source = source.replace(release_marker, release_marker + '\\n            signingConfig signingConfigs.release', 1)
           path.write_text(source)
           PY
-      - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Build signed release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
