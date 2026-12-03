@@ -122,3 +122,15 @@ body { overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .sdt-home-reveal, .sdt-home-content, .sdt-home-card-one, .sdt-home-card-two { animation:none !important; }
 }
+
+/* Android performance pass: remove full-screen blur and global SVG filter transitions. */
+html { scroll-behavior: auto; }
+svg { transition: none; }
+button, a { transition: transform .16s ease, background-color .16s ease, border-color .16s ease, color .16s ease; }
+@media (hover: hover) and (pointer: fine) { button:hover svg, a:hover svg { transform: translateY(-1px); } }
+.sdt-home-reveal { animation: sdt-home-surface-in .42s ease-out both; will-change: auto; }
+@keyframes sdt-home-surface-in { from { opacity: 0; transform: translate3d(0,5px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
+@media (max-width: 768px) {
+  .sdt-home-content, .sdt-home-card-one, .sdt-home-card-two, .sdt-home-mark { will-change: auto; }
+  button, a { transition: none; }
+}
