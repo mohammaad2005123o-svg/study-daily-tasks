@@ -62,6 +62,13 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Install native notification sound resources
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/res/raw
+          cp public/sounds/*.wav android/app/src/main/res/raw/
+          echo "Installed custom Android notification sounds: $(find android/app/src/main/res/raw -name '*.wav' | wc -l)"
+
       - name: Configure Firebase Android client
         run: |
           set -euo pipefail
