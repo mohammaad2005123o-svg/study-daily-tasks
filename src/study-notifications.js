@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { SERVER_BASE_URL } from './app-updates.js';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
 
@@ -25,17 +26,17 @@ let pushSetupPromise = null;
 
 // Initialize Firebase Cloud Messaging on Android/iOS. The token is exposed as
 // a same-app event so a future authenticated backend registration can consume it.
-export async function initializeRemotePushNotifications() {
+export async function initializeRemotePushNotifications(requestPermission = false) {
   if (!Capacitor.isNativePlatform()) return false;
   if (pushSetupPromise) return pushSetupPromise;
   pushSetupPromise = (async () => {
     let permission = await PushNotifications.checkPermissions();
-    if (permission.receive !== 'granted') permission = await PushNotifications.requestPermissions();
+    if (permission.receive !== 'granted' && requestPermission) permission = await PushNotifications.requestPermissions();
     if (permission.receive !== 'granted') return false;
 
     await PushNotifications.addListener('registration', token => {
       try { localStorage.setItem('sdt_fcm_token', token.value); } catch {}
-      fetch('/api/push/register', {
+      fetch(SERVER_BASE_URL + '/api/push/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: token.value, platform: 'android', appId: 'com.study.dailytasks' }),
@@ -99,7 +100,7 @@ export async function requestStudyNotificationPermission() {
     if (permission.display !== 'granted') permission = await LocalNotifications.requestPermissions();
     if (permission.display === 'granted') {
       await ensureChannels();
-      await initializeRemotePushNotifications();
+      await initializeRemotePushNotifications(true);
     }
     return permission.display;
   } catch (error) {
