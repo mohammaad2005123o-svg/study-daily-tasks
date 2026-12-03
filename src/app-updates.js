@@ -67,6 +67,6 @@ export async function downloadFullApkUpdate(update = {}) {
   }
   return NativeDownloads.downloadApk({
     url: parsed.href,
-    fileName: 'study_ByOrabi-update.apk',
+    fileName: 'study-pharma-update.apk',
   });
 }
