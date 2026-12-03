@@ -134,3 +134,5 @@ button, a { transition: transform .16s ease, background-color .16s ease, border-
   .sdt-home-content, .sdt-home-card-one, .sdt-home-card-two, .sdt-home-mark { will-change: auto; }
   button, a { transition: none; }
 }
+
+/* Official stady_by_orabi_0.1 performance baseline. */
