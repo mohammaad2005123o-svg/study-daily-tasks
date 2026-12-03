@@ -1,0 +1,22 @@
+import { list } from '@vercel/blob';
+
+export default async function handler(req, res) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  try {
+    const { blobs } = await list({ prefix: 'announcements/latest.json', token: process.env.BLOB_READ_WRITE_TOKEN });
+    const blob = blobs.find(item => item.pathname === 'announcements/latest.json');
+    if (!blob) return res.status(200).json({ items: [] });
+    const response = await fetch(blob.url, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Announcement store unavailable');
+    const payload = await response.json();
+    return res.status(200).json({ items: Array.isArray(payload.items) ? payload.items.slice(0, 50) : [] });
+  } catch (error) {
+    console.error('Announcements read error:', error);
+    return res.status(200).json({ items: [] });
+  }
+}
