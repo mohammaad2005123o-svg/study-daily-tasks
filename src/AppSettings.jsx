@@ -1,8 +1,10 @@
 import React from 'react';
-import { X, Volume2, Sun, Moon, Check, RefreshCw, DownloadCloud } from 'lucide-react';
+import { X, Volume2, Sun, Moon, Check, RefreshCw, DownloadCloud, Palette, Bell, Accessibility, Info, Database, Type, VolumeX, RotateCcw, Monitor, ShieldCheck } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { PushNotifications } from '@capacitor/push-notifications';
 import { checkRemoteUpdate, installRemoteUpdate, downloadFullApkUpdate } from './app-updates.js';
-import { playStudySound, stopStudySound } from './study-notifications.js';
+import { playStudySound, stopStudySound, requestStudyNotificationPermission } from './study-notifications';
 
 const CATALOG = [
   { key: 'tap', title: 'نقرات الواجهة', detail: 'ضغط الأزرار والتنقل', options: [
@@ -19,9 +21,29 @@ const CATALOG = [
   ]},
 ];
 
-export default function AppSettings({ darkMode, onClose, soundChoices, setSoundChoices, updateInfo, onUpdateInfo, mode = 'all' }) {
+function getStorageUsage() {
+  try { let bytes = 0; for (let i = 0; i < localStorage.length; i += 1) { const key = localStorage.key(i) || ''; bytes += (key.length + (localStorage.getItem(key) || '').length) * 2; } return bytes < 1024 * 1024 ? (bytes / 1024).toFixed(1) + ' كيلوبايت تقريباً' : (bytes / (1024 * 1024)).toFixed(2) + ' ميغابايت تقريباً'; }
+  catch { return 'غير متاح في هذا المتصفح'; }
+}
+
+export default function AppSettings({ darkMode, onClose, soundChoices, setSoundChoices, updateInfo, onUpdateInfo, mode = 'all', themeMode = 'light', onThemeModeChange = () => {}, appPreferences = { fontScale: 1, reducedMotion: false, soundEnabled: true }, onUpdatePreferences = () => {} }) {
   const [updateBusy, setUpdateBusy] = React.useState(false);
   const [updateMessage, setUpdateMessage] = React.useState('');
+  const [permissionStatus, setPermissionStatus] = React.useState('جارٍ التحقق...');
+  const [permissionBusy, setPermissionBusy] = React.useState(false);
+  const [storageUsage, setStorageUsage] = React.useState('');
+  const refreshPermissionStatus = React.useCallback(async () => {
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const [local, push] = await Promise.all([LocalNotifications.checkPermissions(), PushNotifications.checkPermissions()]);
+        const localGranted = local.display === 'granted'; const pushGranted = push.receive === 'granted';
+        setPermissionStatus(localGranted && pushGranted ? 'ممنوحة للإشعارات المحلية والبعيدة' : localGranted ? 'ممنوحة للتذكيرات المحلية فقط' : 'غير ممنوحة أو محدودة');
+      } else if ('Notification' in window) setPermissionStatus(Notification.permission === 'granted' ? 'ممنوحة' : Notification.permission === 'denied' ? 'مرفوضة من إعدادات المتصفح' : 'لم يُطلب الإذن بعد');
+      else setPermissionStatus('الإشعارات غير مدعومة في بيئة التشغيل الحالية');
+    } catch { setPermissionStatus('تعذّر قراءة حالة الإذن'); }
+  }, []);
+  React.useEffect(() => { refreshPermissionStatus(); setStorageUsage(getStorageUsage()); }, [refreshPermissionStatus]);
+  const requestPermissions = async () => { setPermissionBusy(true); try { await requestStudyNotificationPermission(); await refreshPermissionStatus(); } finally { setPermissionBusy(false); } };
   const checkUpdates = async () => {
     setUpdateBusy(true); setUpdateMessage('جارٍ الاتصال بخادم التحديثات...');
     try { const result = await checkRemoteUpdate(); onUpdateInfo?.(result?.available ? result : null); setUpdateMessage(result?.fullUpdateRequired ? 'يتوفر تحديث كامل جديد يتطلب تثبيت ملف APK.' : result?.available ? 'يتوفر تحديث برمجي ' + result.version : 'التطبيق محدّث إلى آخر إصدار متاح.'); }
@@ -55,6 +77,28 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       )}
       {mode !== "update" && (
       <>
+      <section className="mb-5">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold"><Palette className="h-4 w-4 text-indigo-500"/> المظهر وتجربة العرض</h3>
+        <div className={"rounded-2xl border p-4 " + field}>
+          <p className="mb-2 text-xs font-bold">نمط الألوان</p>
+          <div className="grid grid-cols-3 gap-2">
+            {[['light','فاتح',Sun],['dark','داكن',Moon],['system','حسب النظام',Monitor]].map(([value,label,Icon]) => <button key={value} type="button" aria-pressed={themeMode === value} onClick={() => onThemeModeChange(value)} className={'flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-bold ' + (themeMode === value ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500' : 'border-slate-500/20')}><Icon className="h-4 w-4"/>{label}</button>)}
+          </div>
+          <div className="mt-4 flex items-center justify-between gap-3"><label htmlFor="font-scale" className="flex items-center gap-2 text-xs font-bold"><Type className="h-4 w-4 text-indigo-500"/> حجم النصوص</label><span className="text-xs tabular-nums">{Math.round((appPreferences.fontScale || 1) * 100)}%</span></div>
+          <input id="font-scale" type="range" min="0.9" max="1.15" step="0.05" value={appPreferences.fontScale || 1} onChange={event => onUpdatePreferences({ fontScale: Number(event.target.value) })} className="mt-2 w-full accent-indigo-600"/>
+          <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-xs"><span className="flex items-center gap-2"><Accessibility className="h-4 w-4 text-indigo-500"/> تقليل الحركة والانتقالات</span><input type="checkbox" checked={!!appPreferences.reducedMotion} onChange={event => onUpdatePreferences({ reducedMotion: event.target.checked })} className="h-5 w-5 accent-indigo-600"/></label>
+          <button type="button" onClick={() => onUpdatePreferences({ themeMode: 'light', fontScale: 1, reducedMotion: false })} className={'mt-2 inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold ' + field}><RotateCcw className="h-3.5 w-3.5"/> استعادة إعدادات العرض الافتراضية</button>
+        </div>
+      </section>
+      <section className="mb-5">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold"><Bell className="h-4 w-4 text-indigo-500"/> الإشعارات والأذونات</h3>
+        <div className={"rounded-2xl border p-4 " + field}>
+          <p className="text-xs font-bold">حالة إذن الإشعارات</p><p className="mt-2 text-xs leading-6" role="status">{permissionStatus}</p>
+          <div className="mt-3 flex gap-2"><button type="button" disabled={permissionBusy} onClick={requestPermissions} className="min-h-11 flex-1 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white disabled:opacity-50">{permissionBusy ? "جارٍ الطلب..." : "طلب / تحديث الإذن"}</button><button type="button" onClick={refreshPermissionStatus} className={"grid h-11 w-11 place-items-center rounded-xl border " + field} aria-label="تحديث حالة الإذن"><RefreshCw className="h-4 w-4"/></button></div>
+          <p className="mt-2 text-[10px] leading-5 opacity-60">لن يطلب التطبيق الإذن تلقائياً من هذه الشاشة دون ضغطك.</p>
+        </div>
+      </section>
+      <div className={"mb-3 flex min-h-12 items-center justify-between rounded-2xl border px-4 " + field}><span className="flex items-center gap-2 text-xs font-bold">{appPreferences.soundEnabled ? <Volume2 className="h-4 w-4 text-indigo-500"/> : <VolumeX className="h-4 w-4 opacity-60"/>} أصوات التفاعل</span><input type="checkbox" checked={appPreferences.soundEnabled !== false} onChange={event => onUpdatePreferences({ soundEnabled: event.target.checked })} className="h-5 w-5 accent-indigo-600" aria-label="تفعيل أصوات التفاعل"/></div>
       <div className="mb-3 flex items-center gap-2"><Volume2 className="h-5 w-5 text-indigo-500"/><h3 className="font-extrabold">مكتبة الأصوات</h3></div>
       <p className="mb-4 text-xs leading-6 opacity-65">اختر نغمة مستقلة لكل حدث، ثم اضغط زر المعاينة للاستماع قبل اعتماد اختيارك.</p>
       <div className="space-y-3">
@@ -68,6 +112,14 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
           </div>
         </article>)}
       </div>
+      <section className="mt-5 mb-4">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold"><Database className="h-4 w-4 text-indigo-500"/> البيانات والتخزين</h3>
+        <div className={"rounded-2xl border p-4 " + field}><div className="flex items-center justify-between gap-3 text-xs"><span>استخدام التخزين المحلي</span><span className="tabular-nums">{storageUsage}</span></div><p className="mt-2 text-[10px] leading-5 opacity-60">تقدير تقريبي لبيانات LocalStorage فقط، ولا يشمل ملفات PDF أو مساحة Firebase والسحابة.</p><div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-500/10 p-3 text-[11px] leading-5"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0"/> لا يتوفر حالياً نظام نسخ احتياطي موثوق من هذه الشاشة.</div></div>
+      </section>
+      <section className="mb-5">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold"><Info className="h-4 w-4 text-indigo-500"/> معلومات التطبيق</h3>
+        <div className={"rounded-2xl border p-4 " + field}><div className="flex items-center justify-between text-xs"><span className="opacity-60">اسم التطبيق</span><b>study_ByOrabi</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">الإصدار</span><b>1.3.4</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">معرّف الحزمة</span><b dir="ltr" className="text-[10px]">com.study.dailytasks</b></div></div>
+      </section>
       <div className="mt-5 flex items-center justify-between rounded-xl bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-300"><span className="flex items-center gap-2"><Check className="h-4 w-4"/> تُحفظ تفضيلات الأصوات على هذا الجهاز</span></div>
       <button onClick={()=>{stopStudySound();onClose();}} className="mt-4 min-h-12 w-full rounded-xl bg-indigo-600 font-bold text-white">حفظ وإغلاق</button>
       </>
