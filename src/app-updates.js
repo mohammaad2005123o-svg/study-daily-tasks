@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
-const MANIFEST_URL = 'https://stady-by-orabi-0-1.vercel.app/api/updates/latest';
+export const SERVER_BASE_URL = 'https://stady-by-orabi-0-1-git-stadybyorabi01-mohammaad2005123o-1222.vercel.app';
+const MANIFEST_URL = SERVER_BASE_URL + '/api/updates/latest';
 
 export async function notifyUpdaterReady() {
   if (Capacitor.isNativePlatform()) await CapacitorUpdater.notifyAppReady();
