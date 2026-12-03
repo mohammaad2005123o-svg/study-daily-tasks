@@ -71,8 +71,8 @@ jobs:
           path = Path("android/app/build.gradle")
           source = path.read_text()
           patterns = [
-              (r"minSdkVersion\\s+\\d+", "minSdkVersion 26"),
-              (r"minSdk\\s*=\\s*\\d+", "minSdk = 26"),
+              (r"minSdkVersion\s+\d+", "minSdkVersion 26"),
+              (r"minSdk\s*=\s*\d+", "minSdk = 26"),
           ]
           for pattern, replacement in patterns:
               source, count = re.subn(pattern, replacement, source, count=1)
@@ -81,7 +81,7 @@ jobs:
           else:
               raise SystemExit("Could not find minSdk setting in generated Android Gradle file")
           path.write_text(source)
-          if not re.search(r"minSdkVersion\\s+26|minSdk\\s*=\\s*26", source):
+          if not re.search(r"minSdkVersion\s+26|minSdk\s*=\s*26", source):
               raise SystemExit("Android minSdk was not set to API 26")
           print("Minimum Android API set to 26 (Android 8.0 Oreo)")
           PY
