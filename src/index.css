@@ -32,8 +32,14 @@ button:hover svg, a:hover svg { transform: translateY(-1px) scale(1.045); }
   position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column;
   align-items: center; justify-content: center; overflow: hidden;
   color: #f8fbff; background: radial-gradient(ellipse at 50% 42%, #172c55 0%, #081426 46%, #030711 100%);
-  animation: sdt-splash-out .55s cubic-bezier(.76,0,.24,1) 1.20s both;
+  animation: none; transition: none;
 }
+.sdt-splash-light { color:#24324a; background:linear-gradient(135deg,#f8fafc 0%,#ffffff 52%,#eef2ff 100%); }
+.sdt-splash-dark { color:#f8fbff; background:linear-gradient(135deg,#020617 0%,#0f172a 52%,#1e1b4b 100%); }
+.sdt-splash-exit { animation:sdt-splash-exit .78s cubic-bezier(.22,.72,.2,1) both; pointer-events:none; }
+.sdt-splash-light .sdt-splash-caption { color:#64748b; }
+.sdt-splash-light .sdt-splash-title { color:#24324a; }
+@keyframes sdt-splash-exit { 0% { opacity:1; } 100% { opacity:0; } }
 .sdt-orb-scene { position: relative; width: 210px; height: 210px; display: grid; place-items: center; perspective: 700px; isolation: isolate; }
 .sdt-orbit { position:absolute; left:50%; top:50%; border:1px solid #8bd8ff44; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; will-change:transform; }
 .sdt-orbit-one { width:166px; height:166px; animation:sdt-orbit-spin 5.8s linear infinite; }
@@ -68,10 +74,10 @@ button:hover svg, a:hover svg { transform: translateY(-1px) scale(1.045); }
 @keyframes sdt-aura-breathe { from { opacity:.48; transform:scale(.92); } to { opacity:1; transform:scale(1.08); } }
 @keyframes sdt-shadow { 0%,20% { opacity:0; transform:scale(.3); } 45%,100% { opacity:.7; transform:scale(1); } }
 @keyframes sdt-title-in { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
-@keyframes sdt-splash-out { to { opacity:0; visibility:hidden; transform:scale(1.035); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *:before, *:after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
-  .sdt-splash { animation-delay:0s !important; }
+  .sdt-splash-exit { animation-duration:.12s !important; }
 }
 
 /* Immediate startup and lightweight home motion. */
