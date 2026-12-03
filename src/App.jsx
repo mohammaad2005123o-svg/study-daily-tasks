@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import AppSettings from './AppSettings.jsx';
-import PharmacyHub from './PharmacyHub.jsx';
+const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
@@ -2226,7 +2226,11 @@ function App() {
         </main>
       )}
       {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => setShowAppSettings(true)} soundChoices={soundChoices} />}
-      {setupDone && section === 'pharmacy' && <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />}
+      {setupDone && section === 'pharmacy' && (
+        <Suspense fallback={<main dir="rtl" className="grid min-h-screen place-items-center bg-slate-950 text-slate-100"><p className="text-sm font-bold">جارٍ فتح المكتبة الصيدلانية...</p></main>}>
+          <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
+        </Suspense>
+      )}
       {showAppSettings && <AppSettings darkMode={darkMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} />}
     </div>
   );
