@@ -14,8 +14,12 @@ export async function checkRemoteUpdate() {
   const manifest = await response.json();
   if (!manifest?.version || !manifest?.url) return { available: false };
   if (!Capacitor.isNativePlatform()) return { available: false, manifest };
+  const builtinVersion = await CapacitorUpdater.getBuiltinVersion();
+  if (manifest.nativeVersion && builtinVersion && manifest.nativeVersion !== builtinVersion) {
+    return { available: false, incompatible: true, nativeVersion: builtinVersion, requiredNativeVersion: manifest.nativeVersion };
+  }
   const current = await CapacitorUpdater.current();
-  const currentVersion = current?.bundle?.version || '1.2.4';
+  const currentVersion = current?.bundle?.version || builtinVersion || '1.2.4';
   return { ...manifest, currentVersion, available: manifest.version !== currentVersion };
 }
 
@@ -25,7 +29,7 @@ export async function installRemoteUpdate(update) {
   if (url.protocol !== 'https:' || !url.hostname.endsWith('.public.blob.vercel-storage.com')) {
     throw new Error('رابط حزمة التحديث غير موثوق، تم إيقاف التثبيت.');
   }
-  const bundle = await CapacitorUpdater.download({ url: url.href, version: update.version });
+  const bundle = await CapacitorUpdater.download({ url: url.href, version: update.version, checksum: update.sha256 });
   await CapacitorUpdater.set({ id: bundle.id });
   await CapacitorUpdater.reload();
 }
