@@ -21,8 +21,8 @@
     "@vercel/blob": "^2.9.0",
     "pdfjs-dist": "^6.2.108",
     "fflate": "^0.8.2",
-    "@capacitor/filesystem": "^7.1.4",
-    "@capacitor/file-transfer": "^7.0.1"
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/file-transfer": "^1.0.12"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
