@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import AppSettings from './AppSettings.jsx';
-import PharmacyHub from './PharmacyHub.jsx';
+const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
@@ -2135,13 +2135,27 @@ function TimerSettingsPanel({
 function App() {
   const [section, setSection] = useState('home');
   const [showSplash, setShowSplash] = useState(true);
-  useEffect(() => { const timer = window.setTimeout(() => setShowSplash(false), 2200); return () => window.clearTimeout(timer); }, []);
+  useEffect(() => { const timer = window.setTimeout(() => setShowSplash(false), 2500); return () => window.clearTimeout(timer); }, []);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
   const [showAppSettings, setShowAppSettings] = useState(false);
   const [soundChoices, setSoundChoices] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); return { ...saved, tap: saved.tap || 'soft-click' }; } catch { return { tap: 'soft-click' }; } });
   useEffect(() => { localStorage.setItem('sdt_sound_choices', JSON.stringify(soundChoices)); }, [soundChoices]);
   const [setupDone, setSetupDone] = useState(() => localStorage.getItem('sdt_first_run_done') === 'true');
   const [permissionStatus, setPermissionStatus] = useState('default');
+  useEffect(() => {
+    const isEditableTarget = target =>
+      target instanceof Element && !!target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]');
+    const blockStaticSelection = event => {
+      if (!isEditableTarget(event.target)) event.preventDefault();
+    };
+    document.addEventListener('selectstart', blockStaticSelection, true);
+    document.addEventListener('contextmenu', blockStaticSelection, true);
+    return () => {
+      document.removeEventListener('selectstart', blockStaticSelection, true);
+      document.removeEventListener('contextmenu', blockStaticSelection, true);
+    };
+  }, []);
+
   useEffect(() => { localStorage.setItem('sdt_theme', darkMode ? 'dark' : 'light'); }, [darkMode]);
   // صوت تفاعلي موحّد لكل عناصر التحكم في التطبيق، بما فيها المكتبة والأسئلة والإعدادات.
   useEffect(() => {
@@ -2180,7 +2194,7 @@ function App() {
   const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
   return (
     <div dir="rtl" className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
-      {showSplash && <div className="sdt-splash" role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">study_ByOrabi</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
+      {showSplash && <div className="sdt-splash" role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">study_ByOrabi</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
       {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">قبل الدخول، اطلب إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات والإنجازات. سيظهر طلب Android فوق هذه الشاشة ولن تحتاج إلى مغادرة التطبيق.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
       {setupDone && section === 'home' && (
         <main className={`min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
@@ -2212,7 +2226,11 @@ function App() {
         </main>
       )}
       {setupDone && section === 'tasks' && <TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => setShowAppSettings(true)} soundChoices={soundChoices} />}
-      {setupDone && section === 'pharmacy' && <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />}
+      {setupDone && section === 'pharmacy' && (
+        <Suspense fallback={<main dir="rtl" className="grid min-h-screen place-items-center bg-slate-950 text-slate-100"><p className="text-sm font-bold">جارٍ فتح المكتبة الصيدلانية...</p></main>}>
+          <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
+        </Suspense>
+      )}
       {showAppSettings && <AppSettings darkMode={darkMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} />}
     </div>
   );

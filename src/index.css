@@ -8,6 +8,12 @@ body { margin: 0; min-width: 320px; min-height: 100vh; }
 button, input, select, textarea { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 * { box-sizing: border-box; }
+* { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable="true"], [role="textbox"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default;
+}
 
 /* توحيد الخط الكوفي الحديث في جميع شاشات التطبيق وعناصر الإدخال. */
 html, body, #root, button, input, select, textarea { font-family: 'Noto Kufi Arabic', 'Cairo', 'Tajawal', system-ui, sans-serif; }
@@ -26,9 +32,17 @@ button:hover svg, a:hover svg { transform: translateY(-1px) scale(1.045); }
   position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column;
   align-items: center; justify-content: center; overflow: hidden;
   color: #f8fbff; background: radial-gradient(ellipse at 50% 42%, #172c55 0%, #081426 46%, #030711 100%);
-  animation: sdt-splash-out .72s cubic-bezier(.65,0,.25,1) 1.42s both;
+  animation: sdt-splash-out .62s cubic-bezier(.65,0,.25,1) 1.88s both;
 }
-.sdt-orb-scene { position: relative; width: 180px; height: 190px; display: grid; place-items: center; perspective: 700px; }
+.sdt-orb-scene { position: relative; width: 210px; height: 210px; display: grid; place-items: center; perspective: 700px; isolation: isolate; }
+.sdt-orbit { position:absolute; left:50%; top:50%; border:1px solid #8bd8ff44; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; will-change:transform; }
+.sdt-orbit-one { width:166px; height:166px; animation:sdt-orbit-spin 5.8s linear infinite; }
+.sdt-orbit-two { width:196px; height:196px; border-color:#b8a6ff35; transform:translate(-50%,-50%) rotateX(66deg); animation:sdt-orbit-spin-reverse 7.5s linear infinite; }
+.sdt-orbit::after { content:""; position:absolute; top:13%; left:12%; width:7px; height:7px; border-radius:50%; background:#dff5ff; box-shadow:0 0 14px #73cfff; }
+.sdt-orbit-two::after { top:78%; left:78%; background:#c8b7ff; box-shadow:0 0 14px #9c83ff; }
+.sdt-splash::before { content:""; position:absolute; width:min(78vw,520px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,#326fbd25 0%,#7560b41b 35%,transparent 70%); transform:translate3d(0,0,0); animation:sdt-aura-breathe 3.2s ease-in-out infinite alternate; pointer-events:none; }
+.sdt-splash::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 45%,transparent 20%,#02061066 100%); pointer-events:none; }
+.sdt-orb { z-index:1; }
 .sdt-orb {
   position: relative; width: 112px; height: 112px; border-radius: 50%;
   background: radial-gradient(circle at 29% 22%, #fff 0 5%, #dff5ff 12%, #8bd8ff 27%, #347bd5 57%, #173b83 78%, #091b45 100%);
@@ -49,11 +63,15 @@ button:hover svg, a:hover svg { transform: translateY(-1px) scale(1.045); }
   72% { transform:translateY(0) scale(1) rotateY(0); }
   100% { transform:translateY(-3px) scale(1) rotateY(0); }
 }
+@keyframes sdt-orbit-spin { from { transform:translate(-50%,-50%) rotate(0deg); } to { transform:translate(-50%,-50%) rotate(360deg); } }
+@keyframes sdt-orbit-spin-reverse { from { transform:translate(-50%,-50%) rotateX(66deg) rotate(360deg); } to { transform:translate(-50%,-50%) rotateX(66deg) rotate(0deg); } }
+@keyframes sdt-aura-breathe { from { opacity:.48; transform:scale(.92); } to { opacity:1; transform:scale(1.08); } }
 @keyframes sdt-shadow { 0%,20% { opacity:0; transform:scale(.3); } 45%,100% { opacity:.7; transform:scale(1); } }
 @keyframes sdt-title-in { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
 @keyframes sdt-splash-out { to { opacity:0; visibility:hidden; transform:scale(1.035); } }
 @media (prefers-reduced-motion: reduce) {
   *, *:before, *:after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  .sdt-splash { animation-delay:0s !important; }
 }
 
 /* Immediate startup and lightweight home motion. */
