@@ -72,7 +72,7 @@ function PDFPage({ pdf, pageNumber, zoom }) {
   }, [pdf, pageNumber, zoom, visible]);
 
   return (
-    <div ref={wrapperRef} className="relative mx-auto mb-4 w-max min-w-full overflow-hidden rounded-lg bg-white shadow-xl"
+    <div ref={wrapperRef} className="relative mx-auto mb-4 w-max min-w-full overflow-visible rounded-lg bg-white shadow-xl"
       style={{ width: 'max-content', minWidth: '100%', aspectRatio: ratio }}>
       <canvas ref={canvasRef} className="block max-w-none" aria-label={'صفحة ' + pageNumber} />
       {!visible && <div className="absolute inset-0 min-h-96 w-full animate-pulse bg-slate-100" />}
@@ -392,8 +392,8 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       </article>})}
     </section>}
 
-    {page==='viewer'&&file&&<section className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-5xl flex-col p-0">
-      <div ref={viewerRef} dir="ltr" className={`pdf-viewer-scroll min-h-[calc(100dvh-142px)] min-w-0 w-full flex-1 overflow-auto overscroll-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y',overscrollBehavior:'contain',overscrollBehaviorX:'contain'}}>
+    {page==='viewer'&&file&&<section className="pdf-viewer-shell mx-auto flex h-[calc(100dvh-64px)] min-h-0 max-w-5xl flex-col overflow-hidden p-0">
+      <div ref={viewerRef} dir="ltr" className={`pdf-viewer-scroll min-h-0 min-w-0 w-full flex-1 overflow-x-auto overflow-y-auto overscroll-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{height:'100%',WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y',overscrollBehavior:'contain',overscrollBehaviorX:'contain',overscrollBehaviorY:'contain'}}>
         <PDFReader file={file} zoom={zoom} />
       </div>
       <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
