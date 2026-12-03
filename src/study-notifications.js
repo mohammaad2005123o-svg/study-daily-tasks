@@ -4,9 +4,9 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
 
 const CHANNELS = {
-  focus: { id: 'study_focus_v5', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_bell' },
-  task: { id: 'study_tasks_v5', name: 'إنجاز المهام', sound: 'success_bright' },
-  reminder: { id: 'study_reminders_v5', name: 'التذكيرات والاستراحة', sound: 'reminder_double_chime' },
+  focus: { id: 'study_focus_v6', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_bell' },
+  task: { id: 'study_tasks_v6', name: 'إنجاز المهام', sound: 'success_bright' },
+  reminder: { id: 'study_reminders_v6', name: 'التذكيرات والاستراحة', sound: 'reminder_double_chime' },
 };
 export const DEFAULT_SOUND_CHOICES = { tap: 'soft-click', focus: 'focus-bell', task: 'success-bright', reminder: 'double-chime' };
 const NOTIFICATION_SOUND_CHOICES = {
@@ -23,6 +23,7 @@ function getSelectedChannel(kind) {
 }
 const TIMER_NOTIFICATION_ID = 9410;
 const DAILY_REMINDER_ID = 9411;
+const PUSH_CHANNEL = { id: 'study_push_v6_signature', name: 'إشعارات التطبيق', sound: 'notification_signature' };
 let pushSetupPromise = null;
 
 // Initialize Firebase Cloud Messaging on Android/iOS. The token is exposed as
@@ -63,7 +64,7 @@ export async function initializeRemotePushNotifications(requestPermission = fals
           title,
           body,
           schedule: { at: new Date(Date.now() + 250) },
-          channelId: getSelectedChannel('reminder').id,
+          channelId: PUSH_CHANNEL.id,
           extra: notification.data || {},
         }],
       }).catch(error => console.warn('Foreground push display failed:', error));
@@ -134,6 +135,17 @@ async function ensureChannels() {
       });
     }
   }
+  await LocalNotifications.createChannel({
+    id: PUSH_CHANNEL.id,
+    name: PUSH_CHANNEL.name,
+    description: 'النغمة المميزة لإشعارات study_ByOrabi',
+    importance: 5,
+    visibility: 1,
+    sound: PUSH_CHANNEL.sound,
+    vibration: true,
+    lights: true,
+    lightColor: '#D4AF37',
+  });
   channelsReady = true;
 }
 
@@ -164,6 +176,7 @@ function playToneSequence(frequencies, duration, waveform = 'sine') {
   if (!AudioContextClass) return false;
   const context = new AudioContextClass();
   activeAudioContext = context;
+  if (context.state === 'suspended') context.resume().catch(error => console.debug('AudioContext resume failed:', error));
   activeOscillators = [];
   const notes = Array.isArray(frequencies) ? frequencies : [frequencies];
   const noteDuration = duration / notes.length;
