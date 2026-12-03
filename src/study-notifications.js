@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { PushNotifications } from '@capacitor/push-notifications';
 
 const CHANNELS = {
   focus: { id: 'study_focus_v3', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
@@ -20,6 +21,53 @@ function getSelectedChannel(kind) {
 }
 const TIMER_NOTIFICATION_ID = 9410;
 const DAILY_REMINDER_ID = 9411;
+let pushSetupPromise = null;
+
+// Initialize Firebase Cloud Messaging on Android/iOS. The token is exposed as
+// a same-app event so a future authenticated backend registration can consume it.
+export async function initializeRemotePushNotifications() {
+  if (!Capacitor.isNativePlatform()) return false;
+  if (pushSetupPromise) return pushSetupPromise;
+  pushSetupPromise = (async () => {
+    let permission = await PushNotifications.checkPermissions();
+    if (permission.receive !== 'granted') permission = await PushNotifications.requestPermissions();
+    if (permission.receive !== 'granted') return false;
+
+    await PushNotifications.addListener('registration', token => {
+      try { localStorage.setItem('sdt_fcm_token', token.value); } catch {}
+      window.dispatchEvent(new CustomEvent('sdt:fcm-token', { detail: token.value }));
+    });
+    await PushNotifications.addListener('registrationError', error => {
+      console.warn('FCM registration failed:', error);
+    });
+    await PushNotifications.addListener('pushNotificationReceived', notification => {
+      const title = notification.title || 'study_ByOrabi';
+      const body = notification.body || '';
+      if (!body && !title) return;
+      LocalNotifications.schedule({
+        notifications: [{
+          id: Math.floor(Date.now() % 2000000000),
+          title,
+          body,
+          schedule: { at: new Date(Date.now() + 250) },
+          channelId: getSelectedChannel('reminder').id,
+          extra: notification.data || {},
+        }],
+      }).catch(error => console.warn('Foreground push display failed:', error));
+    });
+    await PushNotifications.addListener('pushNotificationActionPerformed', action => {
+      window.dispatchEvent(new CustomEvent('sdt:push-action', { detail: action.notification?.data || {} }));
+    });
+    await PushNotifications.register();
+    return true;
+  })().catch(error => {
+    pushSetupPromise = null;
+    console.warn('Remote push initialization failed:', error);
+    return false;
+  });
+  return pushSetupPromise;
+}
+
 let channelsReady = false;
 let lastTapAt = 0;
 let activeAudio = null;
@@ -43,7 +91,10 @@ export async function requestStudyNotificationPermission() {
     }
     let permission = await LocalNotifications.checkPermissions();
     if (permission.display !== 'granted') permission = await LocalNotifications.requestPermissions();
-    if (permission.display === 'granted') await ensureChannels();
+    if (permission.display === 'granted') {
+      await ensureChannels();
+      await initializeRemotePushNotifications();
+    }
     return permission.display;
   } catch (error) {
     console.warn('Notification permission request failed:', error);
