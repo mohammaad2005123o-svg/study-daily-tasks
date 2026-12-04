@@ -12,6 +12,17 @@ on:
       - 'package.json'
       - 'capacitor.config.ts'
       - '.github/workflows/android-apk.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'api/**'
+      - 'scripts/**'
+      - 'native/android/**'
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
 concurrency:
