@@ -675,10 +675,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     if (capturedSessionVersion === timerSessionVersionRef.current) {
       // Remove only the elapsed segment that was actually committed. Any time
       // accrued while the write was pending remains in the active/paused timer.
+      const committedElapsedSeconds = elapsedMins * 60;
       const remainingTimerState = removeCommittedTimerSegment(
         sessionElapsedSecondsRef.current,
         timerRunElapsedBaseRef.current,
-        elapsedSeconds
+        committedElapsedSeconds
       );
       sessionElapsedSecondsRef.current = remainingTimerState.elapsedSeconds;
       timerRunElapsedBaseRef.current = remainingTimerState.elapsedBaseSeconds;
