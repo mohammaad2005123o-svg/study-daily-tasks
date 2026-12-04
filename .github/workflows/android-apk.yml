@@ -59,6 +59,13 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
 
+      - name: Validate serverless push API syntax
+        run: |
+          node --check api/push/register.js
+          node --check api/admin/push.js
+          grep -q "push/devices/" api/push/register.js
+          grep -q "push/devices/" api/admin/push.js
+
       - name: Test versioned app preferences and legacy migration
         run: npm run test:preferences
 
