@@ -2278,16 +2278,19 @@ function App() {
         await manualRefreshRef.current();
       } catch (error) {
         console.warn('Manual refresh failed:', error);
-      } finally {
-        refreshInFlightRef.current = false;
       }
     })();
 
     const remaining = Math.max(0, 4000 - (clock() - startedAt));
-    if (remaining) await new Promise(resolve => window.setTimeout(resolve, remaining));
-    setIsRefreshing(false);
-    setPullDistance(0);
+    try {
+      if (remaining) await new Promise(resolve => window.setTimeout(resolve, remaining));
+    } finally {
+      setIsRefreshing(false);
+      setPullDistance(0);
+    }
+    // Keep the synchronous lock until both the four-second window and real work finish.
     await refreshOperation;
+    refreshInFlightRef.current = false;
   };
 
   const handleHomeTouchStart = event => {
