@@ -197,7 +197,11 @@ jobs:
             VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
           fi
           test "$VERSION_CODE" -gt 4
-          python - "$VERSION" "$VERSION_CODE" <<'PY'
+          DISPLAY_VERSION="$VERSION"
+          if (( MAJOR == 0 && PATCH == 0 )); then
+            DISPLAY_VERSION="0.$MINOR"
+          fi
+          python - "$DISPLAY_VERSION" "$VERSION_CODE" <<'PY'
           from pathlib import Path
           import re, sys
           version, code = sys.argv[1], sys.argv[2]
@@ -211,7 +215,7 @@ jobs:
           PY
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "Android release: $VERSION (versionCode $VERSION_CODE)"
+          echo "Android release: $DISPLAY_VERSION (package $VERSION, versionCode $VERSION_CODE)"
 
       - name: Check whether this version already has a release
         id: release_gate
