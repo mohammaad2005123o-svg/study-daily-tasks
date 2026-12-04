@@ -32,9 +32,8 @@ public class NativeDownloadsPlugin extends Plugin {
             return;
         }
 
-        Uri uri = Uri.parse(url);
-        if (!"https".equalsIgnoreCase(uri.getScheme()) ||
-            !"orhopdlwjosqup05.public.blob.vercel-storage.com".equalsIgnoreCase(uri.getHost())) {
+        Uri uri = parseTrustedMaterialUri(url);
+        if (uri == null) {
             call.reject("مصدر الملف غير مسموح");
             return;
         }
@@ -54,8 +53,32 @@ public class NativeDownloadsPlugin extends Plugin {
             return;
         }
         String url = call.getString("url");
+        Uri uri = parseTrustedMaterialUri(url);
+        if (uri == null) {
+            call.reject("مصدر الملف غير مسموح");
+            return;
+        }
         String requestedName = call.getString("fileName", "study-material.pdf");
-        enqueueDownload(call, Uri.parse(url), requestedName);
+        enqueueDownload(call, uri, requestedName);
+    }
+
+    private Uri parseTrustedMaterialUri(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        try {
+            Uri uri = Uri.parse(value);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            int port = uri.getPort();
+            if (!"https".equalsIgnoreCase(scheme) ||
+                !"orhopdlwjosqup05.public.blob.vercel-storage.com".equalsIgnoreCase(host) ||
+                uri.getUserInfo() != null ||
+                (port != -1 && port != 443)) {
+                return null;
+            }
+            return uri;
+        } catch (RuntimeException error) {
+            return null;
+        }
     }
 
     private void enqueueDownload(PluginCall call, Uri uri, String requestedName) {
