@@ -2356,6 +2356,7 @@ function App() {
               <div className="sdt-home-mark mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">✦</div>
               <h1 className="text-2xl font-black tracking-tight">Study Pharma</h1>
               <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مساحتك الذكية للدراسة والإنجاز</p>
+              <p className={`mt-2 inline-flex items-center gap-1 text-[10px] ${darkMode?"text-slate-400":"text-slate-500"}`}><RefreshCw className="h-3 w-3"/> اسحب الشاشة للأسفل للتحديث اليدوي</p>
             </div>
             <button onClick={() => navigate('tasks')} style={{background:darkMode?'linear-gradient(110deg,#65518f,#8e7747)':'linear-gradient(110deg,#e4d6ff,#f7e8b8)',color:darkMode?'#fff':'#34254f'}} className="sdt-home-card sdt-home-card-one w-full p-5 rounded-2xl text-right border border-violet-300/50 shadow-lg hover:scale-[1.01] transition">
               <Target className="h-7 w-7"/>
