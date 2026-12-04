@@ -46,6 +46,8 @@ test('rejects unknown keys and invalid typed scalar values', () => {
   assert.equal(setBooleanPreference(PREFERENCE_KEYS.soundEnabled, 'true'), false);
   assert.equal(setBooleanPreference(PREFERENCE_KEYS.soundEnabled, true), true);
   assert.equal(getBooleanPreference(PREFERENCE_KEYS.soundEnabled, false), true);
+  values.set('sdt_sound_enabled', 'not-a-boolean');
+  assert.equal(getBooleanPreference(PREFERENCE_KEYS.soundEnabled, true), true);
 });
 
 test('round-trips JSON without changing the legacy key', () => {
@@ -65,6 +67,10 @@ test('uses fallback for corrupt or null JSON values', () => {
   assert.deepEqual(getJsonPreference(PREFERENCE_KEYS.tasks, []), []);
   values.set('sdt_tasks', 'null');
   assert.deepEqual(getJsonPreference(PREFERENCE_KEYS.tasks, []), []);
+  values.set('sdt_tasks', '{"not":"an array"}');
+  assert.deepEqual(getJsonPreference(PREFERENCE_KEYS.tasks, []), []);
+  values.set('sdt_sound_choices', '[]');
+  assert.deepEqual(getJsonPreference(PREFERENCE_KEYS.soundChoices, { tap: 'soft-click' }), { tap: 'soft-click' });
 });
 
 test('notifies same-tab subscribers and unsubscribes cleanly', () => {
