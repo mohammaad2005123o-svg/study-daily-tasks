@@ -24,13 +24,28 @@ jobs:
           set -euo pipefail
           mkdir -p package/Study_Pharma_1.3.14
           git archive e8b46a07b1db097796d8a31afc88ba3df15da4eb | tar -x -C package/Study_Pharma_1.3.14
-          find package/Study_Pharma_1.3.14 -type f \\( \\
-            -name '.env' -o -name '.env.*' -o \\
-            -name '*.jks' -o -name '*.keystore' -o -name '*.p12' -o \\
-            -name '*.pem' -o -name '*.key' -o \\
-            -iname '*service-account*.json' -o -iname '*credentials*.json' -o \\
-            -name 'google-services.json' \\
-          \\) -print -delete > package/EXCLUDED-SENSITIVE-FILES.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("package/Study_Pharma_1.3.14")
+          excluded = []
+          exact_names = {".env", "google-services.json"}
+          suffixes = {".jks", ".keystore", ".p12", ".pem", ".key"}
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              name = path.name.lower()
+              if (name in exact_names or name.startswith(".env.") or
+                  path.suffix.lower() in suffixes or
+                  ("service-account" in name and path.suffix.lower() == ".json") or
+                  ("credential" in name and path.suffix.lower() == ".json")):
+                  excluded.append(str(path.relative_to(root)))
+                  path.unlink()
+          Path("package/EXCLUDED-SENSITIVE-FILES.txt").write_text(
+              "Excluded private configuration files (names only):\\n" +
+              ("\\n".join(excluded) if excluded else "None found") + "\\n",
+              encoding="utf-8"
+          )
+          PY
           cat > package/SECURITY-AND-REBUILD.md <<'EOF'
           # Study Pharma 1.3.14 — source archive
           Canonical source commit: e8b46a07b1db097796d8a31afc88ba3df15da4eb
@@ -41,12 +56,11 @@ jobs:
           Android native source, and project configuration from the exact commit.
           It intentionally excludes private credentials, signing stores, private
           keys, environment files, service-account credentials, and google-services.json.
-          These are not safe to distribute in a ZIP. Restore required values from
-          the owner's secure secret manager and use the documented variable names
-          and configuration templates. Never commit real secrets.
+          Restore required values from the owner's secure secret manager. Never
+          distribute signing passwords, access tokens, or private keys in source archives.
 
-          The Android APK delivered separately is the original successful workflow
-          artifact from run 47339076373 (artifact 15843566205).
+          The Android APK is the original successful workflow artifact from run
+          47339076373 (artifact 15843566205).
           EOF
           cd package
           zip -qr ../Study_Pharma_1.3.14-FULL-SOURCE.zip .
