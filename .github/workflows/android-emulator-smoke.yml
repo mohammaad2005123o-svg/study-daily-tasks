@@ -1,0 +1,207 @@
+name: Android emulator smoke test
+
+on:
+  push:
+    branches:
+      - qa/android-emulator-smoke-4cfbb737
+    paths:
+      - '.github/workflows/android-emulator-smoke.yml'
+      - 'src/**'
+      - 'public/**'
+      - 'api/**'
+      - 'scripts/**'
+      - 'native/android/**'
+      - 'package.json'
+      - 'capacitor.config.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-emulator-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Install Android SDK components
+        uses: android-actions/setup-android@v3
+
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
+
+      - name: Run unit and storage tests
+        run: npm test
+
+      - name: Validate question bank and material library
+        run: |
+          node scripts/validate-question-bank.mjs
+          node scripts/validate-material-library.mjs
+
+      - name: Generate sound assets
+        run: python scripts/generate_sounds.py public/sounds
+
+      - name: Build web application
+        run: npm run build
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Configure native bridge and Android 8 compatibility
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          config = Path("capacitor.config.ts").read_text()
+          match = re.search(r"appId\\s*:\\s*['\\\"]([^'\\\"]+)['\\\"]", config)
+          if not match:
+              raise SystemExit("Could not determine Capacitor appId")
+          app_id = match.group(1)
+
+          gradle = Path("android/app/build.gradle")
+          if not gradle.exists():
+              raise SystemExit("Generated Android Gradle file is missing")
+          source = gradle.read_text()
+          if "minSdkVersion 26" not in source:
+              source += "\\n\\n// Android 8.0 minimum compatibility for Study By Orabi\\nandroid {\\n    defaultConfig {\\n        minSdkVersion 26\\n    }\\n}\\n"
+              gradle.write_text(source)
+
+          package_path = Path("android/app/src/main/java").joinpath(*app_id.split("."))
+          package_path.mkdir(parents=True, exist_ok=True)
+          plugin = Path("native/android/NativeDownloadsPlugin.java")
+          if not plugin.exists():
+              raise SystemExit("NativeDownloadsPlugin.java is missing")
+          (package_path / "NativeDownloadsPlugin.java").write_text(plugin.read_text())
+
+          activities = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+          if len(activities) != 1:
+              raise SystemExit(f"Expected one MainActivity.java, found {len(activities)}")
+          activity = activities[0]
+          source = activity.read_text()
+          if "registerPlugin(NativeDownloadsPlugin.class)" not in source:
+              source = source.replace(
+                  "import com.getcapacitor.BridgeActivity;",
+                  "import android.os.Bundle;\\nimport com.getcapacitor.BridgeActivity;"
+              )
+              source = source.replace(
+                  "public class MainActivity extends BridgeActivity {",
+                  "public class MainActivity extends BridgeActivity {\\n"
+                  "    @Override\\n"
+                  "    public void onCreate(Bundle savedInstanceState) {\\n"
+                  "        registerPlugin(NativeDownloadsPlugin.class);\\n"
+                  "        super.onCreate(savedInstanceState);\\n"
+                  "    }\\n"
+              )
+              activity.write_text(source)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          exact_alarm = '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />'
+          if exact_alarm not in xml:
+              xml = xml.replace("<application", exact_alarm + "\\n    <application", 1)
+          manifest.write_text(xml)
+          print(f"Configured {app_id} with Android API 26 minimum and native downloads bridge")
+          PY
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verify debug APK archive and package metadata
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$APK"
+          sha256sum "$APK"
+
+      - name: Upload emulator-test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: study-byorabi-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  emulator-smoke:
+    needs: build-debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [26, 35]
+    steps:
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: study-byorabi-debug-apk
+          path: artifact
+
+      - name: Install and launch on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="artifact/app-debug.apk"
+            test -s "$APK"
+            adb wait-for-device
+            for attempt in $(seq 1 60); do
+              BOOTED="$(adb shell getprop sys.boot_completed | tr -d '\\r')"
+              if [ "$BOOTED" = "1" ]; then break; fi
+              sleep 2
+            done
+            test "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1"
+            adb install -r "$APK"
+            PACKAGE="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$APK")"
+            test -n "$PACKAGE"
+            adb shell am force-stop "$PACKAGE"
+            adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
+            sleep 15
+            PID="$(adb shell pidof "$PACKAGE" | tr -d '\\r')"
+            if [ -z "$PID" ]; then
+              adb logcat -d -t 2500
+              echo "Application process did not remain alive after launch" >&2
+              exit 1
+            fi
+            adb shell dumpsys activity activities | grep -F "$PACKAGE"
+            adb shell am force-stop "$PACKAGE"
+            adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
+            sleep 8
+            PID="$(adb shell pidof "$PACKAGE" | tr -d '\\r')"
+            test -n "$PID"
+            echo "PASS: installed and launched $PACKAGE on Android API ${{ matrix.api-level }}; process survived relaunch."
