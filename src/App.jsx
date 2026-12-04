@@ -2395,6 +2395,8 @@ function TimerSettingsPanel({
 
 function App() {
   const [section, setSection] = useState('home');
+  const sectionRef = useRef(section);
+  sectionRef.current = section;
   const [showSplash, setShowSplash] = useState(true);
   useEffect(() => { const timer = window.setTimeout(() => setShowSplash(false), 1750); return () => window.clearTimeout(timer); }, []);
   const [darkMode, setDarkMode] = useState(() => getPreference(PREFERENCE_KEYS.theme, PREFERENCE_DEFAULTS.theme) === 'dark');
@@ -2440,20 +2442,33 @@ function App() {
     return () => { document.removeEventListener('pointerdown', stopPreviewOnTouch, true); document.removeEventListener('keydown', stopPreviewOnTouch, true); document.removeEventListener('click', onInteractiveClick, true); window.removeEventListener('pagehide', stopPreviewOnTouch); stopStudySound(); };
   }, []);
   useEffect(() => {
+    let isActive = true;
+    let listener = null;
     const onPopState = (event) => {
       stopStudySound();
       if (event.state?.appSection) setSection(event.state.appSection);
       else if (!event.state?.pharmacyPage) setSection('home');
     };
     window.addEventListener('popstate', onPopState);
-    let listener;
     CapacitorApp.addListener('backButton', () => {
       if (window.history.length > 1) window.history.back();
-      else if (section !== 'home') setSection('home');
+      else if (sectionRef.current !== 'home') setSection('home');
       else CapacitorApp.exitApp();
-    }).then(handle => { listener = handle; }).catch(() => {});
-    return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
-  }, [section]);
+    }).then(handle => {
+      // addListener is asynchronous. If React already cleaned up (including
+      // StrictMode's setup/cleanup cycle), release the late handle immediately.
+      if (!isActive) {
+        handle.remove();
+        return;
+      }
+      listener = handle;
+    }).catch(() => {});
+    return () => {
+      isActive = false;
+      window.removeEventListener('popstate', onPopState);
+      listener?.remove();
+    };
+  }, []);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
   const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } setBooleanPreference(PREFERENCE_KEYS.firstRunDone, true); setSetupDone(true); };
   return (
