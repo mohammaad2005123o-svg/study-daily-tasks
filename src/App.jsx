@@ -384,7 +384,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         async (snapshot) => {
           if (snapshot.metadata?.fromCache) return;
 
-          const remoteList = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const remoteList = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
           // Anonymous Firebase sessions are the app's default local-first identity.
           // Preserve their legacy device-only records and upload missing IDs to that
           // same anonymous UID. Never merge the shared device cache into a named account.
