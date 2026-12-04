@@ -20,15 +20,15 @@ export const PREFERENCE_KEYS = Object.freeze({
 });
 
 export const PREFERENCE_DEFAULTS = Object.freeze({
-  tasks: Object.freeze([]),
-  subjects: Object.freeze([]),
-  studyLogs: Object.freeze([]),
+  tasks: [],
+  subjects: [],
+  studyLogs: [],
   soundProfile: 'crystal',
   soundEnabled: true,
   reminderEnabled: false,
   reminderTime: '19:00',
   theme: 'light',
-  soundChoices: Object.freeze({ tap: 'soft-click' }),
+  soundChoices: { tap: 'soft-click' },
   firstRunDone: false,
 });
 
@@ -57,6 +57,12 @@ function getStorage() {
 
 function isAllowedKey(key) {
   return ALLOWED_KEYS.has(key);
+}
+
+function cloneFallback(fallback) {
+  if (Array.isArray(fallback)) return [...fallback];
+  if (fallback && typeof fallback === 'object') return { ...fallback };
+  return fallback;
 }
 
 function isValidJsonValue(key, value) {
@@ -131,15 +137,15 @@ export function setPreference(key, value) {
 
 /** Read JSON-backed settings or user data while preserving safe fallbacks. */
 export function getJsonPreference(key, fallback) {
-  if (!JSON_KEYS.has(key)) return fallback;
+  if (!JSON_KEYS.has(key)) return cloneFallback(fallback);
   const raw = getPreference(key, null);
-  if (raw === null) return fallback;
+  if (raw === null) return cloneFallback(fallback);
   try {
     const parsed = JSON.parse(raw);
-    return parsed === null ? fallback : parsed;
+    return parsed === null ? cloneFallback(fallback) : parsed;
   } catch (error) {
     console.warn('Stored JSON is invalid; using fallback:', key, error);
-    return fallback;
+    return cloneFallback(fallback);
   }
 }
 
