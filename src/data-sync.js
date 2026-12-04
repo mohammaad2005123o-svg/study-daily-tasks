@@ -1,4 +1,17 @@
 /**
+ * Capture only immutable auth identity fields. Firebase User instances may be
+ * refreshed or updated in place, so retaining the object itself can erase the
+ * previous anonymous/named state before the next observer callback runs.
+ */
+export function snapshotAuthIdentity(user) {
+  if (!user || !user.uid) return null;
+  return {
+    uid: user.uid,
+    isAnonymous: user.isAnonymous === true,
+  };
+}
+
+/**
  * True only when a signed-in account is linked to the same UID that previously
  * belonged to the app's anonymous session. This is not an account switch.
  */
