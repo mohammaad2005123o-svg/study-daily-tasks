@@ -1,18 +1,25 @@
-export const DEFAULT_NATIVE_MATERIALS_API_BASE_URL = 'https://stady-by-orabi-0-1.vercel.app';
+export const DEFAULT_MATERIALS_API_BASE_URL = 'https://study-daily-tasks.vercel.app';
 
-export function resolveMaterialsApiBaseUrl({ configuredBaseUrl, isNativePlatform = false, webOrigin = '' } = {}) {
-  const configured = typeof configuredBaseUrl === 'string' ? configuredBaseUrl.trim() : '';
+/**
+ * Resolve the API origin that owns the verified microbiology PDF library.
+ * Keep the legacy materials service as the default on web and Android; the
+ * newer app deployment uses a different Blob store. An explicit HTTPS
+ * override is supported for a deliberately migrated materials service.
+ */
+export function resolveMaterialsApiBaseUrl({ configuredBaseUrl } = {}) {
+  const configured = typeof configuredBaseUrl === 'string'
+    ? configuredBaseUrl.trim()
+    : '';
   if (configured) {
     try {
       const parsed = new URL(configured);
-      if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) return parsed.origin;
-    } catch {}
+      if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {
+        return parsed.origin;
+      }
+    } catch {
+      // Ignore invalid overrides and preserve the verified service origin.
+    }
   }
-  if (!isNativePlatform && typeof webOrigin === 'string') {
-    try {
-      const parsed = new URL(webOrigin);
-      if (parsed.protocol === 'https:' || parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') return parsed.origin;
-    } catch {}
-  }
-  return DEFAULT_NATIVE_MATERIALS_API_BASE_URL;
+
+  return DEFAULT_MATERIALS_API_BASE_URL;
 }
