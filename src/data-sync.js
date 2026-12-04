@@ -18,6 +18,21 @@ export function mergeRemoteWithLocal(remoteItems, localItems) {
   return merged;
 }
 
+/**
+ * Firestore document IDs must be valid UTF-8, at most 1,500 bytes, and cannot
+ * contain '/', be exactly '.' or '..', or match the reserved __.*__ pattern.
+ * Invalid legacy IDs remain in local storage instead of breaking a whole batch.
+ */
+function isValidFirestoreDocumentId(id) {
+  if (typeof id !== 'string' || id.length === 0) return false;
+  if (id.includes('/') || id === '.' || id === '..' || /^__.*__$/.test(id)) return false;
+  try {
+    return new TextEncoder().encode(id).length <= 1500;
+  } catch {
+    return false;
+  }
+}
+
 export function getLocalOnlyRecords(remoteItems, localItems) {
   const remoteIds = new Set(
     (Array.isArray(remoteItems) ? remoteItems : [])
@@ -25,7 +40,7 @@ export function getLocalOnlyRecords(remoteItems, localItems) {
       .map(item => String(item.id))
   );
   return (Array.isArray(localItems) ? localItems : []).filter(
-    item => item && typeof item === 'object' && typeof item.id === 'string' &&
-      item.id.length > 0 && !item.id.includes('/') && !remoteIds.has(item.id)
+    item => item && typeof item === 'object' &&
+      isValidFirestoreDocumentId(item.id) && !remoteIds.has(item.id)
   );
 }
