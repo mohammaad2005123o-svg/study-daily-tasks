@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { SERVER_BASE_URL } from './app-updates.js';
 
 const READ_KEY = 'sdt_announcement_read_ids_v1';
+// Hide the pre-reset archive while keeping every announcement published after this release.
+const HISTORY_RESET_AT = Date.parse('2026-12-04T12:49:00Z');
+const visibleAnnouncements = payload => (Array.isArray(payload?.items) ? payload.items : [])
+  .filter(item => Number.isFinite(Date.parse(item.publishedAt || '')) && Date.parse(item.publishedAt) >= HISTORY_RESET_AT);
 
 function readIds() {
   try {
@@ -21,7 +25,7 @@ export default function NotificationCenter({ darkMode, onClose }) {
     let active = true;
     fetch(SERVER_BASE_URL + '/api/announcements', { cache: 'no-store' })
       .then(response => { if (!response.ok) throw new Error('تعذّر تحميل الإشعارات'); return response.json(); })
-      .then(payload => { if (active) setItems(Array.isArray(payload.items) ? payload.items : []); })
+      .then(payload => { if (active) setItems(visibleAnnouncements(payload)); })
       .catch(() => { if (active) setError('تعذّر الاتصال بمركز الإشعارات. تحقق من الإنترنت ثم أعد المحاولة.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
