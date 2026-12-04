@@ -269,6 +269,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const timerDeadlineRef = useRef(null);
   const timerRunStartSecondsRef = useRef(0);
   const timerRunElapsedBaseRef = useRef(0);
+  // Invalidates pending manual-log callbacks when the user resets or replaces
+  // the active timer session while a Firestore write is still in flight.
+  const timerSessionVersionRef = useRef(0);
 
   useEffect(() => { setBooleanPreference(PREFERENCE_KEYS.soundEnabled, soundEnabled); }, [soundEnabled]);
   useEffect(() => { setPreference(PREFERENCE_KEYS.soundProfile, soundProfile); }, [soundProfile]);
@@ -640,6 +643,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       ? timerRunElapsedBaseRef.current + timerRunStartSecondsRef.current - remaining
       : sessionElapsedSecondsRef.current;
     const elapsedMins = Math.floor(elapsedSeconds / 60);
+    const capturedSessionVersion = timerSessionVersionRef.current;
     if (elapsedMins < 1) {
       showToast('أكمل دقيقة واحدة على الأقل لتسجيل الوقت.', 'info');
       return;
@@ -654,15 +658,17 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     const logged = await logStudyMinutes(elapsedMins, linkedTaskId);
     if (!logged) return;
 
-    sessionElapsedSecondsRef.current = 0;
-    if (isTimerRunning) {
-      const currentRemaining = timerDeadlineRef.current
-        ? Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000))
-        : secondsLeft;
-      // Only reset the segment after Firestore confirms the log was committed.
-      timerRunElapsedBaseRef.current = 0;
-      timerRunStartSecondsRef.current = currentRemaining;
-      setSecondsLeft(currentRemaining);
+    if (capturedSessionVersion === timerSessionVersionRef.current) {
+      // Remove only the elapsed segment that was actually committed. Any time
+      // accrued while the write was pending remains in the active/paused timer.
+      sessionElapsedSecondsRef.current = Math.max(
+        0,
+        sessionElapsedSecondsRef.current - elapsedSeconds
+      );
+      timerRunElapsedBaseRef.current = Math.max(
+        0,
+        timerRunElapsedBaseRef.current - elapsedSeconds
+      );
     }
     showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
   };
@@ -682,12 +688,14 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   };
 
   const handleResetTimer = () => {
+    timerSessionVersionRef.current += 1;
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
     setSecondsLeft((timerMode === 'focus' ? focusDuration : breakDuration) * 60);
   };
 
   const handleSwitchTimerMode = (mode) => {
+    timerSessionVersionRef.current += 1;
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
     setTimerMode(mode);
@@ -695,6 +703,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   };
 
   const handleApplyTimerSettings = (newFocus, newBreak) => {
+    timerSessionVersionRef.current += 1;
     const f = Math.min(120, Math.max(1, Number(newFocus) || 25));
     const b = Math.min(60, Math.max(1, Number(newBreak) || 5));
     setFocusDuration(f);
