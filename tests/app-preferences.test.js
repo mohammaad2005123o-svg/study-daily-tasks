@@ -229,3 +229,11 @@ test('timer completion records whole minutes without rounding a committed partia
   assert.equal(getWholeElapsedMinutes(-10), 0);
   assert.equal(getWholeElapsedMinutes(Number.NaN), 0);
 });
+
+
+test('preserves uncommitted partial minutes when a manual log commits only whole minutes', () => {
+  assert.deepEqual(removeCommittedTimerSegment(1500, 1470, 1440), {
+    elapsedSeconds: 60,
+    elapsedBaseSeconds: 30,
+  });
+});
