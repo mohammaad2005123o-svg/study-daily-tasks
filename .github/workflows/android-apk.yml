@@ -13,6 +13,19 @@ on:
       - 'package.json'
       - 'capacitor.config.ts'
       - '.github/workflows/android-apk.yml'
+  pull_request:
+    branches: [engineering/notification-ota-hardening]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'api/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'native/android/**'
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - '.github/workflows/android-apk.yml'
+      - 'VERSION_HISTORY.md'
   workflow_dispatch:
 
 concurrency:
