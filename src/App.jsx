@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'rea
 import { App as CapacitorApp } from '@capacitor/app';
 import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getPreference, setPreference, getJsonPreference, setJsonPreference, getBooleanPreference, setBooleanPreference } from './app-preferences.js';
 import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from './data-sync.js';
-import { getWholeElapsedMinutes, removeCommittedTimerSegment } from './timer-state.js';
+import { getWholeElapsedMinutes, getRemainingTimerSeconds, removeCommittedTimerSegment } from './timer-state.js';
 import AppSettings from './AppSettings.jsx';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -554,8 +554,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     timerRunElapsedBaseRef.current = sessionElapsedSecondsRef.current;
     timerDeadlineRef.current = Date.now() + Math.max(1, timerRunStartSecondsRef.current) * 1000;
     let completed = false;
+    let effectActive = true;
+    let appStateListener = null;
     const tick = () => {
-      const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000));
+      if (!effectActive) return;
+      const remaining = getRemainingTimerSeconds(timerDeadlineRef.current, Date.now());
       sessionElapsedSecondsRef.current = timerRunElapsedBaseRef.current + timerRunStartSecondsRef.current - remaining;
       setSecondsLeft(remaining);
       if (remaining === 0 && !completed) {
@@ -568,8 +571,30 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         }
       }
     };
+    // Reconcile immediately on foreground/resume instead of waiting for the
+    // next interval after Android has throttled or suspended the WebView.
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) tick();
+    }).then(handle => {
+      if (!effectActive) {
+        handle.remove();
+        return;
+      }
+      appStateListener = handle;
+    }).catch(error => {
+      console.warn('Timer app-state listener unavailable:', error);
+    });
     const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
+    return () => {
+      effectActive = false;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      appStateListener?.remove();
+    };
   }, [isTimerRunning, timerMode, focusDuration, breakDuration]);
 
   const logStudyMinutes = async (minutes, taskId = '') => {
