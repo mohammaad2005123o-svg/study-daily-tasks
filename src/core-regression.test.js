@@ -123,9 +123,11 @@ test('storage subscribers receive cross-tab events and clean up listeners', () =
 
 test('auth identity snapshots retain immutable UID and anonymous state only', () => {
   const user = { uid: 'u1', isAnonymous: true, displayName: 'Student' };
-  assert.deepEqual(snapshotAuthIdentity(user), { uid: 'u1', isAnonymous: true });
+  const snapshot = snapshotAuthIdentity(user);
+  assert.deepEqual(snapshot, { uid: 'u1', isAnonymous: true });
   user.isAnonymous = false;
-  assert.deepEqual(snapshotAuthIdentity(user), { uid: 'u1', isAnonymous: true });
+  assert.deepEqual(snapshot, { uid: 'u1', isAnonymous: true });
+  assert.deepEqual(snapshotAuthIdentity(user), { uid: 'u1', isAnonymous: false });
   assert.equal(snapshotAuthIdentity(null), null);
 });
 
