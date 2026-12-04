@@ -35,10 +35,43 @@ const bundle = await put('ota/' + version + '.zip', archive, {
 });
 const manifest = {
   version, url: bundle.url, sha256: checksum, nativeVersion: pkg.version, nativeMinVersion: '1.3.3',
-  releaseNotes: 'تحسينات في الأداء والاستقرار والواجهة.', publishedAt: new Date().toISOString(),
+  releaseNotes: 'إضافة ست مذاكرات جديدة إلى قسم المذاكرات في القسم العملي.', publishedAt: new Date().toISOString(),
 };
 await put('ota/latest.json', JSON.stringify(manifest), {
   access: 'public', addRandomSuffix: false, allowOverwrite: true,
   contentType: 'application/json; charset=utf-8', token,
 });
+
+const adminToken = process.env.ANNOUNCEMENTS_ADMIN_TOKEN;
+if (adminToken) {
+  try {
+    const pushResponse = await fetch('https://stady-by-orabi-0-1.vercel.app/api/admin/push', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + adminToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        title: 'تحديث جديد متاح • Study Pharma 1.3.9',
+        body: 'أُضيفت ست مذاكرات جديدة إلى القسم العملي. افتح التطبيق للتحقق من التحديث.',
+        data: {
+          type: 'app_update',
+          nativeVersion: pkg.version,
+          bundleVersion: version,
+        },
+      }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const pushResult = await pushResponse.json().catch(() => ({}));
+    if (!pushResponse.ok || pushResult.ok !== true) {
+      throw new Error('Push endpoint returned HTTP ' + pushResponse.status);
+    }
+    console.log('Published update notification after OTA manifest: sent=' + pushResult.sent + ', failed=' + pushResult.failed);
+  } catch (error) {
+    console.error('OTA bundle is published, but update notification delivery failed:', error);
+  }
+} else {
+  console.warn('OTA bundle is published; ANNOUNCEMENTS_ADMIN_TOKEN is unavailable, so no push notification was sent.');
+}
+
 console.log('Published OTA bundle ' + version + ' with SHA-256 ' + checksum);
