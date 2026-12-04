@@ -1,0 +1,61 @@
+name: Package Study Pharma 1.3.14 source
+
+on:
+  push:
+    branches:
+      - delivery/archive-study-pharma-1.3.14
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the exact confirmed 1.3.14 source
+        uses: actions/checkout@v4
+        with:
+          ref: e8b46a07b1db097796d8a31afc88ba3df15da4eb
+          fetch-depth: 1
+      - name: Assemble source package and exclude credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package/Study_Pharma_1.3.14
+          git archive e8b46a07b1db097796d8a31afc88ba3df15da4eb | tar -x -C package/Study_Pharma_1.3.14
+          find package/Study_Pharma_1.3.14 -type f \\( \\
+            -name '.env' -o -name '.env.*' -o \\
+            -name '*.jks' -o -name '*.keystore' -o -name '*.p12' -o \\
+            -name '*.pem' -o -name '*.key' -o \\
+            -iname '*service-account*.json' -o -iname '*credentials*.json' -o \\
+            -name 'google-services.json' \\
+          \\) -print -delete > package/EXCLUDED-SENSITIVE-FILES.txt
+          cat > package/SECURITY-AND-REBUILD.md <<'EOF'
+          # Study Pharma 1.3.14 — source archive
+          Canonical source commit: e8b46a07b1db097796d8a31afc88ba3df15da4eb
+          Branch: engineering/notification-ota-hardening
+          Package version: 1.3.14
+
+          This archive contains the tracked project source, assets, tests, scripts,
+          Android native source, and project configuration from the exact commit.
+          It intentionally excludes private credentials, signing stores, private
+          keys, environment files, service-account credentials, and google-services.json.
+          These are not safe to distribute in a ZIP. Restore required values from
+          the owner's secure secret manager and use the documented variable names
+          and configuration templates. Never commit real secrets.
+
+          The Android APK delivered separately is the original successful workflow
+          artifact from run 47339076373 (artifact 15843566205).
+          EOF
+          cd package
+          zip -qr ../Study_Pharma_1.3.14-FULL-SOURCE.zip .
+          unzip -t ../Study_Pharma_1.3.14-FULL-SOURCE.zip
+          sha256sum ../Study_Pharma_1.3.14-FULL-SOURCE.zip
+      - name: Upload complete source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Study_Pharma_1.3.14-FULL-SOURCE
+          path: Study_Pharma_1.3.14-FULL-SOURCE.zip
+          if-no-files-found: error
+          retention-days: 90
