@@ -163,7 +163,7 @@ public class NativeDownloadsPlugin extends Plugin {
     }
 
 
-    private boolean matchesSha256(Context context, Uri uri, String expected) {
+    private static boolean matchesSha256(Context context, Uri uri, String expected) {
         try (InputStream input = context.getContentResolver().openInputStream(uri)) {
             if (input == null) return false;
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
