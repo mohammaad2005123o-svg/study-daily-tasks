@@ -274,6 +274,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   // Invalidates pending manual-log callbacks when the user resets or replaces
   // the active timer session while a Firestore write is still in flight.
   const timerSessionVersionRef = useRef(0);
+  // Serialize manual study-log commits with the timer's automatic completion.
+  const manualTimerLogInFlightRef = useRef(false);
+  const timerCompletionPendingRef = useRef(false);
 
   useEffect(() => { setBooleanPreference(PREFERENCE_KEYS.soundEnabled, soundEnabled); }, [soundEnabled]);
   useEffect(() => { setPreference(PREFERENCE_KEYS.soundProfile, soundProfile); }, [soundProfile]);
@@ -554,7 +557,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       if (remaining === 0 && !completed) {
         completed = true;
         setIsTimerRunning(false);
-        handleTimerComplete();
+        if (manualTimerLogInFlightRef.current) {
+          timerCompletionPendingRef.current = true;
+        } else {
+          handleTimerComplete();
+        }
       }
     };
     const interval = setInterval(tick, 1000);
@@ -611,11 +618,13 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
 
   const handleTimerComplete = async () => {
     if (timerMode === 'focus') {
-      const completedMins = Math.max(
-        1,
-        Math.round(sessionElapsedSecondsRef.current / 60) || focusDuration
-      );
-      const logged = await logStudyMinutes(completedMins, linkedTaskId);
+      const completedMins = getWholeElapsedMinutes(sessionElapsedSecondsRef.current);
+      // A successful manual log may leave less than one unlogged minute when
+      // the focus deadline is reached. Do not round that remainder up and
+      // record a duplicate minute (or fall back to the full focus duration).
+      const logged = completedMins === 0
+        ? true
+        : await logStudyMinutes(completedMins, linkedTaskId);
       if (logged) {
         sessionElapsedSecondsRef.current = 0;
         showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
@@ -638,6 +647,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   };
 
   const handleManualLogTimer = async () => {
+    if (manualTimerLogInFlightRef.current) return;
+    manualTimerLogInFlightRef.current = true;
+    try {
     const remaining = isTimerRunning && timerDeadlineRef.current
       ? Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000))
       : secondsLeft;
@@ -672,6 +684,13 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       timerRunElapsedBaseRef.current = remainingTimerState.elapsedBaseSeconds;
     }
     showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
+    } finally {
+      manualTimerLogInFlightRef.current = false;
+      if (timerCompletionPendingRef.current) {
+        timerCompletionPendingRef.current = false;
+        await handleTimerComplete();
+      }
+    }
   };
 
   const handleToggleTimer = () => {
@@ -690,6 +709,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
 
   const handleResetTimer = () => {
     timerSessionVersionRef.current += 1;
+    timerCompletionPendingRef.current = false;
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
     setSecondsLeft((timerMode === 'focus' ? focusDuration : breakDuration) * 60);
@@ -697,6 +717,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
 
   const handleSwitchTimerMode = (mode) => {
     timerSessionVersionRef.current += 1;
+    timerCompletionPendingRef.current = false;
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
     setTimerMode(mode);
@@ -705,6 +726,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
 
   const handleApplyTimerSettings = (newFocus, newBreak) => {
     timerSessionVersionRef.current += 1;
+    timerCompletionPendingRef.current = false;
     const f = Math.min(120, Math.max(1, Number(newFocus) || 25));
     const b = Math.min(60, Math.max(1, Number(newBreak) || 5));
     setFocusDuration(f);
