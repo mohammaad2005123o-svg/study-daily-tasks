@@ -19,6 +19,19 @@ export const PREFERENCE_KEYS = Object.freeze({
   firstRunDone: 'sdt_first_run_done',
 });
 
+export const PREFERENCE_DEFAULTS = Object.freeze({
+  tasks: Object.freeze([]),
+  subjects: Object.freeze([]),
+  studyLogs: Object.freeze([]),
+  soundProfile: 'crystal',
+  soundEnabled: true,
+  reminderEnabled: false,
+  reminderTime: '19:00',
+  theme: 'light',
+  soundChoices: Object.freeze({ tap: 'soft-click' }),
+  firstRunDone: false,
+});
+
 const ALLOWED_KEYS = new Set(Object.values(PREFERENCE_KEYS));
 const JSON_KEYS = new Set([
   PREFERENCE_KEYS.tasks,
