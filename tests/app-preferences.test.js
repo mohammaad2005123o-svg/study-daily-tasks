@@ -117,10 +117,16 @@ test('only uploads valid local records that are absent from the cloud snapshot',
   const local = [
     { id: 'present', title: 'Old local copy' },
     { id: 'missing', title: 'Needs sync' },
+    { id: 'مهمة-١', title: 'Valid Unicode document ID' },
     { title: 'Legacy item without an ID' },
-    { id: 'bad/id', title: 'Invalid Firestore document ID' },
+    { id: 'bad/id', title: 'Slash is not allowed' },
+    { id: '.', title: 'Single dot is not allowed' },
+    { id: '..', title: 'Double dot is not allowed' },
+    { id: '__reserved__', title: 'Reserved ID pattern' },
+    { id: 'é'.repeat(751), title: 'Exceeds 1500 UTF-8 bytes' },
   ];
   assert.deepEqual(getLocalOnlyRecords(remote, local), [
     { id: 'missing', title: 'Needs sync' },
+    { id: 'مهمة-١', title: 'Valid Unicode document ID' },
   ]);
 });
