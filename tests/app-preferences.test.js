@@ -42,6 +42,7 @@ test('rejects unknown keys and invalid typed scalar values', () => {
   assert.equal(setPreference('unregistered_key', 'value'), false);
   assert.equal(setPreference(PREFERENCE_KEYS.theme, 'blue'), false);
   assert.equal(setPreference(PREFERENCE_KEYS.reminderTime, '25:90'), false);
+  assert.equal(setPreference(PREFERENCE_KEYS.reminderTime, '19:30'), true);
   assert.equal(setBooleanPreference(PREFERENCE_KEYS.soundEnabled, 'true'), false);
   assert.equal(setBooleanPreference(PREFERENCE_KEYS.soundEnabled, true), true);
   assert.equal(getBooleanPreference(PREFERENCE_KEYS.soundEnabled, false), true);
