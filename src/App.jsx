@@ -2269,20 +2269,25 @@ function App() {
     const startedAt = clock();
     setIsRefreshing(true);
     setPullDistance(0);
-    try {
-      if (typeof manualRefreshRef.current !== 'function') throw new Error('خدمة فحص التحديثات لم تجهز بعد.');
-      // Start the real version/network checks at the same point as the visible refresh state.
-      await manualRefreshRef.current();
-    } catch (error) {
-      console.warn('Manual refresh failed:', error);
-    } finally {
-      // Guarantee a full 4000ms visible refresh window, measured with a monotonic clock.
-      const remaining = Math.max(0, 4000 - (clock() - startedAt));
-      if (remaining) await new Promise(resolve => window.setTimeout(resolve, remaining));
-      setIsRefreshing(false);
-      setPullDistance(0);
-      refreshInFlightRef.current = false;
-    }
+
+    // Keep the real check independent from the four-second visual interaction window.
+    // A slow network must not stretch the gesture animation, and the ref lock prevents overlap.
+    const refreshOperation = (async () => {
+      try {
+        if (typeof manualRefreshRef.current !== 'function') throw new Error('خدمة فحص التحديثات لم تجهز بعد.');
+        await manualRefreshRef.current();
+      } catch (error) {
+        console.warn('Manual refresh failed:', error);
+      } finally {
+        refreshInFlightRef.current = false;
+      }
+    })();
+
+    const remaining = Math.max(0, 4000 - (clock() - startedAt));
+    if (remaining) await new Promise(resolve => window.setTimeout(resolve, remaining));
+    setIsRefreshing(false);
+    setPullDistance(0);
+    await refreshOperation;
   };
 
   const handleHomeTouchStart = event => {
