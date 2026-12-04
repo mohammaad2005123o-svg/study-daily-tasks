@@ -176,7 +176,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       </section>
       <section className="mb-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold"><Info className="h-4 w-4 text-indigo-500"/> معلومات التطبيق</h3>
-        <div className={"rounded-2xl border p-4 " + field}><div className="flex items-center justify-between text-xs"><span className="opacity-60">اسم التطبيق</span><b>Study Pharma</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">الإصدار</span><b>1.3.7</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">معرّف الحزمة</span><b dir="ltr" className="text-[10px]">com.study.dailytasks</b></div></div>
+        <div className={"rounded-2xl border p-4 " + field}><div className="flex items-center justify-between text-xs"><span className="opacity-60">اسم التطبيق</span><b>Study Pharma</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">الإصدار</span><b>1.3.10</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">معرّف الحزمة</span><b dir="ltr" className="text-[10px]">com.study.dailytasks</b></div></div>
       </section>
       <div className="mt-5 flex items-center justify-between rounded-xl bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-300"><span className="flex items-center gap-2"><Check className="h-4 w-4"/> تُحفظ تفضيلات الأصوات على هذا الجهاز</span></div>
       <button onClick={()=>{stopStudySound();onClose();}} className="mt-4 min-h-12 w-full rounded-xl bg-indigo-600 font-bold text-white">حفظ وإغلاق</button>
