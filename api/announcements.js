@@ -184,6 +184,19 @@ export default async function handler(req, res) {
         typeof body !== 'string' || !body.trim() || body.length > 2000) {
       return res.status(400).json({ error: 'Provide a unique id, title and message body' });
     }
+    // Atomic create-only claim: concurrent requests with the same event ID cannot
+    // both begin FCM fan-out. This intentionally prefers at-most-once attempts over
+    // duplicate pushes if the process dies after claiming an event.
+    const claimPath = 'push/idempotency/' + id + '.json';
+    try {
+      await put(claimPath, JSON.stringify({ id, state: 'claimed', claimedAt: new Date().toISOString() }), {
+        access: 'private', addRandomSuffix: false, allowOverwrite: false,
+        contentType: 'application/json; charset=utf-8', token: storageToken,
+      });
+    } catch (claimError) {
+      console.warn('Announcement event already claimed or claim unavailable:', id, claimError?.name || '');
+      return res.status(409).json({ ok: false, duplicate: true, id, message: 'هذا الإشعار قيد المعالجة أو سبق بدء إرساله. لن تتم إعادة الإرسال لتجنب التكرار.' });
+    }
     const current = await readBlob(ANNOUNCEMENT_PATH, storageToken);
     const currentItems = Array.isArray(current?.items) ? current.items : [];
     const existing = currentItems.find(item => item.id === id);
