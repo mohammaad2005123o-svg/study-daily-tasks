@@ -244,10 +244,12 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           set -euo pipefail
-          STORE_PASSWORD="$(openssl rand -hex 24)"
-          KEY_PASSWORD="$(openssl rand -hex 24)"
+          STORE_PASSWORD="$(openssl rand -hex 32)"
+          KEY_PASSWORD="$STORE_PASSWORD"
           KEY_ALIAS="pr-validation"
-          keytool -genkeypair -v -keystore android/app/pr-validation-key.jks -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Temporary PR Validation, OU=CI, O=Study By Orabi, C=TR"
+          echo "::add-mask::$STORE_PASSWORD"
+          echo "::add-mask::$KEY_PASSWORD"
+          keytool -genkeypair -v -storetype JKS -keystore android/app/pr-validation-key.jks -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Temporary PR Validation, OU=CI, O=Study By Orabi, C=TR"
           printf 'ANDROID_KEYSTORE_PASSWORD=%s\nANDROID_KEY_ALIAS=%s\nANDROID_KEY_PASSWORD=%s\n' "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" >> "$GITHUB_ENV"
           python - <<'PY'
           from pathlib import Path
