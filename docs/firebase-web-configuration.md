@@ -11,7 +11,7 @@ Copy `.env.example` to `.env.local` and populate the values from Firebase Consol
 
 ## Vercel and CI builds
 
-Add the same `VITE_FIREBASE_*` names as build environment variables in the relevant Vercel project and GitHub Actions environment. Rebuild after changing them; Vite embeds these public client values at build time.
+Add the same `VITE_FIREBASE_*` names as build environment variables in the relevant Vercel project. GitHub Actions does not inherit Vercel environment variables: for Android APK builds, add them separately under GitHub repository Settings → Secrets and variables → Actions → Variables, using the exact names below. The workflow maps those repository variables into the Vite build. Rebuild after changing them; Vite embeds these public client values at build time. If any required GitHub variable is absent, the APK workflow emits a warning and the resulting app remains local-only.
 
 Required: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, and `VITE_FIREBASE_APP_ID`.
 
