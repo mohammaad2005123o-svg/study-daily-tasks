@@ -5,7 +5,7 @@ import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snap
 import { getWholeElapsedMinutes, getRemainingTimerSeconds, removeCommittedTimerSegment } from './timer-state.js';
 import AppSettings from './AppSettings.jsx';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
-import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
+import { playStudySound, stopStudySound, requestStudyNotificationPermission, requestExactAlarmPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -311,8 +311,16 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const enableStudyNotifications = async () => {
     const permission = await requestStudyNotificationPermission();
     setNotificationPermission(permission);
-    if (permission !== 'granted') showToast('لم يتم منح إذن الإشعارات. فعّله من إعدادات Android.', 'info');
-    else showToast('تم تفعيل الإشعارات الصوتية.', 'success');
+    if (permission !== 'granted') {
+      showToast('لم يتم منح إذن الإشعارات. فعّله من إعدادات Android.', 'info');
+      return;
+    }
+    const exactAlarm = await requestExactAlarmPermission();
+    if (exactAlarm !== 'granted') {
+      showToast('الإشعارات مفعّلة، لكن لم يُمنح إذن التنبيهات الدقيقة. قد تتأخر بعض التنبيهات.', 'info');
+      return;
+    }
+    showToast('تم تفعيل الإشعارات والتنبيهات الدقيقة.', 'success');
   };
 
   const saveDailyReminder = async () => {
@@ -325,8 +333,14 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       const permission = await requestStudyNotificationPermission();
       setNotificationPermission(permission);
       if (permission !== 'granted') return showToast('اسمح بالإشعارات أولاً لتفعيل التذكير.', 'info');
+      const exactAlarm = await requestExactAlarmPermission();
       await scheduleDailyReminder(reminderTime);
-      showToast('تم جدولة التذكير اليومي على جهازك.', 'success');
+      showToast(
+        exactAlarm === 'granted'
+          ? 'تم جدولة التذكير اليومي بدقة على جهازك.'
+          : 'تمت جدولة التذكير، لكن قد يتأخر بسبب عدم منح إذن التنبيهات الدقيقة.',
+        exactAlarm === 'granted' ? 'success' : 'info'
+      );
     } catch (error) {
       console.warn('Could not save daily reminder:', error);
       showToast('تعذر حفظ التذكير اليومي. تحقق من الوقت وإذن الإشعارات ثم حاول مجدداً.', 'error');
@@ -2505,7 +2519,19 @@ function App() {
     };
   }, []);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
-  const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } setBooleanPreference(PREFERENCE_KEYS.firstRunDone, true); setSetupDone(true); };
+  const finishSetup = async ask => {
+    if (ask) {
+      const status = await requestStudyNotificationPermission();
+      setPermissionStatus(status);
+      if (status !== 'granted') return;
+      const exactAlarm = await requestExactAlarmPermission();
+      if (exactAlarm !== 'granted') {
+        console.info('Exact alarms are not enabled; Android may deliver scheduled notifications inexactly.');
+      }
+    }
+    setBooleanPreference(PREFERENCE_KEYS.firstRunDone, true);
+    setSetupDone(true);
+  };
   return (
     <div dir="rtl" className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
       {showSplash && <div className="sdt-splash" role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">study_ByOrabi</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
