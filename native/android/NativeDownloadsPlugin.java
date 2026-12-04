@@ -107,6 +107,12 @@ public class NativeDownloadsPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void resumePendingApkInstall(PluginCall call) {
+        recoverPendingApkInstall(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
     public void canInstallPackages(PluginCall call) {
         boolean allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getContext().getPackageManager().canRequestPackageInstalls();
         JSObject result = new JSObject();
