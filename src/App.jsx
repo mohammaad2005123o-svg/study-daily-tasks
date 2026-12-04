@@ -3,7 +3,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 const AppSettings = lazy(() => import('./AppSettings.jsx'));
 import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resolveThemeMode } from './app-preferences.js';
 import { Bell, DownloadCloud } from 'lucide-react';
-import { checkRemoteUpdate, notifyUpdaterReady, SERVER_BASE_URL } from './app-updates.js';
+import { checkRemoteUpdate, notifyUpdaterReady, scheduleRemoteUpdate, SERVER_BASE_URL } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
@@ -2156,28 +2156,60 @@ function App() {
       window.clearTimeout(recoveryTimer);
     };
   }, []);
-  useEffect(() => { notifyUpdaterReady().catch(error => console.warn('OTA ready signal:', error)); }, []);
   useEffect(() => {
     let active = true;
+    let refreshInFlight = false;
+    let readySignalled = false;
     const refreshServerData = async () => {
-      const results = await Promise.allSettled([
-        fetch(SERVER_BASE_URL + '/api/announcements', { cache: 'no-store' }).then(response => response.ok ? response.json() : { items: [] }),
-        checkRemoteUpdate(),
-      ]);
-      if (!active) return;
-      if (results[0].status === 'fulfilled') setAnnouncementItems(Array.isArray(results[0].value.items) ? results[0].value.items : []);
-      if (results[1].status === 'fulfilled') {
-        const update = results[1].value;
-        setUpdateInfo(update?.available ? update : null);
-        // Updates are detected and shown to the user, but never installed automatically
-        // during startup. This prevents incompatible OTA bundles from trapping the app
-        // in a reload loop or leaving the Android WebView on a blank screen.
+      if (refreshInFlight) return;
+      refreshInFlight = true;
+      try {
+        const results = await Promise.allSettled([
+          fetch(SERVER_BASE_URL + '/api/announcements', { cache: 'no-store' }).then(response => response.ok ? response.json() : { items: [] }),
+          checkRemoteUpdate(),
+        ]);
+        if (!active) return;
+        if (results[0].status === 'fulfilled') setAnnouncementItems(Array.isArray(results[0].value.items) ? results[0].value.items : []);
+        if (results[1].status === 'fulfilled') {
+          const update = results[1].value;
+          setUpdateInfo(update?.available ? update : null);
+          // OTA bundles are downloaded and queued for the next natural app restart.
+          // Native APK updates remain user-confirmed because Android does not allow
+          // ordinary apps to silently replace their own installed package.
+          if (update?.available && !update.fullUpdateRequired) {
+            try {
+              await scheduleRemoteUpdate(update);
+              console.info('OTA update downloaded and scheduled for next app launch:', update.version);
+            } catch (error) {
+              console.warn('Automatic OTA scheduling failed; keeping the current working bundle:', error);
+            }
+          }
+        }
+      } finally {
+        refreshInFlight = false;
       }
     };
-    refreshServerData().catch(error => console.warn('Server data refresh failed:', error));
-    const appStateListener = CapacitorApp.addListener('appStateChange', state => { if (state.isActive) refreshServerData(); });
-    const updatePoll = window.setInterval(() => { if (document.visibilityState === 'visible') refreshServerData(); }, 60 * 1000);
-    return () => { active = false; window.clearInterval(updatePoll); appStateListener.then(listener => listener.remove()).catch(() => {}); };
+    const bootstrap = async () => {
+      try {
+        await notifyUpdaterReady();
+        readySignalled = true;
+      } catch (error) {
+        console.warn('OTA ready signal:', error);
+      }
+      if (active) await refreshServerData();
+    };
+    bootstrap().catch(error => console.warn('Server data refresh failed:', error));
+    const appStateListener = CapacitorApp.addListener('appStateChange', state => {
+      if (state.isActive && readySignalled) refreshServerData().catch(error => console.warn('Foreground update check failed:', error));
+    });
+    const updatePoll = window.setInterval(() => {
+      if (readySignalled && document.visibilityState === 'visible') refreshServerData().catch(error => console.warn('Scheduled update check failed:', error));
+    }, 60 * 1000);
+    return () => {
+      active = false;
+      window.clearInterval(updatePoll);
+      appStateListener.then(listener => listener.remove()).catch(() => {});
+    };
   }, []);
   const seenAnnouncementIds = (() => { try { return JSON.parse(localStorage.getItem('sdt_seen_announcements') || '[]'); } catch { return []; } })();
   const unreadAnnouncementCount = announcementItems.filter(item => !seenAnnouncementIds.includes(item.id)).length;
