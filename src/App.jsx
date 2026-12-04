@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getPreference, setPreference, getJsonPreference, setJsonPreference, getBooleanPreference, setBooleanPreference } from './app-preferences.js';
+import { mergeRemoteWithLocal, getLocalOnlyRecords } from './data-sync.js';
 import AppSettings from './AppSettings.jsx';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -365,39 +366,58 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     const subjectsRef = collection(db, 'artifacts', appId, 'users', user.uid, 'subjects');
     const logsRef = collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs');
 
-    const unsubTasks = onSnapshot(
-      tasksRef,
-      (snapshot) => {
-        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setTasks(list);
-      },
-      (err) => {
-        console.error('Tasks listener error:', err);
-        setSyncError('حدث خطأ أثناء مزامنة المهام.');
-      }
-    );
+    // Do not let Firestore's initial cache snapshot overwrite device data.
+    // Wait for a server-confirmed snapshot; while offline, the local view remains intact.
+    const syncCollection = (collectionRef, preferenceKey, setter, collectionName) =>
+      onSnapshot(
+        collectionRef,
+        { includeMetadataChanges: true },
+        async (snapshot) => {
+          if (snapshot.metadata?.fromCache) return;
 
-    const unsubSubjects = onSnapshot(
-      subjectsRef,
-      (snapshot) => {
-        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setCustomSubjects(list);
-      },
-      (err) => {
-        console.error('Subjects listener error:', err);
-      }
-    );
+          const remoteList = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          // Anonymous Firebase sessions are the app's default local-first identity.
+          // Preserve their legacy device-only records and upload missing IDs to that
+          // same anonymous UID. Never merge the shared device cache into a named account.
+          if (user.isAnonymous) {
+            const localList = getJsonPreference(preferenceKey, PREFERENCE_DEFAULTS[
+              preferenceKey === PREFERENCE_KEYS.tasks ? 'tasks' :
+              preferenceKey === PREFERENCE_KEYS.subjects ? 'subjects' : 'studyLogs'
+            ]);
+            const mergedList = mergeRemoteWithLocal(remoteList, localList);
+            setter(mergedList);
 
-    const unsubLogs = onSnapshot(
-      logsRef,
-      (snapshot) => {
-        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setStudyLogs(list);
-      },
-      (err) => {
-        console.error('Study logs listener error:', err);
-      }
-    );
+            const localOnly = getLocalOnlyRecords(remoteList, localList);
+            if (localOnly.length) {
+              try {
+                await Promise.all(localOnly.map((item) => {
+                  const { id, ...data } = item;
+                  return setDoc(
+                    doc(db, 'artifacts', appId, 'users', user.uid, collectionName, id),
+                    data
+                  );
+                }));
+              } catch (err) {
+                console.error(`Could not sync local ${collectionName}:`, err);
+                setSyncError('بعض البيانات المحلية لم تكتمل مزامنتها بعد؛ بقيت محفوظة على الجهاز.');
+              }
+            }
+            return;
+          }
+
+          // A named account receives only its own server-side records. This avoids
+          // accidentally copying a previous device user's local data into the account.
+          setter(remoteList);
+        },
+        (err) => {
+          console.error(`${collectionName} listener error:`, err);
+          if (collectionName === 'tasks') setSyncError('حدث خطأ أثناء مزامنة المهام.');
+        }
+      );
+
+    const unsubTasks = syncCollection(tasksRef, PREFERENCE_KEYS.tasks, setTasks, 'tasks');
+    const unsubSubjects = syncCollection(subjectsRef, PREFERENCE_KEYS.subjects, setCustomSubjects, 'subjects');
+    const unsubLogs = syncCollection(logsRef, PREFERENCE_KEYS.studyLogs, setStudyLogs, 'studyLogs');
 
     return () => {
       unsubTasks();
