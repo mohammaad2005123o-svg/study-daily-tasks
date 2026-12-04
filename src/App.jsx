@@ -836,26 +836,14 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     const typedSubject = (taskForm.subjectName || '').trim();
     let resolvedSubject = [...ACTIVITY_PRESETS, ...DEFAULT_SUBJECTS, ...customSubjects]
       .find((subject) => subject.name.toLocaleLowerCase('ar') === typedSubject.toLocaleLowerCase('ar'));
+    let subjectNeedsCreation = false;
     if (typedSubject && !resolvedSubject) {
       resolvedSubject = {
         id: 'custom_' + Date.now(),
         name: typedSubject,
         color: SUBJECT_COLOR_PALETTE[customSubjects.length % SUBJECT_COLOR_PALETTE.length],
       };
-      if (user && db) {
-        try {
-          await setDoc(
-            doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id),
-            resolvedSubject
-          );
-        } catch (error) {
-          console.error('Could not save custom category:', error);
-          showToast('تعذر حفظ المادة الجديدة. لم يتم حفظ المهمة.', 'error');
-          return;
-        }
-      } else {
-        setCustomSubjects((prev) => [...prev, resolvedSubject]);
-      }
+      subjectNeedsCreation = true;
     }
     const payload = {
       title: trimmedTitle,
@@ -869,16 +857,27 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     if (editingTask) {
       if (user && db) {
         try {
-          await updateDoc(
+          const batch = writeBatch(db);
+          if (subjectNeedsCreation) {
+            batch.set(
+              doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id),
+              resolvedSubject
+            );
+          }
+          batch.update(
             doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', editingTask.id),
             payload
           );
+          await batch.commit();
         } catch (err) {
           console.error('Update task error:', err);
-          showToast('تعذر تحديث المهمة. تحقق من الاتصال وحاول مجدداً.', 'error');
+          showToast('تعذر تحديث المهمة أو حفظ المادة الجديدة. لم يتم تأكيد أي تغيير.', 'error');
           return;
         }
       } else {
+        if (subjectNeedsCreation) {
+          setCustomSubjects((prev) => [...prev, resolvedSubject]);
+        }
         setTasks((prev) =>
           prev.map((t) => (t.id === editingTask.id ? { ...t, ...payload } : t))
         );
@@ -893,16 +892,25 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       };
       if (user && db) {
         try {
-          await addDoc(
-            collection(db, 'artifacts', appId, 'users', user.uid, 'tasks'),
-            newTask
-          );
+          const batch = writeBatch(db);
+          if (subjectNeedsCreation) {
+            batch.set(
+              doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id),
+              resolvedSubject
+            );
+          }
+          const newTaskRef = doc(collection(db, 'artifacts', appId, 'users', user.uid, 'tasks'));
+          batch.set(newTaskRef, newTask);
+          await batch.commit();
         } catch (err) {
           console.error('Add task error:', err);
-          showToast('تعذرت إضافة المهمة. تحقق من الاتصال وحاول مجدداً.', 'error');
+          showToast('تعذرت إضافة المهمة أو حفظ المادة الجديدة. لم يتم تأكيد أي تغيير.', 'error');
           return;
         }
       } else {
+        if (subjectNeedsCreation) {
+          setCustomSubjects((prev) => [...prev, resolvedSubject]);
+        }
         setTasks((prev) => [...prev, { id: String(Date.now()), ...newTask }]);
       }
       showToast('تمت إضافة المهمة إلى جدولك.', 'success');
