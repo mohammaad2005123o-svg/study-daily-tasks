@@ -193,19 +193,28 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   // Persist local data only after the corresponding state hooks are initialized.
   // Keeping these effects below useState prevents a temporal-dead-zone crash on first render.
   useEffect(() => {
+    // Keep the shared legacy device cache untouched for named Firebase accounts.
+    // Their records belong to their UID; only local/anonymous sessions use this cache.
+    if (user && !user.isAnonymous) return;
     try { setJsonPreference(PREFERENCE_KEYS.tasks, tasks); }
     catch (error) { console.error('Could not persist tasks:', error); }
-  }, [tasks]);
+  }, [tasks, user]);
 
   useEffect(() => {
+    // Keep the shared legacy device cache untouched for named Firebase accounts.
+    // Their records belong to their UID; only local/anonymous sessions use this cache.
+    if (user && !user.isAnonymous) return;
     try { setJsonPreference(PREFERENCE_KEYS.subjects, customSubjects); }
     catch (error) { console.error('Could not persist subjects:', error); }
-  }, [customSubjects]);
+  }, [customSubjects, user]);
 
   useEffect(() => {
+    // Keep the shared legacy device cache untouched for named Firebase accounts.
+    // Their records belong to their UID; only local/anonymous sessions use this cache.
+    if (user && !user.isAnonymous) return;
     try { setJsonPreference(PREFERENCE_KEYS.studyLogs, studyLogs); }
     catch (error) { console.error('Could not persist study logs:', error); }
-  }, [studyLogs]);
+  }, [studyLogs, user]);
 
   // الفلاتر والبحث
   const [statusFilter, setStatusFilter] = useState('all'); // all | pending | completed
