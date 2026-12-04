@@ -11,7 +11,7 @@ import {
   subscribePreference,
 } from '../src/app-preferences.js';
 import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from '../src/data-sync.js';
-import { getWholeElapsedMinutes, removeCommittedTimerSegment } from '../src/timer-state.js';
+import { getWholeElapsedMinutes, getRemainingTimerSeconds, removeCommittedTimerSegment } from '../src/timer-state.js';
 import { createSerialQueue } from '../src/serial-queue.js';
 import { parseDailyReminderTime } from '../src/notification-time.js';
 
@@ -274,4 +274,14 @@ test('parses valid daily reminder times without accepting normalized invalid val
   for (const value of ['', '9:05', '24:00', '12:60', '12:5', '12:30:00', ' 12:30', '12:30x', null, 123]) {
     assert.equal(parseDailyReminderTime(value), null, String(value));
   }
+});
+
+
+test('reconciles timer remaining time from a wall-clock deadline', () => {
+  assert.equal(getRemainingTimerSeconds(10_000, 1_000), 9);
+  assert.equal(getRemainingTimerSeconds(10_000, 9_001), 1);
+  assert.equal(getRemainingTimerSeconds(10_000, 10_000), 0);
+  assert.equal(getRemainingTimerSeconds(10_000, 12_000), 0);
+  assert.equal(getRemainingTimerSeconds(Number.NaN, 1_000), 0);
+  assert.equal(getRemainingTimerSeconds(10_000, Number.POSITIVE_INFINITY), 0);
 });
