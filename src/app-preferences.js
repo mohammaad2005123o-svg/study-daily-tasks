@@ -46,6 +46,17 @@ function isAllowedKey(key) {
   return ALLOWED_KEYS.has(key);
 }
 
+function isValidJsonValue(key, value) {
+  if (value === null || value === undefined) return false;
+  if (key === PREFERENCE_KEYS.tasks || key === PREFERENCE_KEYS.subjects || key === PREFERENCE_KEYS.studyLogs) {
+    return Array.isArray(value);
+  }
+  if (key === PREFERENCE_KEYS.soundChoices) {
+    return typeof value === 'object' && !Array.isArray(value);
+  }
+  return false;
+}
+
 function isValidScalar(key, value) {
   if (value === null || value === undefined) return false;
   const normalized = String(value);
@@ -121,7 +132,7 @@ export function getJsonPreference(key, fallback) {
 
 /** Persist JSON-backed values without changing their existing storage keys. */
 export function setJsonPreference(key, value) {
-  if (!JSON_KEYS.has(key)) return false;
+  if (!JSON_KEYS.has(key) || !isValidJsonValue(key, value)) return false;
   try {
     const serialized = JSON.stringify(value);
     if (serialized === undefined) return false;
