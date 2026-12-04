@@ -39,8 +39,13 @@ export function getLocalOnlyRecords(remoteItems, localItems) {
       .filter(item => item && item.id != null)
       .map(item => String(item.id))
   );
-  return (Array.isArray(localItems) ? localItems : []).filter(
-    item => item && typeof item === 'object' &&
-      isValidFirestoreDocumentId(item.id) && !remoteIds.has(item.id)
-  );
+  const seenLocalIds = new Set();
+  const localOnly = [];
+  for (const item of (Array.isArray(localItems) ? localItems : [])) {
+    if (!item || typeof item !== 'object' || !isValidFirestoreDocumentId(item.id)) continue;
+    if (remoteIds.has(item.id) || seenLocalIds.has(item.id)) continue;
+    seenLocalIds.add(item.id);
+    localOnly.push(item);
+  }
+  return localOnly;
 }
