@@ -151,3 +151,48 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+  android-api34-smoke:
+    needs: android-debug-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download compiled debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: study-byorabi-android-native-qa
+          path: artifact
+
+      - name: Install and launch on Android API 34
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="artifact/app-debug.apk"
+            test -s "$APK"
+            adb wait-for-device
+            for attempt in $(seq 1 60); do
+              BOOTED="$(adb shell getprop sys.boot_completed | tr -d '\\r')"
+              if [ "$BOOTED" = "1" ]; then break; fi
+              sleep 2
+            done
+            test "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1"
+            adb install -r "$APK"
+            PACKAGE="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$APK")"
+            test "$PACKAGE" = "com.study.dailytasks"
+            adb shell am force-stop "$PACKAGE"
+            adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
+            sleep 15
+            PID="$(adb shell pidof "$PACKAGE" | tr -d '\\r')"
+            if [ -z "$PID" ]; then
+              adb logcat -d -t 2500
+              echo "Application process did not remain alive after launch" >&2
+              exit 1
+            fi
+            adb shell dumpsys activity activities | grep -F "$PACKAGE"
+            echo "PASS: installed and launched $PACKAGE on Android API 34; process=$PID"
