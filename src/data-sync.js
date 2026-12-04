@@ -1,4 +1,19 @@
 /**
+ * True only when a signed-in account is linked to the same UID that previously
+ * belonged to the app's anonymous session. This is not an account switch.
+ */
+export function isAnonymousAccountLink(previousUser, currentUser) {
+  return Boolean(
+    previousUser &&
+    currentUser &&
+    previousUser.uid &&
+    previousUser.uid === currentUser.uid &&
+    previousUser.isAnonymous === true &&
+    currentUser.isAnonymous === false
+  );
+}
+
+/**
  * Merge a confirmed cloud snapshot with device-local records.
  * Cloud values win for matching IDs; local-only records are retained.
  * Entries without IDs are retained locally but cannot be uploaded as documents.
