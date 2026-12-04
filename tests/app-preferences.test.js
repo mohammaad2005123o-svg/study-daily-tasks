@@ -96,7 +96,7 @@ test('receives cross-tab storage events', () => {
   unsubscribe();
 });
 
-test('preserves local-only records while cloud values win on matching IDs', async () => {
+test('preserves local-only records while cloud values win on matching IDs', () => {
   const remote = [
     { id: 'same', title: 'Cloud version' },
     { id: 'cloud-only', title: 'Cloud record' },
@@ -105,7 +105,6 @@ test('preserves local-only records while cloud values win on matching IDs', asyn
     { id: 'same', title: 'Older local version' },
     { id: 'local-only', title: 'Unsynced local record' },
   ];
-  const { mergeRemoteWithLocal } = await import('../src/data-sync.js');
   assert.deepEqual(mergeRemoteWithLocal(remote, local), [
     { id: 'same', title: 'Cloud version' },
     { id: 'cloud-only', title: 'Cloud record' },
@@ -113,8 +112,7 @@ test('preserves local-only records while cloud values win on matching IDs', asyn
   ]);
 });
 
-test('only uploads valid local records that are absent from the cloud snapshot', async () => {
-  const { getLocalOnlyRecords } = await import('../src/data-sync.js');
+test('only uploads valid local records that are absent from the cloud snapshot', () => {
   const remote = [{ id: 'present', title: 'Already synced' }];
   const local = [
     { id: 'present', title: 'Old local copy' },
