@@ -38,7 +38,7 @@ test('preserves legacy keys and scalar values', () => {
 });
 
 test('rejects unknown keys and invalid typed scalar values', () => {
-  installStorage();
+  const { values } = installStorage();
   assert.equal(setPreference('unregistered_key', 'value'), false);
   assert.equal(setPreference(PREFERENCE_KEYS.theme, 'blue'), false);
   assert.equal(setPreference(PREFERENCE_KEYS.reminderTime, '25:90'), false);
