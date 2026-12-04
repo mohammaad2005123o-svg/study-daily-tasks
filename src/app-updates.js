@@ -135,5 +135,7 @@ export async function getApkInstallPermission() {
 
 export async function requestApkInstallPermission() {
   if (!Capacitor.isNativePlatform()) throw new Error('هذه الصلاحية متاحة في تطبيق Android فقط.');
-  return NativeInstall.openInstallPermissionSettings();
+  const result = await NativeInstall.openInstallPermissionSettings();
+  if (result?.allowed) await NativeInstall.resumePendingApkInstall();
+  return result;
 }
