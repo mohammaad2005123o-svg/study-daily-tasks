@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'rea
 import { App as CapacitorApp } from '@capacitor/app';
 import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getPreference, setPreference, getJsonPreference, setJsonPreference, getBooleanPreference, setBooleanPreference } from './app-preferences.js';
 import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from './data-sync.js';
-import { removeCommittedTimerSegment } from './timer-state.js';
+import { getWholeElapsedMinutes, removeCommittedTimerSegment } from './timer-state.js';
 import AppSettings from './AppSettings.jsx';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
