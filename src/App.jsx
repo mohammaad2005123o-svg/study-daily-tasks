@@ -316,16 +316,21 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   };
 
   const saveDailyReminder = async () => {
-    if (!reminderEnabled) {
-      await cancelDailyReminder();
-      showToast('تم إيقاف التذكير اليومي.', 'info');
-      return;
+    try {
+      if (!reminderEnabled) {
+        await cancelDailyReminder();
+        showToast('تم إيقاف التذكير اليومي.', 'info');
+        return;
+      }
+      const permission = await requestStudyNotificationPermission();
+      setNotificationPermission(permission);
+      if (permission !== 'granted') return showToast('اسمح بالإشعارات أولاً لتفعيل التذكير.', 'info');
+      await scheduleDailyReminder(reminderTime);
+      showToast('تم جدولة التذكير اليومي على جهازك.', 'success');
+    } catch (error) {
+      console.warn('Could not save daily reminder:', error);
+      showToast('تعذر حفظ التذكير اليومي. تحقق من الوقت وإذن الإشعارات ثم حاول مجدداً.', 'error');
     }
-    const permission = await requestStudyNotificationPermission();
-    setNotificationPermission(permission);
-    if (permission !== 'granted') return showToast('اسمح بالإشعارات أولاً لتفعيل التذكير.', 'info');
-    await scheduleDailyReminder(reminderTime);
-    showToast('تم جدولة التذكير اليومي على جهازك.', 'success');
   };
 
   // إشعار مؤقت (Toast)
