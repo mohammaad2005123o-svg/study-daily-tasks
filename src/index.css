@@ -205,3 +205,46 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 .sdt-pharmacy-symbol { font-size:23px; }
 @media (max-width:768px) { button, a { transition:transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s ease, border-color .18s ease, color .18s ease; } }
 @media (prefers-reduced-motion:reduce) { .sdt-page-enter,.sdt-modal-enter,.sdt-notification-empty { animation:none !important; } }
+
+
+/* Precision pull-to-refresh: a four-second minimum progress track and calm haptics. */
+.sdt-pull-indicator {
+  z-index: 60; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 8px 10px; min-width: 190px; max-width: calc(100vw - 32px);
+  border-radius: 18px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  will-change: transform, opacity;
+}
+.sdt-pull-progress { display: block; flex: 0 0 100%; height: 3px; overflow: hidden; border-radius: 99px; background: currentColor; opacity: .18; }
+.sdt-pull-progress i { display: block; width: 100%; height: 100%; border-radius: inherit; background: currentColor; transform: scaleX(0); transform-origin: right center; animation: sdt-refresh-four-seconds 4s linear both; }
+@keyframes sdt-refresh-four-seconds { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* A persistent update marker only disappears when the installed version catches up. */
+.sdt-update-dot { box-shadow: 0 0 0 0 rgba(244,63,94,.48); animation: sdt-update-dot-pulse 1.8s ease-out infinite; }
+@keyframes sdt-update-dot-pulse { 0% { box-shadow: 0 0 0 0 rgba(244,63,94,.42); } 75%,100% { box-shadow: 0 0 0 7px rgba(244,63,94,0); } }
+
+/* Unified, low-cost scroll feel across nested lists, sheets and every section. */
+:where(main, [role="dialog"], [class*="overflow-y-auto"], [class*="overflow-auto"]) {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+:where(main, [role="dialog"], [class*="overflow-y-auto"], [class*="overflow-auto"]) :where(article, li, [role="listitem"]) {
+  transform-origin: 50% 60%;
+}
+@supports (animation-timeline: view()) {
+  :where(main, [role="dialog"], [class*="overflow-y-auto"], [class*="overflow-auto"]) :where(article, li, [role="listitem"]) {
+    animation: sdt-scroll-arrive linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 24%;
+  }
+}
+@keyframes sdt-scroll-arrive {
+  from { opacity: .62; translate: 0 13px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sdt-update-dot { animation: none !important; }
+  .sdt-pull-progress i { animation-duration: .01ms !important; }
+  :where(main, [role="dialog"], [class*="overflow-y-auto"], [class*="overflow-auto"]) { scroll-behavior: auto; }
+}
