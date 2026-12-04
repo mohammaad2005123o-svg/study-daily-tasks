@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-emulator-smoke-\${{ github.ref }}
+  group: android-emulator-smoke-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -169,7 +169,7 @@ jobs:
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: \${{ matrix.api-level }}
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: google_apis
           profile: pixel_2
@@ -204,4 +204,4 @@ jobs:
             sleep 8
             PID="$(adb shell pidof "$PACKAGE" | tr -d '\r')"
             test -n "$PID"
-            echo "PASS: installed and launched $PACKAGE on Android API \${{ matrix.api-level }}; process survived relaunch."
+            echo "PASS: installed and launched $PACKAGE on Android API ${{ matrix.api-level }}; process survived relaunch."
