@@ -187,3 +187,21 @@ button:active .sdt-icon-motion { animation: sdt-tile-open-pulse .52s cubic-bezie
 .sdt-home-screen { position:relative; }
 @keyframes sdt-pharmacy-flip { 0% { transform:rotateY(-38deg) scale(.94); } 100% { transform:rotateY(218deg) scale(1.08); } }
 @media (prefers-reduced-motion:reduce) { .sdt-pharmacy-symbol { animation:none; } }
+
+
+/* Cohesive navigation, tactile feedback and modal transitions (lightweight for Android). */
+.sdt-page-enter { animation: sdt-page-arrive .42s cubic-bezier(.2,.78,.2,1) both; transform-origin: 50% 42%; }
+.sdt-modal-enter { animation: sdt-modal-arrive .34s cubic-bezier(.2,.82,.25,1) both; }
+.sdt-notification-empty { animation: sdt-empty-arrive .48s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes sdt-page-arrive { from { opacity:0; transform:translate3d(0,15px,0) scale(.988); } 72% { opacity:1; transform:translate3d(0,-2px,0) scale(1.002); } to { opacity:1; transform:translate3d(0,0,0) scale(1); } }
+@keyframes sdt-modal-arrive { from { opacity:0; transform:translate3d(0,22px,0) scale(.985); } to { opacity:1; transform:translate3d(0,0,0) scale(1); } }
+@keyframes sdt-empty-arrive { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
+button:active, a:active, [role="button"]:active { transform:scale(.965); transition-duration:.09s !important; }
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2px solid #818cf8; outline-offset:3px; }
+.sdt-pull-indicator { position:fixed; top:76px; left:50%; max-width:calc(100vw - 36px); min-height:42px; white-space:nowrap; justify-content:center; padding:9px 16px; }
+.sdt-pull-indicator-light { color:#155e75; border-color:#67e8f9aa; background:rgba(255,255,255,.96); box-shadow:0 8px 26px #0e749022; }
+.sdt-pull-indicator-dark { color:#a5f3fc; border-color:#155e75; background:rgba(15,23,42,.96); box-shadow:0 8px 26px #02061788; }
+.sdt-pharmacy-symbol { font-size:23px; }
+@media (max-width:768px) { button, a { transition:transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s ease, border-color .18s ease, color .18s ease; } }
+@media (prefers-reduced-motion:reduce) { .sdt-page-enter,.sdt-modal-enter,.sdt-notification-empty { animation:none !important; } }
