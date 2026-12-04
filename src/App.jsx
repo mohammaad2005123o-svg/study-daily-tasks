@@ -420,7 +420,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         async (snapshot) => {
           if (!isActive || snapshot.metadata?.fromCache) return;
 
-          const remoteList = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));          // Anonymous Firebase sessions are the app's default local-first identity.
+          const remoteList = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
+          // Anonymous Firebase sessions are the app's default local-first identity.
           // Preserve their legacy device-only records and upload missing IDs to that
           // same anonymous UID. Never merge the shared device cache into a named account.
           if (user.isAnonymous) {
@@ -819,7 +820,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         console.error('Delete task error:', err);
       }
     } else {
-      setTasks((prev) => prev.filter((t) => t.id !== idToDelete));    }
+      setTasks((prev) => prev.filter((t) => t.id !== idToDelete));
+    }
 
     setDeleteConfirmTask(null);
     showToast('تم حذف المهمة.', 'info');
@@ -1218,7 +1220,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
                 darkMode ? 'text-slate-400' : 'text-slate-500'
               }`}
             >
-              الوقت المقدر: {formatMinutesArabic(stats.estimatedToday)}            </p>
+              الوقت المقدر: {formatMinutesArabic(stats.estimatedToday)}
+            </p>
           </div>
 
           {/* وقت الدراسة المسجل */}
@@ -1617,7 +1620,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
                   }`}
                   title="إعدادات المؤقت"
                 >
-                  <Settings className="w-4 h-4" />                </button>
+                  <Settings className="w-4 h-4" />
+                </button>
               </div>
 
               {/* إعدادات مدة التركيز والاستراحة */}
@@ -2016,7 +2020,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
                       setTaskForm((prev) => ({
                         ...prev,
                         estimatedMinutes: e.target.value,
-                      }))                    }
+                      }))
+                    }
                     className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
                       darkMode
                         ? 'bg-slate-800 border-slate-700 text-slate-100'
