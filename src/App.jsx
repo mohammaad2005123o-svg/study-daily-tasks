@@ -610,15 +610,19 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         1,
         Math.round(sessionElapsedSecondsRef.current / 60) || focusDuration
       );
-      sessionElapsedSecondsRef.current = 0;
       const logged = await logStudyMinutes(completedMins, linkedTaskId);
       if (logged) {
+        sessionElapsedSecondsRef.current = 0;
         showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
         if (soundEnabled) playStudySound('focus');
         showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
+        setTimerMode('break');
+        setSecondsLeft(breakDuration * 60);
+      } else {
+        // Keep the completed focus segment available for manual retry. Do not
+        // advance to a break while its study record has not been committed.
+        setSecondsLeft(0);
       }
-      setTimerMode('break');
-      setSecondsLeft(breakDuration * 60);
     } else {
       showToast('انتهت الاستراحة! حان وقت جولة تركيز جديدة.', 'info');
       if (soundEnabled) playStudySound('reminder');
