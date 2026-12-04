@@ -2236,9 +2236,10 @@ function App() {
     const appStateListener = CapacitorApp.addListener('appStateChange', state => {
       if (state.isActive && readySignalled) refreshServerData().catch(error => console.warn('Foreground update check failed:', error));
     });
+    // Check on launch and foreground transitions; keep only a low-frequency safety check.
     const updatePoll = window.setInterval(() => {
       if (readySignalled && document.visibilityState === 'visible') refreshServerData().catch(error => console.warn('Scheduled update check failed:', error));
-    }, 60 * 1000);
+    }, 6 * 60 * 60 * 1000);
     return () => {
       active = false;
       window.clearInterval(updatePoll);
@@ -2250,10 +2251,14 @@ function App() {
     setIsRefreshing(true);
     setPullDistance(0);
     try {
-      Promise.resolve().then(() => manualRefreshRef.current ? manualRefreshRef.current() : null)
-        .catch(error => console.warn('Manual refresh failed:', error));
-      await new Promise(resolve => window.setTimeout(resolve, 3000));
-    } finally { setIsRefreshing(false); setPullDistance(0); }
+      if (typeof manualRefreshRef.current !== 'function') throw new Error('خدمة فحص التحديثات لم تجهز بعد.');
+      await manualRefreshRef.current();
+    } catch (error) {
+      console.warn('Manual refresh failed:', error);
+    } finally {
+      setIsRefreshing(false);
+      setPullDistance(0);
+    }
   };
   const handleHomeTouchStart = event => {
     if (window.scrollY > 2 || event.touches.length !== 1 || isRefreshing) { pullStartRef.current = null; return; }
@@ -2377,7 +2382,7 @@ function App() {
           <div dir="ltr" className="absolute top-4 left-4 right-4 z-10 flex items-start justify-between gap-2">
             <div role="group" aria-label="روابط التطبيق السريعة" className="flex shrink-0 flex-col items-center gap-2">
               <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب" title="خدمة العملاء عبر واتساب" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-600 shadow-sm"><MessageCircle className="h-[18px] w-[18px]"/></a>
-              <button onClick={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} aria-label="تحديث التطبيق" title="تحديث التطبيق" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-300 bg-white text-cyan-700 shadow-sm"><DownloadCloud className="h-[19px] w-[19px]"/></button>
+              {(apkUpdateInfo?.available || updateInfo?.available) && <button onClick={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} aria-label="يتوفر تحديث جديد للتطبيق" title="يتوفر تحديث جديد" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-300 bg-white text-cyan-700 shadow-sm"><DownloadCloud className="h-[19px] w-[19px]"/><span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true"/></button>}
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
