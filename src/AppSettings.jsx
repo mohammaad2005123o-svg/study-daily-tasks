@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { playStudySound, stopStudySound, requestStudyNotificationPermission } from './study-notifications';
+import { checkLatestApkUpdate, downloadFullApkUpdate, getApkInstallPermission, requestApkInstallPermission } from './app-updates';
 
 const CATALOG = [
   { key: 'tap', title: 'نقرات الواجهة', detail: 'ضغط الأزرار والتنقل', options: [
@@ -29,6 +30,25 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
   const [permissionStatus, setPermissionStatus] = React.useState('جارٍ التحقق...');
   const [permissionBusy, setPermissionBusy] = React.useState(false);
   const [storageUsage, setStorageUsage] = React.useState('');
+  const [latestApk, setLatestApk] = React.useState(null);
+  const [installAllowed, setInstallAllowed] = React.useState(false);
+  const [updateBusy, setUpdateBusy] = React.useState(false);
+  const [updateMessage, setUpdateMessage] = React.useState('جارٍ التحقق من إصدار APK...');
+  const refreshApkStatus = React.useCallback(async () => {
+    try {
+      const [release, permission] = await Promise.all([checkLatestApkUpdate(), getApkInstallPermission()]);
+      setLatestApk(release);
+      setInstallAllowed(!!permission.allowed);
+      setUpdateMessage(release.available ? 'يتوفر إصدار APK أحدث من المثبّت حالياً.' : 'أنت تستخدم أحدث إصدار APK منشور.');
+      return release;
+    } catch (error) {
+      setUpdateMessage(error?.message || 'تعذّر فحص تحديث APK.');
+      return null;
+    }
+  }, []);
+  React.useEffect(() => {
+    if (mode === 'update' && Capacitor.isNativePlatform()) refreshApkStatus();
+  }, [mode, refreshApkStatus]);
   const refreshPermissionStatus = React.useCallback(async () => {
     try {
       if (Capacitor.isNativePlatform()) {
@@ -41,6 +61,36 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
   }, []);
   React.useEffect(() => { refreshPermissionStatus(); setStorageUsage(getStorageUsage()); }, [refreshPermissionStatus]);
   const requestPermissions = async () => { setPermissionBusy(true); try { await requestStudyNotificationPermission(); await refreshPermissionStatus(); } finally { setPermissionBusy(false); } };
+  const allowApkInstall = async () => {
+    setUpdateBusy(true);
+    try {
+      const result = await requestApkInstallPermission();
+      setInstallAllowed(!!result.allowed);
+      setUpdateMessage(result.allowed ? 'تم السماح بالتثبيت من هذا المصدر.' : 'فعّل خيار السماح من شاشة Android ثم ارجع إلى التطبيق.');
+    } catch (error) { setUpdateMessage(error?.message || 'تعذّر فتح إعداد الصلاحية.'); }
+    finally { setUpdateBusy(false); }
+  };
+  const downloadApk = async () => {
+    setUpdateBusy(true);
+    try {
+      let permission = await getApkInstallPermission();
+      if (!permission.allowed) {
+        const result = await requestApkInstallPermission();
+        setInstallAllowed(!!result.allowed);
+        setUpdateMessage(result.allowed ? 'تم منح الإذن. اضغط تنزيل APK مرة أخرى.' : 'اسمح بالتثبيت من هذا المصدر في إعدادات Android ثم عُد واضغط تنزيل APK.');
+        return;
+      }
+      const result = await downloadFullApkUpdate({ apkUrl: latestApk?.apkUrl });
+      setUpdateMessage('بدأ تنزيل ملف APK الحقيقي عبر مدير تنزيلات Android. سيظهر مُثبّت النظام عند اكتمال التنزيل.');
+      console.info('APK download queued:', result);
+    } catch (error) { setUpdateMessage(error?.message || 'تعذّر بدء تنزيل APK.'); }
+    finally { setUpdateBusy(false); }
+  };
+  const checkForUpdates = async () => {
+    setUpdateBusy(true);
+    try { await refreshApkStatus(); }
+    finally { setUpdateBusy(false); }
+  };
   const panel = darkMode ? 'bg-slate-900 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-900';
   const field = darkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-900';
   React.useEffect(() => () => stopStudySound(), []);
@@ -58,10 +108,29 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       </section>
       )}
       {mode === "update" && (
-      <section className={`rounded-2xl border p-6 text-center ${field}`}>
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-indigo-500/10 text-indigo-500"><DownloadCloud className="h-7 w-7"/></div>
-        <h3 className="mt-4 text-base font-black">Study Pharma</h3>
-        <p className="mt-2 text-xs leading-6 opacity-65">لا توجد تحديثات معلنة حالياً.</p>
+      <section className={`rounded-2xl border p-5 text-right ${field}`}>
+        <div className="flex items-center gap-3">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-indigo-500/10 text-indigo-500"><DownloadCloud className="h-6 w-6"/></div>
+          <div className="min-w-0 flex-1"><h3 className="text-base font-black">Study Pharma</h3><p className="mt-1 text-[11px] opacity-60">تحديثات التطبيق الأصلية وملفات APK</p></div>
+          <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-600">Android</span>
+        </div>
+        <div className="mt-4 rounded-xl border border-indigo-500/15 bg-indigo-500/5 p-3">
+          <p className="text-xs font-bold">حالة التحديث</p>
+          <p className="mt-2 text-xs leading-6" role="status">{updateMessage}</p>
+          {latestApk && <div className="mt-2 flex items-center justify-between text-[11px]"><span className="opacity-60">المثبت: {latestApk.installedVersion}</span><b dir="ltr">الأحدث: {latestApk.latestVersion}</b></div>}
+          {latestApk?.releaseNotes && <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-[10px] leading-5 opacity-60">{latestApk.releaseNotes}</p>}
+        </div>
+        <div className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
+          <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-amber-500"/><b className="text-xs">إذن تثبيت التحديثات</b></div>
+          <p className="mt-2 text-[11px] leading-5 opacity-70">{installAllowed ? 'الإذن ممنوح لهذا التطبيق.' : 'يتطلب Android موافقتك للسماح بتثبيت ملفات APK التي ينزّلها التطبيق.'}</p>
+          <button type="button" disabled={updateBusy || installAllowed} onClick={allowApkInstall} className="mt-3 min-h-10 w-full rounded-xl border border-amber-500/30 px-3 text-xs font-bold disabled:opacity-50">{installAllowed ? 'الإذن مفعّل' : 'فتح إعداد السماح بالتثبيت'}</button>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" disabled={updateBusy} onClick={checkForUpdates} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-indigo-500/30 px-3 text-xs font-bold disabled:opacity-50"><RefreshCw className="h-4 w-4"/>{updateBusy ? 'جارٍ الفحص...' : 'فحص التحديثات'}</button>
+          <button type="button" disabled={updateBusy || !latestApk?.apkUrl} onClick={downloadApk} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white disabled:opacity-50"><DownloadCloud className="h-4 w-4"/>تنزيل / تثبيت APK</button>
+        </div>
+        {latestApk?.releaseUrl && <a className="mt-3 inline-block text-[11px] font-bold text-indigo-500 underline" href={latestApk.releaseUrl} target="_blank" rel="noreferrer">تفاصيل الإصدار على GitHub</a>}
+        <p className="mt-3 text-[10px] leading-5 opacity-55">تحديثات الواجهة المتوافقة تُنزّل تلقائياً وتُفعّل عند إعادة فتح التطبيق. أما تحديث APK فيمر عبر مُثبّت Android ويحتاج موافقتك النهائية. رفض الإذن لا يمنع استخدام التطبيق.</p>
       </section>
       )}
       {mode !== "update" && (
