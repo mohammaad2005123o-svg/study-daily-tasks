@@ -88,3 +88,47 @@ export async function downloadFullApkUpdate(update = {}) {
     fileName: 'study-pharma-update.apk',
   });
 }
+
+const NativeInstall = registerPlugin('NativeDownloads');
+
+function compareVersions(left, right) {
+  const a = String(left || '0').replace(/^v/, '').split('.').map(part => Number.parseInt(part, 10) || 0);
+  const b = String(right || '0').replace(/^v/, '').split('.').map(part => Number.parseInt(part, 10) || 0);
+  for (let i = 0; i < 3; i += 1) {
+    if ((a[i] || 0) > (b[i] || 0)) return 1;
+    if ((a[i] || 0) < (b[i] || 0)) return -1;
+  }
+  return 0;
+}
+
+export async function checkLatestApkUpdate() {
+  const response = await fetch('https://api.github.com/repos/mohammaad2005123o-svg/study-daily-tasks/releases/latest', {
+    cache: 'no-store',
+    headers: { Accept: 'application/vnd.github+json' },
+  });
+  if (!response.ok) throw new Error('تعذّر الوصول إلى إصدار APK المنشور.');
+  const release = await response.json();
+  const asset = (release.assets || []).find(item => item.name === 'app-release.apk');
+  if (!asset?.browser_download_url) throw new Error('لم يُرفق ملف APK بإصدار GitHub الأخير.');
+  const installed = (await CapacitorUpdater.getBuiltinVersion())?.version || '0.0.0';
+  const latest = String(release.tag_name || '').replace(/^v/, '');
+  return {
+    available: compareVersions(latest, installed) > 0,
+    installedVersion: installed,
+    latestVersion: latest,
+    apkUrl: asset.browser_download_url,
+    releaseUrl: release.html_url,
+    releaseNotes: release.body || '',
+    publishedAt: release.published_at || null,
+  };
+}
+
+export async function getApkInstallPermission() {
+  if (!Capacitor.isNativePlatform()) return { allowed: false, unsupported: true };
+  return NativeInstall.canInstallPackages();
+}
+
+export async function requestApkInstallPermission() {
+  if (!Capacitor.isNativePlatform()) throw new Error('هذه الصلاحية متاحة في تطبيق Android فقط.');
+  return NativeInstall.openInstallPermissionSettings();
+}
