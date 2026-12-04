@@ -1,5 +1,5 @@
 import { list, del } from '@vercel/blob';
-import { createSign, timingSafeEqual, createDecipheriv, randomBytes } from 'node:crypto';
+import { createSign, timingSafeEqual, createDecipheriv } from 'node:crypto';
 
 function encryptionKey() {
   const key = Buffer.from(process.env.FCM_TOKEN_ENCRYPTION_KEY || '', 'base64');
