@@ -2250,10 +2250,9 @@ function App() {
     setIsRefreshing(true);
     setPullDistance(0);
     try {
-      await Promise.allSettled([
-        manualRefreshRef.current ? manualRefreshRef.current() : Promise.resolve(),
-        new Promise(resolve => window.setTimeout(resolve, 3000)),
-      ]);
+      Promise.resolve().then(() => manualRefreshRef.current ? manualRefreshRef.current() : null)
+        .catch(error => console.warn('Manual refresh failed:', error));
+      await new Promise(resolve => window.setTimeout(resolve, 3000));
     } finally { setIsRefreshing(false); setPullDistance(0); }
   };
   const handleHomeTouchStart = event => {
