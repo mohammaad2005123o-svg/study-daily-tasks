@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-emulator-smoke-${{ github.ref }}
+  group: android-emulator-smoke-\${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -75,7 +75,7 @@ jobs:
           import re
 
           config = Path("capacitor.config.ts").read_text()
-          match = re.search(r"appId\\s*:\\s*['\\\"]([^'\\\"]+)['\\\"]", config)
+          match = re.search(r"appId\s*:\s*['\"]([^'\"]+)['\"]", config)
           if not match:
               raise SystemExit("Could not determine Capacitor appId")
           app_id = match.group(1)
@@ -85,7 +85,7 @@ jobs:
               raise SystemExit("Generated Android Gradle file is missing")
           source = gradle.read_text()
           if "minSdkVersion 26" not in source:
-              source += "\\n\\n// Android 8.0 minimum compatibility for Study By Orabi\\nandroid {\\n    defaultConfig {\\n        minSdkVersion 26\\n    }\\n}\\n"
+              source += "\n\n// Android 8.0 minimum compatibility for Study By Orabi\nandroid {\n    defaultConfig {\n        minSdkVersion 26\n    }\n}\n"
               gradle.write_text(source)
 
           package_path = Path("android/app/src/main/java").joinpath(*app_id.split("."))
@@ -103,16 +103,16 @@ jobs:
           if "registerPlugin(NativeDownloadsPlugin.class)" not in source:
               source = source.replace(
                   "import com.getcapacitor.BridgeActivity;",
-                  "import android.os.Bundle;\\nimport com.getcapacitor.BridgeActivity;"
+                  "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;"
               )
               source = source.replace(
                   "public class MainActivity extends BridgeActivity {",
-                  "public class MainActivity extends BridgeActivity {\\n"
-                  "    @Override\\n"
-                  "    public void onCreate(Bundle savedInstanceState) {\\n"
-                  "        registerPlugin(NativeDownloadsPlugin.class);\\n"
-                  "        super.onCreate(savedInstanceState);\\n"
-                  "    }\\n"
+                  "public class MainActivity extends BridgeActivity {\n"
+                  "    @Override\n"
+                  "    public void onCreate(Bundle savedInstanceState) {\n"
+                  "        registerPlugin(NativeDownloadsPlugin.class);\n"
+                  "        super.onCreate(savedInstanceState);\n"
+                  "    }\n"
               )
               activity.write_text(source)
 
@@ -120,7 +120,7 @@ jobs:
           xml = manifest.read_text()
           exact_alarm = '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />'
           if exact_alarm not in xml:
-              xml = xml.replace("<application", exact_alarm + "\\n    <application", 1)
+              xml = xml.replace("<application", exact_alarm + "\n    <application", 1)
           manifest.write_text(xml)
           print(f"Configured {app_id} with Android API 26 minimum and native downloads bridge")
           PY
@@ -169,7 +169,7 @@ jobs:
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api-level }}
+          api-level: \${{ matrix.api-level }}
           arch: x86_64
           target: google_apis
           profile: pixel_2
@@ -181,18 +181,18 @@ jobs:
             test -s "$APK"
             adb wait-for-device
             for attempt in $(seq 1 60); do
-              BOOTED="$(adb shell getprop sys.boot_completed | tr -d '\\r')"
+              BOOTED="$(adb shell getprop sys.boot_completed | tr -d '\r')"
               if [ "$BOOTED" = "1" ]; then break; fi
               sleep 2
             done
-            test "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1"
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
             adb install -r "$APK"
             PACKAGE="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$APK")"
             test -n "$PACKAGE"
             adb shell am force-stop "$PACKAGE"
             adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
             sleep 15
-            PID="$(adb shell pidof "$PACKAGE" | tr -d '\\r')"
+            PID="$(adb shell pidof "$PACKAGE" | tr -d '\r')"
             if [ -z "$PID" ]; then
               adb logcat -d -t 2500
               echo "Application process did not remain alive after launch" >&2
@@ -202,6 +202,6 @@ jobs:
             adb shell am force-stop "$PACKAGE"
             adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
             sleep 8
-            PID="$(adb shell pidof "$PACKAGE" | tr -d '\\r')"
+            PID="$(adb shell pidof "$PACKAGE" | tr -d '\r')"
             test -n "$PID"
-            echo "PASS: installed and launched $PACKAGE on Android API ${{ matrix.api-level }}; process survived relaunch."
+            echo "PASS: installed and launched $PACKAGE on Android API \${{ matrix.api-level }}; process survived relaunch."
