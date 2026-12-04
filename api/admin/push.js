@@ -1,24 +1,17 @@
-import { list, put } from '@vercel/blob';
-import { createSign, timingSafeEqual, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { list, del } from '@vercel/blob';
+import { createSign, timingSafeEqual, createDecipheriv, randomBytes } from 'node:crypto';
 
-const TOKEN_PATH = 'push/device-tokens.json';
 function encryptionKey() {
   const key = Buffer.from(process.env.FCM_TOKEN_ENCRYPTION_KEY || '', 'base64');
   if (key.length !== 32) throw new Error('FCM token encryption key is not configured');
   return key;
 }
-function decryptTokens(envelope) {
-  if (!envelope || envelope.version !== 1) throw new Error('Unsupported token store format');
+function decryptDevice(envelope) {
+  if (!envelope || envelope.version !== 1) throw new Error('Unsupported device token format');
   const decipher = createDecipheriv('aes-256-gcm', encryptionKey(), Buffer.from(envelope.iv, 'base64'));
   decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
   const plain = Buffer.concat([decipher.update(Buffer.from(envelope.data, 'base64')), decipher.final()]);
   return JSON.parse(plain.toString('utf8'));
-}
-function encryptTokens(payload) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', encryptionKey(), iv);
-  const encrypted = Buffer.concat([cipher.update(JSON.stringify(payload), 'utf8'), cipher.final()]);
-  return { version: 1, iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: encrypted.toString('base64') };
 }
 
 const ADMIN_TOKEN = () => process.env.ANNOUNCEMENTS_ADMIN_TOKEN;
@@ -68,7 +61,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
   const expected = ADMIN_TOKEN();
-  const supplied = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const supplied = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
   if (!expected || !safeEqual(supplied, expected)) return res.status(401).json({ error: 'Unauthorized' });
   try {
     const { title, body, data } = req.body || {};
@@ -84,13 +77,30 @@ export default async function handler(req, res) {
     }
     const storageToken = process.env.BLOB_READ_WRITE_TOKEN;
     if (!storageToken) return res.status(503).json({ error: 'Push storage is not configured' });
-    const { blobs } = await list({ prefix: TOKEN_PATH, token: storageToken });
-    const blob = blobs.find(item => item.pathname === TOKEN_PATH);
-    if (!blob) return res.status(200).json({ ok: true, sent: 0, failed: 0 });
-    const storedResponse = await fetch(blob.url, { cache: 'no-store' });
-    if (!storedResponse.ok) throw new Error('Token store unavailable');
-    const stored = decryptTokens(await storedResponse.json());
-    const tokens = Array.isArray(stored.tokens) ? stored.tokens : [];
+
+    // Registration stores one AES-256-GCM encrypted blob per device under
+    // push/devices/<sha256(token)>.json. Read that exact namespace rather than
+    // the obsolete aggregate push/device-tokens.json format.
+    const { blobs } = await list({ prefix: 'push/devices/', token: storageToken });
+    const devices = [];
+    for (const blob of blobs) {
+      if (!blob.pathname.endsWith('.json')) continue;
+      const storedResponse = await fetch(blob.url, { cache: 'no-store' });
+      if (!storedResponse.ok) {
+        console.warn('Skipping unavailable encrypted FCM device record');
+        continue;
+      }
+      try {
+        const device = decryptDevice(await storedResponse.json());
+        if (device?.platform === 'android' && typeof device.token === 'string' && device.token.length >= 80) {
+          devices.push({ token: device.token, blobUrl: blob.url });
+        }
+      } catch (error) {
+        console.warn('Skipping invalid encrypted FCM device record:', error?.message || 'invalid record');
+      }
+    }
+    if (!devices.length) return res.status(200).json({ ok: true, sent: 0, failed: 0, registered: 0 });
+
     const accessToken = await getAccessToken(account);
     const safeData = data && typeof data === 'object' && !Array.isArray(data)
       ? Object.fromEntries(Object.entries(data).filter(([key, value]) =>
@@ -98,16 +108,14 @@ export default async function handler(req, res) {
         ).map(([key, value]) => [key, String(value)]))
       : {};
     let sent = 0;
-    const invalid = new Set();
-    for (let index = 0; index < tokens.length; index += 1) {
-      const item = tokens[index];
-      if (!item || typeof item.token !== 'string') continue;
+    const invalidBlobs = [];
+    for (const device of devices) {
       const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: {
-            token: item.token,
+            token: device.token,
             notification: { title: title.trim(), body: body.trim() },
             data: safeData,
             android: { priority: 'HIGH', notification: { channel_id: 'study_push_v6_signature' } },
@@ -117,19 +125,24 @@ export default async function handler(req, res) {
       if (response.ok) sent += 1;
       else {
         const failure = await response.json().catch(() => ({}));
-        const code = failure?.error?.details?.find(detail => detail.errorCode)?.errorCode;
-        if (['UNREGISTERED', 'INVALID_ARGUMENT'].includes(code)) invalid.add(item.token);
+        const details = failure?.error?.details || [];
+        const invalid = details.some(detail =>
+          ['UNREGISTERED', 'SENDER_ID_MISMATCH'].includes(detail.errorCode)
+        );
+        if (invalid) invalidBlobs.push(device.blobUrl);
         else console.error('FCM send failed:', response.status, failure?.error?.status || 'UNKNOWN');
       }
     }
-    if (invalid.size) {
-      const cleaned = tokens.filter(item => !invalid.has(item.token));
-      await put(TOKEN_PATH, JSON.stringify(encryptTokens({ tokens: cleaned, updatedAt: new Date().toISOString() })), {
-        access: 'public', addRandomSuffix: false, allowOverwrite: true,
-        contentType: 'application/json; charset=utf-8', token: storageToken,
-      });
+    if (invalidBlobs.length) {
+      await del(invalidBlobs, { token: storageToken });
     }
-    return res.status(200).json({ ok: true, sent, failed: tokens.length - sent, removedInvalid: invalid.size });
+    return res.status(200).json({
+      ok: true,
+      registered: devices.length,
+      sent,
+      failed: devices.length - sent,
+      removedInvalid: invalidBlobs.length,
+    });
   } catch (error) {
     console.error('FCM send failed:', error);
     return res.status(500).json({ error: 'Push send failed' });
