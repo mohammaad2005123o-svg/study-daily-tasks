@@ -255,6 +255,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [notificationPermission, setNotificationPermission] = useState('default');
   const sessionElapsedSecondsRef = useRef(0);
   const timerDeadlineRef = useRef(null);
+  const timerRunStartSecondsRef = useRef(0);
+  const timerRunElapsedBaseRef = useRef(0);
 
   useEffect(() => { localStorage.setItem('sdt_sound_enabled', String(soundEnabled)); }, [soundEnabled]);
   useEffect(() => { localStorage.setItem('sdt_sound_profile', soundProfile); }, [soundProfile]);
@@ -418,10 +420,13 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     }
     // Use a wall-clock deadline so Android can throttle the WebView in background
     // without making the visible countdown lose elapsed time.
-    timerDeadlineRef.current = Date.now() + Math.max(1, secondsLeft) * 1000;
+    timerRunStartSecondsRef.current = Math.max(0, secondsLeft);
+    timerRunElapsedBaseRef.current = sessionElapsedSecondsRef.current;
+    timerDeadlineRef.current = Date.now() + Math.max(1, timerRunStartSecondsRef.current) * 1000;
     let completed = false;
     const tick = () => {
       const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000));
+      sessionElapsedSecondsRef.current = timerRunElapsedBaseRef.current + timerRunStartSecondsRef.current - remaining;
       setSecondsLeft(remaining);
       if (remaining === 0 && !completed) {
         completed = true;
@@ -429,7 +434,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         handleTimerComplete();
       }
     };
-    const interval = setInterval(tick, 500);
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, linkedTaskId]);
 
@@ -508,6 +513,20 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     sessionElapsedSecondsRef.current = 0;
     logStudyMinutes(elapsedMins, linkedTaskId);
     showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
+  };
+
+  const handleToggleTimer = () => {
+    if (isTimerRunning) {
+      // Capture the exact remaining time at pause, rather than waiting for the next interval tick.
+      const remaining = timerDeadlineRef.current
+        ? Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000))
+        : secondsLeft;
+      sessionElapsedSecondsRef.current = timerRunElapsedBaseRef.current + timerRunStartSecondsRef.current - remaining;
+      setSecondsLeft(remaining);
+      setIsTimerRunning(false);
+      return;
+    }
+    setIsTimerRunning(true);
   };
 
   const handleResetTimer = () => {
@@ -1657,7 +1676,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
               {/* أزرار التحكم بالمؤقت */}
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setIsTimerRunning((prev) => !prev)}
+                  onClick={handleToggleTimer}
                   className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm text-white shadow-md transition-all active:scale-95 cursor-pointer ${
                     isTimerRunning
                       ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20'
