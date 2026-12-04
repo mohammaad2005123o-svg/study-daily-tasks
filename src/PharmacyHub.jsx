@@ -3,9 +3,10 @@ import { loadMicrobiologyQuestions } from './microbiology-questions.js';
 import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { resolveMaterialsApiBaseUrl } from './materials-api-url.js';
+import { isTrustedPdfMaterial, parseTrustedMaterialUrl } from './materials-file-url.js';
 
 const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة', 'القسم العملي'];
-// Configure VITE_MATERIALS_BASE_URL with the public HTTPS directory that hosts
+// Configure VITE_MATERIALS_API_BASE_URL with the public HTTPS API that hosts
 // the original PDFs. Keeping the base URL external avoids bundling ~147 MB in the APK.
 const MATERIAL_FILES = [];
 
@@ -97,10 +98,8 @@ function PDFReader({ file, zoom }) {
 
     (async () => {
       try {
-        const parsedUrl = new URL(file.url);
-        if (parsedUrl.protocol !== 'https:' ||
-            parsedUrl.hostname !== 'orhopdlwjosqup05.public.blob.vercel-storage.com' ||
-            file.contentType !== 'application/pdf') {
+        const parsedUrl = parseTrustedMaterialUrl(file.url);
+        if (!parsedUrl || file.contentType !== 'application/pdf') {
           throw new Error('مصدر PDF غير موثوق أو نوع الملف غير صحيح');
         }
 
@@ -254,7 +253,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     setMaterialsLoading(true);setMaterialsError('');
     fetch(`${resolveMaterialsApiBaseUrl({ configuredBaseUrl: import.meta.env.VITE_MATERIALS_API_BASE_URL })}/api/materials`,{headers:{Accept:'application/json'}})
       .then(async response=>{if(!response.ok)throw new Error('تعذّر جلب قائمة الملفات');return response.json();})
-      .then(async data=>{if(!live)return;const files=Array.isArray(data.files)?data.files:[];const normalized=files.filter(item=>{const name=String(item.pathname||item.name||'');let url;try{url=new URL(item.url);}catch{return false;}return /أحياء دقيقة|الأحياء الدقيقة|الاحياء الدقيقة|احياء دقيقة|الأحياء الدقيقه/.test(name)&&item.contentType==='application/pdf'&&url.protocol==='https:'&&url.hostname==='orhopdlwjosqup05.public.blob.vercel-storage.com';}).map((item,index)=>({...item,id:item.pathname||item.url||String(index),name:item.pathname?.split('/').pop()||item.name||'ملف PDF'}));setMaterials(normalized);})
+      .then(async data=>{if(!live)return;const files=Array.isArray(data.files)?data.files:[];const normalized=files.filter(item=>{const name=String(item.pathname||item.name||'');let url;try{url=new URL(item.url);}catch{return false;}return /أحياء دقيقة|الأحياء الدقيقة|الاحياء الدقيقة|احياء دقيقة|الأحياء الدقيقه/.test(name)&&isTrustedPdfMaterial(item);}).map((item,index)=>({...item,id:item.pathname||item.url||String(index),name:item.pathname?.split('/').pop()||item.name||'ملف PDF'}));setMaterials(normalized);})
       .catch(error=>{console.error(error);if(live)setMaterialsError('تعذّر الاتصال بمخزن الملفات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');})
       .finally(()=>{if(live)setMaterialsLoading(false);});
     return()=>{live=false;};
@@ -269,10 +268,8 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       .slice(0, 160);
     setDownloadState(previous => ({ ...previous, [item.id]: { loading: true, error: '' } }));
     try {
-      const parsedUrl = new URL(item.url);
-      if (parsedUrl.protocol !== 'https:' ||
-          parsedUrl.hostname !== 'orhopdlwjosqup05.public.blob.vercel-storage.com' ||
-          item.contentType !== 'application/pdf') {
+      const parsedUrl = parseTrustedMaterialUrl(item.url);
+      if (!parsedUrl || item.contentType !== 'application/pdf') {
         throw new Error('مصدر الملف غير صالح');
       }
       if (Capacitor.getPlatform() === 'android') {
@@ -310,9 +307,8 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
 
   const openMaterialExternally = item => {
     try {
-      const parsedUrl = new URL(item.url);
-      if (parsedUrl.protocol !== 'https:' ||
-          parsedUrl.hostname !== 'orhopdlwjosqup05.public.blob.vercel-storage.com') {
+      const parsedUrl = parseTrustedMaterialUrl(item.url);
+      if (!parsedUrl) {
         throw new Error('مصدر الملف غير صالح');
       }
       window.open(parsedUrl.href, Capacitor.isNativePlatform() ? '_system' : '_blank');
