@@ -316,8 +316,9 @@ jobs:
       - name: Package Android Studio project without signing credentials
         run: |
           set -euo pipefail
-          rm -f android/app/upload-key.jks android/app/pr-validation-key.jks android/local.properties
-          rm -rf android/.gradle android/app/build android/build
+          rm -f android/app/upload-key.jks android/app/pr-validation-key.jks
+          find android -type f -name local.properties -delete
+          find android -type d \( -name build -o -name .gradle \) -prune -exec rm -rf {} +
           cat > android/PROJECT_BUILD_NOTES.txt <<'EOF'
           Study By Orabi — Android Studio project
 
