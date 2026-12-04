@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
-import { PREFERENCE_KEYS, getPreference, setPreference, getJsonPreference, setJsonPreference, getBooleanPreference, setBooleanPreference } from './app-preferences.js';
+import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getPreference, setPreference, getJsonPreference, setJsonPreference, getBooleanPreference, setBooleanPreference } from './app-preferences.js';
 import AppSettings from './AppSettings.jsx';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -179,15 +179,15 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [syncError, setSyncError] = useState(null);
 
   // حالة السمة (فاتح / داكن)
-  const [soundProfile, setSoundProfile] = useState(() => getPreference(PREFERENCE_KEYS.soundProfile, 'crystal'));
+  const [soundProfile, setSoundProfile] = useState(() => getPreference(PREFERENCE_KEYS.soundProfile, PREFERENCE_DEFAULTS.soundProfile));
 
   // التاريخ المحدد حالياً
   const [selectedDate, setSelectedDate] = useState(() => formatDateKey(new Date()));
 
   // البيانات المخزنة من Firebase
-  const [tasks, setTasks] = useState(() => readLocalData('sdt_tasks', []));
-  const [customSubjects, setCustomSubjects] = useState(() => readLocalData('sdt_subjects', []));
-  const [studyLogs, setStudyLogs] = useState(() => readLocalData('sdt_logs', []));
+  const [tasks, setTasks] = useState(() => readLocalData(PREFERENCE_KEYS.tasks, PREFERENCE_DEFAULTS.tasks));
+  const [customSubjects, setCustomSubjects] = useState(() => readLocalData(PREFERENCE_KEYS.subjects, PREFERENCE_DEFAULTS.subjects));
+  const [studyLogs, setStudyLogs] = useState(() => readLocalData(PREFERENCE_KEYS.studyLogs, PREFERENCE_DEFAULTS.studyLogs));
 
   // Persist local data only after the corresponding state hooks are initialized.
   // Keeping these effects below useState prevents a temporal-dead-zone crash on first render.
@@ -245,9 +245,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [linkedTaskId, setLinkedTaskId] = useState('');
   const [showTimerSettings, setShowTimerSettings] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.soundEnabled, true));
-  const [reminderEnabled, setReminderEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.reminderEnabled, false));
-  const [reminderTime, setReminderTime] = useState(() => getPreference(PREFERENCE_KEYS.reminderTime, '19:00'));
+  const [soundEnabled, setSoundEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.soundEnabled, PREFERENCE_DEFAULTS.soundEnabled));
+  const [reminderEnabled, setReminderEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.reminderEnabled, PREFERENCE_DEFAULTS.reminderEnabled));
+  const [reminderTime, setReminderTime] = useState(() => getPreference(PREFERENCE_KEYS.reminderTime, PREFERENCE_DEFAULTS.reminderTime));
   const [notificationPermission, setNotificationPermission] = useState('default');
   const sessionElapsedSecondsRef = useRef(0);
   const timerDeadlineRef = useRef(null);
@@ -2163,14 +2163,14 @@ function App() {
   const [section, setSection] = useState('home');
   const [showSplash, setShowSplash] = useState(true);
   useEffect(() => { const timer = window.setTimeout(() => setShowSplash(false), 1750); return () => window.clearTimeout(timer); }, []);
-  const [darkMode, setDarkMode] = useState(() => getPreference(PREFERENCE_KEYS.theme, 'light') === 'dark');
+  const [darkMode, setDarkMode] = useState(() => getPreference(PREFERENCE_KEYS.theme, PREFERENCE_DEFAULTS.theme) === 'dark');
   const [showAppSettings, setShowAppSettings] = useState(false);
   const [soundChoices, setSoundChoices] = useState(() => {
-    const saved = getJsonPreference(PREFERENCE_KEYS.soundChoices, {});
+    const saved = getJsonPreference(PREFERENCE_KEYS.soundChoices, PREFERENCE_DEFAULTS.soundChoices);
     return { ...saved, tap: saved.tap || 'soft-click' };
   });
   useEffect(() => { setJsonPreference(PREFERENCE_KEYS.soundChoices, soundChoices); }, [soundChoices]);
-  const [setupDone, setSetupDone] = useState(() => getBooleanPreference(PREFERENCE_KEYS.firstRunDone, false));
+  const [setupDone, setSetupDone] = useState(() => getBooleanPreference(PREFERENCE_KEYS.firstRunDone, PREFERENCE_DEFAULTS.firstRunDone));
   const [permissionStatus, setPermissionStatus] = useState('default');
   useEffect(() => {
     const isEditableTarget = target =>
