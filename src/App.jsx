@@ -23,6 +23,7 @@ import {
   onSnapshot,
   setDoc,
   writeBatch,
+  increment,
 } from 'firebase/firestore';
 import {
   BookOpen,
@@ -582,7 +583,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
           if (targetTask) {
             batch.update(
               doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', taskId),
-              { loggedMinutes: (targetTask.loggedMinutes || 0) + minutes }
+              { loggedMinutes: increment(minutes) }
             );
           }
         }
