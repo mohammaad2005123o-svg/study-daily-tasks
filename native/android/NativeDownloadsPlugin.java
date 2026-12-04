@@ -12,7 +12,7 @@ import android.os.Build;
 import android.os.Environment;
 
 import com.getcapacitor.JSObject;
-import com.getcapacitor.ActivityResult;
+import androidx.activity.result.ActivityResult;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
