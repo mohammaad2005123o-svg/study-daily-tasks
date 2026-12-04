@@ -10,6 +10,7 @@ import {
   setBooleanPreference,
   subscribePreference,
 } from '../src/app-preferences.js';
+import { mergeRemoteWithLocal, getLocalOnlyRecords } from '../src/data-sync.js';
 
 function installStorage() {
   const values = new Map();
@@ -93,4 +94,35 @@ test('receives cross-tab storage events', () => {
   }
   assert.deepEqual(updates, ['dark']);
   unsubscribe();
+});
+
+test('preserves local-only records while cloud values win on matching IDs', async () => {
+  const remote = [
+    { id: 'same', title: 'Cloud version' },
+    { id: 'cloud-only', title: 'Cloud record' },
+  ];
+  const local = [
+    { id: 'same', title: 'Older local version' },
+    { id: 'local-only', title: 'Unsynced local record' },
+  ];
+  const { mergeRemoteWithLocal } = await import('../src/data-sync.js');
+  assert.deepEqual(mergeRemoteWithLocal(remote, local), [
+    { id: 'same', title: 'Cloud version' },
+    { id: 'cloud-only', title: 'Cloud record' },
+    { id: 'local-only', title: 'Unsynced local record' },
+  ]);
+});
+
+test('only uploads valid local records that are absent from the cloud snapshot', async () => {
+  const { getLocalOnlyRecords } = await import('../src/data-sync.js');
+  const remote = [{ id: 'present', title: 'Already synced' }];
+  const local = [
+    { id: 'present', title: 'Old local copy' },
+    { id: 'missing', title: 'Needs sync' },
+    { title: 'Legacy item without an ID' },
+    { id: 'bad/id', title: 'Invalid Firestore document ID' },
+  ];
+  assert.deepEqual(getLocalOnlyRecords(remote, local), [
+    { id: 'missing', title: 'Needs sync' },
+  ]);
 });
