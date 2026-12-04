@@ -144,3 +144,29 @@ test('deduplicates local upload candidates by ID and preserves the first record'
     { id: 'another', title: 'Another record' },
   ]);
 });
+
+
+test('enforces Firestore document ID byte limit at the exact boundary', () => {
+  const atLimit = 'a'.repeat(1500);
+  const overLimit = 'a'.repeat(1501);
+  assert.deepEqual(getLocalOnlyRecords([], [
+    { id: atLimit, title: 'At the documented byte limit' },
+    { id: overLimit, title: 'Over the documented byte limit' },
+  ]), [
+    { id: atLimit, title: 'At the documented byte limit' },
+  ]);
+});
+
+test('merges malformed and repeated local entries without duplicating valid IDs', () => {
+  const local = [
+    null,
+    'not a record',
+    { id: 'local-1', title: 'First copy' },
+    { id: 'local-1', title: 'Repeated copy' },
+    { title: 'Legacy record without an ID' },
+  ];
+  assert.deepEqual(mergeRemoteWithLocal([], local), [
+    { id: 'local-1', title: 'First copy' },
+    { title: 'Legacy record without an ID' },
+  ]);
+});
