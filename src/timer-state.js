@@ -22,3 +22,9 @@ export function removeCommittedTimerSegment(
     elapsedBaseSeconds: Math.max(0, currentBase - committed),
   };
 }
+
+/** Return only complete elapsed minutes; partial minutes stay uncommitted. */
+export function getWholeElapsedMinutes(elapsedSeconds) {
+  if (!Number.isFinite(elapsedSeconds)) return 0;
+  return Math.max(0, Math.floor(Math.max(0, elapsedSeconds) / 60));
+}
