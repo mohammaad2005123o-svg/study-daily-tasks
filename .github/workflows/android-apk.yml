@@ -211,6 +211,7 @@ jobs:
           test -n "$ANDROID_KEY_PASSWORD"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-key.jks
           keytool -list -keystore android/app/upload-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          printf 'ANDROID_KEYSTORE_PASSWORD=%s\nANDROID_KEY_ALIAS=%s\nANDROID_KEY_PASSWORD=%s\n' "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
           python - <<'PY'
           from pathlib import Path
           path = Path("android/app/build.gradle")
@@ -247,7 +248,7 @@ jobs:
           KEY_PASSWORD="$(openssl rand -hex 24)"
           KEY_ALIAS="pr-validation"
           keytool -genkeypair -v -keystore android/app/pr-validation-key.jks -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Temporary PR Validation, OU=CI, O=Study By Orabi, C=TR"
-          printf 'PR_KEYSTORE_PASSWORD=%s\nPR_KEY_ALIAS=%s\nPR_KEY_PASSWORD=%s\n' "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" >> "$GITHUB_ENV"
+          printf 'ANDROID_KEYSTORE_PASSWORD=%s\nANDROID_KEY_ALIAS=%s\nANDROID_KEY_PASSWORD=%s\n' "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" >> "$GITHUB_ENV"
           python - <<'PY'
           from pathlib import Path
           path = Path("android/app/build.gradle")
@@ -278,10 +279,6 @@ jobs:
 
       - name: Build signed release APK
         working-directory: android
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'pull_request' && env.PR_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ github.event_name == 'pull_request' && env.PR_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ github.event_name == 'pull_request' && env.PR_KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           chmod +x gradlew
