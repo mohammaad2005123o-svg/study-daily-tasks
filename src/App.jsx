@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getPreference, setPreference, getJsonPreference, setJsonPreference, getBooleanPreference, setBooleanPreference } from './app-preferences.js';
-import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink } from './data-sync.js';
+import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from './data-sync.js';
 import AppSettings from './AppSettings.jsx';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -378,7 +378,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         }
       }
 
-      previousUserRef.current = currentUser;
+      previousUserRef.current = snapshotAuthIdentity(currentUser);
       setUser(currentUser);
     };
 
@@ -405,7 +405,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       // Seed React with the settled identity before enabling local persistence.
       // The observer's initial callback will then be an idempotent same-user update.
       const initialUser = auth.currentUser;
-      previousUserRef.current = initialUser;
+      previousUserRef.current = snapshotAuthIdentity(initialUser);
       setUser(initialUser);
       unsubscribe = onAuthStateChanged(auth, handleAuthStateChange);
       setAuthLoading(false);
