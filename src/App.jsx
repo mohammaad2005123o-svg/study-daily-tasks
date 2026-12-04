@@ -3,10 +3,10 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 const AppSettings = lazy(() => import('./AppSettings.jsx'));
 import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resolveThemeMode } from './app-preferences.js';
-import { Bell, DownloadCloud, RefreshCw } from 'lucide-react';
-import { checkRemoteUpdate, notifyUpdaterReady, scheduleRemoteUpdate, SERVER_BASE_URL, getApkInstallPermission, requestApkInstallPermission } from './app-updates.js';
+import { DownloadCloud, RefreshCw } from 'lucide-react';
+import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
-import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
+import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -2145,10 +2145,10 @@ function App() {
   const [section, setSection] = useState('home');
   const [showSplash, setShowSplash] = useState(true);
   const [splashExiting, setSplashExiting] = useState(false);
-  const [announcementItems, setAnnouncementItems] = useState([]);
-  const [showAnnouncements, setShowAnnouncements] = useState(false);
+  const [apkUpdateInfo, setApkUpdateInfo] = useState(null);
   const [updateInfo, setUpdateInfo] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [pullDistance, setPullDistance] = useState(0);
   const [showInstallConsent, setShowInstallConsent] = useState(false);
   const [installConsentBusy, setInstallConsentBusy] = useState(false);
   const manualRefreshRef = useRef(null);
@@ -2200,14 +2200,11 @@ function App() {
       if (refreshInFlight) return;
       refreshInFlight = true;
       try {
-        const results = await Promise.allSettled([
-          fetch(SERVER_BASE_URL + '/api/announcements', { cache: 'no-store' }).then(response => response.ok ? response.json() : { items: [] }),
-          checkRemoteUpdate(),
-        ]);
+        const results = await Promise.allSettled([checkRemoteUpdate(), checkLatestApkUpdate()]);
         if (!active) return;
-        if (results[0].status === 'fulfilled') setAnnouncementItems(Array.isArray(results[0].value.items) ? results[0].value.items : []);
-        if (results[1].status === 'fulfilled') {
-          const update = results[1].value;
+        if (results[1].status === 'fulfilled') setApkUpdateInfo(results[1].value);
+        if (results[0].status === 'fulfilled') {
+          const update = results[0].value;
           setUpdateInfo(update?.available ? update : null);
           // OTA bundles are downloaded and queued for the next natural app restart.
           // Native APK updates remain user-confirmed because Android does not allow
@@ -2251,27 +2248,34 @@ function App() {
   const runManualRefresh = async () => {
     if (isRefreshing) return;
     setIsRefreshing(true);
+    setPullDistance(0);
     try {
-      if (manualRefreshRef.current) await manualRefreshRef.current();
-    } finally { setIsRefreshing(false); }
+      await Promise.allSettled([
+        manualRefreshRef.current ? manualRefreshRef.current() : Promise.resolve(),
+        new Promise(resolve => window.setTimeout(resolve, 3000)),
+      ]);
+    } finally { setIsRefreshing(false); setPullDistance(0); }
   };
   const handleHomeTouchStart = event => {
-    if (window.scrollY > 2 || event.touches.length !== 1) { pullStartRef.current = null; return; }
+    if (window.scrollY > 2 || event.touches.length !== 1 || isRefreshing) { pullStartRef.current = null; return; }
     pullStartRef.current = { y: event.touches[0].clientY, x: event.touches[0].clientX };
+  };
+  const handleHomeTouchMove = event => {
+    const start = pullStartRef.current;
+    if (!start || !event.touches?.length || window.scrollY > 2) return;
+    const dy = event.touches[0].clientY - start.y;
+    const dx = Math.abs(event.touches[0].clientX - start.x);
+    if (dy > 0 && dx < 55) setPullDistance(Math.min(112, Math.pow(dy, 0.82) * 2.15));
+    else if (dx >= 55) { pullStartRef.current = null; setPullDistance(0); }
   };
   const handleHomeTouchEnd = event => {
     const start = pullStartRef.current;
     pullStartRef.current = null;
-    if (!start || !event.changedTouches?.length) return;
+    if (!start || !event.changedTouches?.length) { setPullDistance(0); return; }
     const dy = event.changedTouches[0].clientY - start.y;
     const dx = Math.abs(event.changedTouches[0].clientX - start.x);
-    if (dy > 78 && dx < 65 && window.scrollY <= 2) runManualRefresh();
-  };
-  const seenAnnouncementIds = (() => { try { return JSON.parse(localStorage.getItem('sdt_seen_announcements') || '[]'); } catch { return []; } })();
-  const unreadAnnouncementCount = announcementItems.filter(item => !seenAnnouncementIds.includes(item.id)).length;
-  const openAnnouncements = () => {
-    try { localStorage.setItem('sdt_seen_announcements', JSON.stringify(announcementItems.map(item => item.id))); } catch {}
-    setShowAnnouncements(true);
+    if (dy > 58 && dx < 65 && window.scrollY <= 2) runManualRefresh();
+    else setPullDistance(0);
   };
   const [appPreferences, setAppPreferences] = useState(() => readAppPreferences());
   const [darkMode, setDarkModeState] = useState(() => resolveThemeMode(readAppPreferences().themeMode, typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches));
@@ -2300,6 +2304,7 @@ function App() {
   const [soundChoices, setSoundChoices] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); return { ...DEFAULT_SOUND_CHOICES, ...saved, ...Object.fromEntries(Object.entries(DEFAULT_SOUND_CHOICES).map(([key, value]) => [key, saved[key] && saved[key] !== 'classic' ? saved[key] : value])) }; } catch { return { ...DEFAULT_SOUND_CHOICES }; } });
   useEffect(() => { localStorage.setItem('sdt_sound_choices', JSON.stringify(soundChoices)); }, [soundChoices]);
   const [setupDone, setSetupDone] = useState(() => localStorage.getItem('sdt_first_run_done') === 'true');
+  useEffect(() => { if (setupDone) initializeRemotePushNotifications(false).catch(error => console.warn('Push setup:', error)); }, [setupDone]);
   const [permissionStatus, setPermissionStatus] = useState('default');
   useEffect(() => {
     const isEditableTarget = target =>
@@ -2336,10 +2341,8 @@ function App() {
   }, []);
   const sectionRef = useRef(section);
   const settingsOpenRef = useRef(showAppSettings);
-  const announcementsOpenRef = useRef(showAnnouncements);
   sectionRef.current = section;
   settingsOpenRef.current = showAppSettings;
-  announcementsOpenRef.current = showAnnouncements;
   useEffect(() => {
     const onPopState = event => {
       stopStudySound();
@@ -2347,7 +2350,6 @@ function App() {
       else if (!event.state?.pharmacyPage) setSection('home');
     };
     const onNativeBack = () => {
-      if (announcementsOpenRef.current) { setShowAnnouncements(false); return; }
       if (settingsOpenRef.current) { setShowAppSettings(false); return; }
       const internalBack = new Event('sdt:back', { cancelable: true });
       window.dispatchEvent(internalBack);
@@ -2365,18 +2367,18 @@ function App() {
     return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
   }, []);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
-  const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
+  const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; await initializeRemotePushNotifications(true); } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
   return (
     <div dir="rtl" className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
       {showSplash && <div className={`sdt-splash ${darkMode ? "sdt-splash-dark" : "sdt-splash-light"} ${splashExiting ? "sdt-splash-exit" : ""}`} onAnimationEnd={event => { if (event.target === event.currentTarget && splashExiting) setShowSplash(false); }} role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">Study Pharma</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
       {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">قبل الدخول، اطلب إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات والإنجازات. سيظهر طلب Android فوق هذه الشاشة ولن تحتاج إلى مغادرة التطبيق.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
       {setupDone && section === 'home' && (
-        <main onTouchStart={handleHomeTouchStart} onTouchEnd={handleHomeTouchEnd} className={`sdt-home-screen touch-pan-y ${(splashExiting || !showSplash) ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
+        <main onTouchStart={handleHomeTouchStart} onTouchMove={handleHomeTouchMove} onTouchEnd={handleHomeTouchEnd} className={`sdt-home-screen touch-pan-y ${(splashExiting || !showSplash) ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
+          {(pullDistance > 2 || isRefreshing) && <div className="sdt-pull-indicator" style={{ transform: `translate3d(-50%, ${isRefreshing ? 0 : Math.min(44, pullDistance * 0.38)}px, 0)`, opacity: isRefreshing ? 1 : Math.min(1, pullDistance / 42) }} role="status" aria-live="polite"><span className="sdt-pharmacy-symbol">⚕</span><span>{isRefreshing ? 'جارٍ فحص التحديثات...' : 'اسحب للتحديث'}</span></div>}
           <div dir="ltr" className="absolute top-4 left-4 right-4 z-10 flex items-start justify-between gap-2">
             <div role="group" aria-label="روابط التطبيق السريعة" className="flex shrink-0 flex-col items-center gap-2">
               <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب" title="خدمة العملاء عبر واتساب" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-600 shadow-sm"><MessageCircle className="h-[18px] w-[18px]"/></a>
               <button onClick={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} aria-label="تحديث التطبيق" title="تحديث التطبيق" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-300 bg-white text-cyan-700 shadow-sm"><DownloadCloud className="h-[19px] w-[19px]"/></button>
-              <button onClick={openAnnouncements} aria-label="الإشعارات" title="الإشعارات" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-violet-300 bg-white text-violet-700 shadow-sm"><Bell className="h-[19px] w-[19px]"/>{unreadAnnouncementCount > 0 && <span className="absolute -top-1.5 -left-1.5 grid min-h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white">{unreadAnnouncementCount > 99 ? "99+" : unreadAnnouncementCount}</span>}</button>
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
@@ -2386,7 +2388,7 @@ function App() {
           <div className="sdt-home-content w-full max-w-md space-y-4">
             {isRefreshing && <div className="mx-auto mb-3 flex items-center justify-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-2 text-xs font-bold text-cyan-600" role="status"><RefreshCw className="h-4 w-4 animate-spin"/> جارٍ تحديث المحتوى وفحص الإصدارات...</div>}
             <div className="text-center mb-8">
-              <div className="sdt-home-mark mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">✦</div>
+              <div className="sdt-home-mark mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">⚕</div>
               <h1 className="text-2xl font-black tracking-tight">Study Pharma</h1>
               <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مساحتك الذكية للدراسة والإنجاز</p>
               <p className={`mt-2 inline-flex items-center gap-1 text-[10px] ${darkMode?"text-slate-400":"text-slate-500"}`}><RefreshCw className="h-3 w-3"/> اسحب الشاشة للأسفل للتحديث اليدوي</p>
@@ -2413,7 +2415,6 @@ function App() {
       )}
       {showAppSettings && <Suspense fallback={<div className="fixed inset-0 z-[200] grid place-items-center bg-slate-950/35" role="status"><div className="rounded-2xl bg-white px-5 py-4 text-sm font-bold text-slate-800 shadow-xl">جارٍ فتح الإعدادات...</div></div>}><AppSettings darkMode={darkMode} mode={appSettingsMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} updateInfo={updateInfo} onUpdateInfo={setUpdateInfo} themeMode={appPreferences.themeMode} onThemeModeChange={themeMode => updateAppPreferences({ themeMode })} appPreferences={appPreferences} onUpdatePreferences={updateAppPreferences} /></Suspense>}
       {showInstallConsent && setupDone && <div className="fixed inset-0 z-[180] grid place-items-center bg-slate-950/75 p-5 backdrop-blur-sm"><section dir="rtl" role="dialog" aria-modal="true" aria-labelledby="apk-consent-title" className={`w-full max-w-md rounded-3xl border p-6 shadow-2xl ${darkMode ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`}><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-600"><DownloadCloud className="h-7 w-7"/></div><h2 id="apk-consent-title" className="mt-4 text-center text-lg font-black">السماح بتحديث التطبيق</h2><p className="mt-3 text-center text-xs leading-7 opacity-75">يمكن للتطبيق تنزيل تحديثات APK الرسمية. لتشغيل مُثبّت Android بعد التنزيل، يحتاج النظام إلى إذنك للسماح بتثبيت التطبيقات من هذا المصدر. لن يتم التثبيت دون تأكيدك داخل Android.</p><div className="mt-5 grid grid-cols-2 gap-2"><button type="button" disabled={installConsentBusy} onClick={acceptInstallConsent} className="min-h-12 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white disabled:opacity-50">{installConsentBusy ? 'جارٍ فتح الإعداد...' : 'قبول وفتح الإعداد'}</button><button type="button" onClick={declineInstallConsent} className={`min-h-12 rounded-xl border px-3 text-xs font-bold ${darkMode ? 'border-slate-600' : 'border-slate-300'}`}>رفض الآن</button></div><p className="mt-3 text-center text-[10px] leading-5 opacity-50">يمكنك تغيير القرار لاحقاً من شاشة تحديث التطبيق. رفض الإذن لا يوقف استخدام التطبيق أو تحديثات OTA.</p></section></div>}
-      {showAnnouncements && <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/70 p-4" onClick={() => setShowAnnouncements(false)}><section role="dialog" aria-modal="true" aria-labelledby="announcements-title" onClick={event => event.stopPropagation()} className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl"><header className="mb-4 flex items-center justify-between"><div><p className="text-xs font-bold tracking-widest text-violet-500">STUDY PHARMA</p><h2 id="announcements-title" className="mt-1 text-xl font-black">الإشعارات</h2></div><button onClick={() => setShowAnnouncements(false)} aria-label="إغلاق" className="grid h-10 w-10 place-items-center rounded-xl bg-slate-500/10"><X className="h-5 w-5"/></button></header>{announcementItems.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-400/40 p-8 text-center"><Bell className="mx-auto mb-3 h-8 w-8 opacity-50"/><p className="font-bold">لا توجد إشعارات جديدة</p><p className="mt-1 text-xs opacity-60">ستظهر هنا إعلانات وتحديثات التطبيق عند نشرها.</p></div> : <div className="space-y-3">{announcementItems.map(item => <article key={item.id} className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-4"><div className="flex items-start justify-between gap-3"><h3 className="font-extrabold">{item.title}</h3><span className="shrink-0 text-[10px] opacity-55">{item.dateLabel || ""}</span></div><p className="mt-2 whitespace-pre-wrap text-sm leading-7 opacity-80">{item.body}</p>{item.url && <a className="mt-3 inline-block text-xs font-bold text-indigo-500 underline" href={item.url} target="_blank" rel="noreferrer">عرض التفاصيل</a>}</article>)}</div>}</section></div>}
     </div>
   );
 }
