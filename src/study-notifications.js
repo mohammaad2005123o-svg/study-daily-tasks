@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getJsonPreference } from './app-preferences.js';
 import { createSerialQueue } from './serial-queue.js';
+import { parseDailyReminderTime } from './notification-time.js';
 
 const CHANNELS = {
   focus: { id: 'study_focus_v3', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
@@ -199,11 +200,17 @@ export function cancelTimerNotification() {
 export function scheduleDailyReminder(time = '19:00') {
   if (!Capacitor.isNativePlatform()) return Promise.resolve();
   return enqueueDailyReminder(async () => {
+    // Clear any previously scheduled reminder before rejecting corrupted
+    // persisted time values, so an obsolete reminder cannot remain active.
+    await LocalNotifications.cancel({ notifications: [{ id: DAILY_REMINDER_ID }] });
+    const parsedTime = parseDailyReminderTime(time);
+    if (!parsedTime) {
+      throw new RangeError('Invalid daily reminder time; expected HH:mm.');
+    }
     await ensureChannels();
     const permission = await LocalNotifications.checkPermissions();
     if (permission.display !== 'granted') return;
-    const [hour, minute] = time.split(':').map(Number);
-    await LocalNotifications.cancel({ notifications: [{ id: DAILY_REMINDER_ID }] });
+    const { hour, minute } = parsedTime;
     await LocalNotifications.schedule({
       notifications: [{
         id: DAILY_REMINDER_ID,
