@@ -46,7 +46,9 @@ function PDFPage({ pdf, pageNumber, zoom }) {
         const availableWidth = Math.max(280, Math.min(window.innerWidth - 24, 1440));
         const scale = (availableWidth / base.width) * zoom;
         const viewport = page.getViewport({ scale });
-        const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 3.25);
+        // Bound the backing canvas resolution to avoid quadratic memory growth on high-DPI tablets.
+        // CSS dimensions remain unchanged; 2x is a practical clarity/memory balance for PDF pages.
+        const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
         const canvas = canvasRef.current;
         if (!canvas) return;
         canvas.width = Math.floor(viewport.width * dpr);

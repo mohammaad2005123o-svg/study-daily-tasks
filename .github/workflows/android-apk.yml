@@ -2,7 +2,18 @@ name: Build study_ByOrabi Android APK
 
 on:
   push:
-    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1]
+    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1, hardening/capacitor-service-worker-isolation]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'api/**'
+      - 'scripts/**'
+      - 'native/android/**'
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - '.github/workflows/android-apk.yml'
+  pull_request:
+    branches: [main]
     paths:
       - 'src/**'
       - 'public/**'
@@ -19,11 +30,16 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.release_gate.outputs.publish }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -124,8 +140,13 @@ jobs:
           permission = '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
           if permission not in xml:
               xml = xml.replace("<application", permission + "\n    <application", 1)
+          exact_alarm_permission = '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />'
+          if exact_alarm_permission not in xml:
+              xml = xml.replace("<application", exact_alarm_permission + "\n    <application", 1)
+          if xml.count('android.permission.SCHEDULE_EXACT_ALARM') != 1:
+              raise SystemExit("Expected exactly one SCHEDULE_EXACT_ALARM manifest declaration")
           manifest.write_text(xml)
-          print(f"Installed DownloadManager bridge for {app_id}")
+          print(f"Installed DownloadManager bridge and exact-alarm declaration for {app_id}")
           PY
 
       - name: Set Android release version
@@ -176,6 +197,7 @@ jobs:
         run: npx cap sync android
 
       - name: Configure original Android signing key
+        if: github.event_name != 'pull_request'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -189,6 +211,7 @@ jobs:
           test -n "$ANDROID_KEY_PASSWORD"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-key.jks
           keytool -list -keystore android/app/upload-key.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          printf 'ANDROID_KEYSTORE_PASSWORD=%s\nANDROID_KEY_ALIAS=%s\nANDROID_KEY_PASSWORD=%s\n' "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
           python - <<'PY'
           from pathlib import Path
           path = Path("android/app/build.gradle")
@@ -217,12 +240,47 @@ jobs:
           path.write_text(source)
           PY
 
+      - name: Configure ephemeral Android signing key for PR validation
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          STORE_PASSWORD="$(openssl rand -hex 32)"
+          KEY_PASSWORD="$STORE_PASSWORD"
+          KEY_ALIAS="pr-validation"
+          echo "::add-mask::$STORE_PASSWORD"
+          echo "::add-mask::$KEY_PASSWORD"
+          keytool -genkeypair -v -storetype JKS -keystore android/app/pr-validation-key.jks -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Temporary PR Validation, OU=CI, O=Study By Orabi, C=TR"
+          printf 'ANDROID_KEYSTORE_PASSWORD=%s\nANDROID_KEY_ALIAS=%s\nANDROID_KEY_PASSWORD=%s\n' "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" >> "$GITHUB_ENV"
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          marker = "    buildTypes {"
+          if source.count(marker) != 1:
+              raise SystemExit("Could not locate Android buildTypes block for temporary PR signing")
+          signing = '''    signingConfigs {
+                  release {
+                      storeFile file("pr-validation-key.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+
+          '''
+          source = source.replace(marker, signing + marker, 1)
+          build_types_index = source.index(marker)
+          release_marker = "        release {"
+          release_index = source.find(release_marker, build_types_index)
+          if release_index < 0:
+              raise SystemExit("Could not locate release build type for temporary PR signing")
+          insert_at = release_index + len(release_marker)
+          source = source[:insert_at] + "\n            signingConfig signingConfigs.release" + source[insert_at:]
+          path.write_text(source)
+          PY
+
       - name: Build signed release APK
         working-directory: android
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           chmod +x gradlew
@@ -255,13 +313,59 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Package Android Studio project without signing credentials
+        run: |
+          set -euo pipefail
+          rm -f android/app/upload-key.jks android/app/pr-validation-key.jks
+          find android -type f -name local.properties -delete
+          find android -type d \( -name build -o -name .gradle \) -prune -exec rm -rf {} +
+          cat > android/PROJECT_BUILD_NOTES.txt <<'EOF'
+          Study By Orabi — Android Studio project
+
+          Open this android/ folder in Android Studio.
+
+          The project includes the generated Capacitor Android platform, app assets,
+          the NativeDownloadsPlugin bridge, and the Android manifest permissions.
+
+          Signing keys and passwords are intentionally excluded from this archive.
+          You can build a debug APK with ./gradlew assembleDebug.
+
+          A release APK intended to update the existing published application must
+          be signed with the original release certificate. Do not replace that key
+          with a newly generated one. Use the trusted repository CI release workflow
+          for production-signed builds.
+          EOF
+          (cd android && zip -qr ../study_ByOrabi-Android-Studio-Project.zip .)
+          unzip -t study_ByOrabi-Android-Studio-Project.zip
+          sha256sum study_ByOrabi-Android-Studio-Project.zip
+
+      - name: Upload Android Studio project archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: study_ByOrabi-Android-Studio-Project
+          path: study_ByOrabi-Android-Studio-Project.zip
+          if-no-files-found: error
+          retention-days: 90
+
+
+  publish-release:
+    needs: build-apk
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/stady_by_orabi_0.1') && needs.build-apk.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: study_ByOrabi-APK
+          path: release-assets
       - name: Publish direct APK download
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/stady_by_orabi_0.1') && steps.release_gate.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: study_ByOrabi v${{ steps.version.outputs.version }}
+          tag_name: v${{ needs.build-apk.outputs.version }}
+          name: study_ByOrabi v${{ needs.build-apk.outputs.version }}
           generate_release_notes: true
           make_latest: true
-          files: android/app/build/outputs/apk/release/app-release.apk
+          files: release-assets/app-release.apk
           fail_on_unmatched_files: true

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Capacitor } from '@capacitor/core';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './index.css';
@@ -76,7 +77,10 @@ if (rootElement) {
   document.body.innerHTML = '<main dir="rtl" style="padding:24px;font-family:system-ui">تعذّر العثور على عنصر تشغيل التطبيق.</main>';
 }
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Keep the PWA offline cache on the web, but do not install a Service Worker
+// inside the packaged Capacitor WebView. Native builds ship versioned local
+// assets and must not be intercepted by a stale web cache after an APK update.
+if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch((error) => {
       console.error('Service worker registration failed:', error);

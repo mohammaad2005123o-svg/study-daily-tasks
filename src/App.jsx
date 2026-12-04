@@ -1,5 +1,8 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
+import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getPreference, setPreference, getJsonPreference, setJsonPreference, getBooleanPreference, setBooleanPreference } from './app-preferences.js';
+import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from './data-sync.js';
+import { getWholeElapsedMinutes, getRemainingTimerSeconds, removeCommittedTimerSegment } from './timer-state.js';
 import AppSettings from './AppSettings.jsx';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -19,6 +22,8 @@ import {
   deleteDoc,
   onSnapshot,
   setDoc,
+  writeBatch,
+  increment,
 } from 'firebase/firestore';
 import {
   BookOpen,
@@ -168,12 +173,7 @@ function formatMinutesArabic(totalMinutes) {
 // 3. المكون الرئيسي للتطبيق
 // ==========================================
 function readLocalData(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
+  return getJsonPreference(key, fallback);
 }
 
 function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices }) {
@@ -181,34 +181,48 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [syncError, setSyncError] = useState(null);
+  // Keep the previous identity so account transitions can switch data ownership
+  // before React renders the next account's workspace.
+  const previousUserRef = useRef(null);
+  // A linked anonymous UID may still have device-local records awaiting upload.
+  const pendingLinkedAnonymousUidRef = useRef(null);
 
   // حالة السمة (فاتح / داكن)
-  const [soundProfile, setSoundProfile] = useState(() => localStorage.getItem('sdt_sound_profile') || 'crystal');
+  const [soundProfile, setSoundProfile] = useState(() => getPreference(PREFERENCE_KEYS.soundProfile, PREFERENCE_DEFAULTS.soundProfile));
 
   // التاريخ المحدد حالياً
   const [selectedDate, setSelectedDate] = useState(() => formatDateKey(new Date()));
 
   // البيانات المخزنة من Firebase
-  const [tasks, setTasks] = useState(() => readLocalData('sdt_tasks', []));
-  const [customSubjects, setCustomSubjects] = useState(() => readLocalData('sdt_subjects', []));
-  const [studyLogs, setStudyLogs] = useState(() => readLocalData('sdt_logs', []));
+  const [tasks, setTasks] = useState(() => readLocalData(PREFERENCE_KEYS.tasks, PREFERENCE_DEFAULTS.tasks));
+  const [customSubjects, setCustomSubjects] = useState(() => readLocalData(PREFERENCE_KEYS.subjects, PREFERENCE_DEFAULTS.subjects));
+  const [studyLogs, setStudyLogs] = useState(() => readLocalData(PREFERENCE_KEYS.studyLogs, PREFERENCE_DEFAULTS.studyLogs));
 
   // Persist local data only after the corresponding state hooks are initialized.
   // Keeping these effects below useState prevents a temporal-dead-zone crash on first render.
   useEffect(() => {
-    try { localStorage.setItem('sdt_tasks', JSON.stringify(tasks)); }
+    // Keep the shared legacy device cache untouched for named Firebase accounts.
+    // Their records belong to their UID; only local/anonymous sessions use this cache.
+    if (authLoading || (user && !user.isAnonymous)) return;
+    try { setJsonPreference(PREFERENCE_KEYS.tasks, tasks); }
     catch (error) { console.error('Could not persist tasks:', error); }
-  }, [tasks]);
+  }, [tasks, user, authLoading]);
 
   useEffect(() => {
-    try { localStorage.setItem('sdt_subjects', JSON.stringify(customSubjects)); }
+    // Keep the shared legacy device cache untouched for named Firebase accounts.
+    // Their records belong to their UID; only local/anonymous sessions use this cache.
+    if (authLoading || (user && !user.isAnonymous)) return;
+    try { setJsonPreference(PREFERENCE_KEYS.subjects, customSubjects); }
     catch (error) { console.error('Could not persist subjects:', error); }
-  }, [customSubjects]);
+  }, [customSubjects, user, authLoading]);
 
   useEffect(() => {
-    try { localStorage.setItem('sdt_logs', JSON.stringify(studyLogs)); }
+    // Keep the shared legacy device cache untouched for named Firebase accounts.
+    // Their records belong to their UID; only local/anonymous sessions use this cache.
+    if (authLoading || (user && !user.isAnonymous)) return;
+    try { setJsonPreference(PREFERENCE_KEYS.studyLogs, studyLogs); }
     catch (error) { console.error('Could not persist study logs:', error); }
-  }, [studyLogs]);
+  }, [studyLogs, user, authLoading]);
 
   // الفلاتر والبحث
   const [statusFilter, setStatusFilter] = useState('all'); // all | pending | completed
@@ -248,18 +262,30 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [linkedTaskId, setLinkedTaskId] = useState('');
+  // Keep the latest task selection without restarting the active countdown.
+  const linkedTaskIdRef = useRef(linkedTaskId);
+  linkedTaskIdRef.current = linkedTaskId;
   const [showTimerSettings, setShowTimerSettings] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('sdt_sound_enabled') !== 'false');
-  const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem('sdt_reminder_enabled') === 'true');
-  const [reminderTime, setReminderTime] = useState(() => localStorage.getItem('sdt_reminder_time') || '19:00');
+  const [soundEnabled, setSoundEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.soundEnabled, PREFERENCE_DEFAULTS.soundEnabled));
+  const [reminderEnabled, setReminderEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.reminderEnabled, PREFERENCE_DEFAULTS.reminderEnabled));
+  const [reminderTime, setReminderTime] = useState(() => getPreference(PREFERENCE_KEYS.reminderTime, PREFERENCE_DEFAULTS.reminderTime));
   const [notificationPermission, setNotificationPermission] = useState('default');
   const sessionElapsedSecondsRef = useRef(0);
   const timerDeadlineRef = useRef(null);
+  const timerRunStartSecondsRef = useRef(0);
+  const timerRunElapsedBaseRef = useRef(0);
+  // Invalidates pending manual-log callbacks when the user resets or replaces
+  // the active timer session while a Firestore write is still in flight.
+  const timerSessionVersionRef = useRef(0);
+  // Serialize manual study-log commits with the timer's automatic completion.
+  const manualTimerLogInFlightRef = useRef(false);
+  const timerCompletionInFlightRef = useRef(false);
+  const timerCompletionPendingRef = useRef(false);
 
-  useEffect(() => { localStorage.setItem('sdt_sound_enabled', String(soundEnabled)); }, [soundEnabled]);
-  useEffect(() => { localStorage.setItem('sdt_sound_profile', soundProfile); }, [soundProfile]);
-  useEffect(() => { localStorage.setItem('sdt_reminder_enabled', String(reminderEnabled)); }, [reminderEnabled]);
-  useEffect(() => { localStorage.setItem('sdt_reminder_time', reminderTime); }, [reminderTime]);
+  useEffect(() => { setBooleanPreference(PREFERENCE_KEYS.soundEnabled, soundEnabled); }, [soundEnabled]);
+  useEffect(() => { setPreference(PREFERENCE_KEYS.soundProfile, soundProfile); }, [soundProfile]);
+  useEffect(() => { setBooleanPreference(PREFERENCE_KEYS.reminderEnabled, reminderEnabled); }, [reminderEnabled]);
+  useEffect(() => { setPreference(PREFERENCE_KEYS.reminderTime, reminderTime); }, [reminderTime]);
 
 
 
@@ -273,7 +299,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, soundChoices.focus, soundChoices.reminder]);
 
   useEffect(() => {
-    if (!reminderEnabled) return;
+    if (!reminderEnabled) {
+      // Reconcile persisted disabled state on startup as well as explicit user
+      // changes, so an older native schedule cannot survive an app restart.
+      cancelDailyReminder().catch((error) => console.warn('Daily reminder cancel:', error));
+      return;
+    }
     scheduleDailyReminder(reminderTime).catch((error) => console.warn('Daily reminder schedule:', error));
   }, [reminderEnabled, reminderTime, soundChoices.reminder]);
 
@@ -285,16 +316,21 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   };
 
   const saveDailyReminder = async () => {
-    if (!reminderEnabled) {
-      await cancelDailyReminder();
-      showToast('تم إيقاف التذكير اليومي.', 'info');
-      return;
+    try {
+      if (!reminderEnabled) {
+        await cancelDailyReminder();
+        showToast('تم إيقاف التذكير اليومي.', 'info');
+        return;
+      }
+      const permission = await requestStudyNotificationPermission();
+      setNotificationPermission(permission);
+      if (permission !== 'granted') return showToast('اسمح بالإشعارات أولاً لتفعيل التذكير.', 'info');
+      await scheduleDailyReminder(reminderTime);
+      showToast('تم جدولة التذكير اليومي على جهازك.', 'success');
+    } catch (error) {
+      console.warn('Could not save daily reminder:', error);
+      showToast('تعذر حفظ التذكير اليومي. تحقق من الوقت وإذن الإشعارات ثم حاول مجدداً.', 'error');
     }
-    const permission = await requestStudyNotificationPermission();
-    setNotificationPermission(permission);
-    if (permission !== 'granted') return showToast('اسمح بالإشعارات أولاً لتفعيل التذكير.', 'info');
-    await scheduleDailyReminder(reminderTime);
-    showToast('تم جدولة التذكير اليومي على جهازك.', 'success');
   };
 
   // إشعار مؤقت (Toast)
@@ -333,28 +369,77 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       return;
     }
 
+    let isActive = true;
+    let unsubscribe = () => {};
+
+    const handleAuthStateChange = (currentUser) => {
+      const previousUser = previousUserRef.current;
+      const previousUid = previousUser?.uid ?? null;
+      const nextUid = currentUser?.uid ?? null;
+      const linkedAnonymousAccount = isAnonymousAccountLink(previousUser, currentUser);
+
+      if (linkedAnonymousAccount) {
+        // Same UID: this is an account upgrade, not a different user's session.
+        // Keep its local records eligible for one final merge/upload pass.
+        pendingLinkedAnonymousUidRef.current = nextUid;
+      } else if (pendingLinkedAnonymousUidRef.current !== nextUid) {
+        pendingLinkedAnonymousUidRef.current = null;
+      }
+
+      if (previousUid !== nextUid) {
+        if (currentUser && !currentUser.isAnonymous) {
+          // Never expose the previous account's records while the new UID loads.
+          setTasks([]);
+          setCustomSubjects([]);
+          setStudyLogs([]);
+        } else if (previousUser && !previousUser.isAnonymous) {
+          // Returning to local/anonymous mode restores the device cache, not
+          // the last named account's in-memory data.
+          setTasks(readLocalData(PREFERENCE_KEYS.tasks, PREFERENCE_DEFAULTS.tasks));
+          setCustomSubjects(readLocalData(PREFERENCE_KEYS.subjects, PREFERENCE_DEFAULTS.subjects));
+          setStudyLogs(readLocalData(PREFERENCE_KEYS.studyLogs, PREFERENCE_DEFAULTS.studyLogs));
+        }
+      }
+
+      previousUserRef.current = snapshotAuthIdentity(currentUser);
+      setUser(currentUser);
+    };
+
     const initAuth = async () => {
       try {
+        // Wait until Firebase restores its persisted session before deciding
+        // whether an anonymous identity is actually needed.
+        await auth.authStateReady();
+
         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
+        } else if (!auth.currentUser) {
           await signInAnonymously(auth);
         }
       } catch (err) {
         console.error('Auth error:', err);
-        setSyncError('تعذر الاتصال بخدمة الحفظ السحابي، يمكنك المتابعة محلياً.');
-      } finally {
-        setAuthLoading(false);
+        if (isActive) {
+          setSyncError('تعذر الاتصال بخدمة الحفظ السحابي، يمكنك المتابعة محلياً.');
+        }
       }
+
+      if (!isActive) return;
+
+      // Seed React with the settled identity before enabling local persistence.
+      // The observer's initial callback will then be an idempotent same-user update.
+      const initialUser = auth.currentUser;
+      previousUserRef.current = snapshotAuthIdentity(initialUser);
+      setUser(initialUser);
+      unsubscribe = onAuthStateChanged(auth, handleAuthStateChange);
+      setAuthLoading(false);
     };
 
     initAuth();
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthLoading(false);
-    });
 
-    return () => unsubscribe();
+    return () => {
+      isActive = false;
+      unsubscribe();
+    };
   }, []);
 
   // ==========================================
@@ -367,41 +452,98 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     const subjectsRef = collection(db, 'artifacts', appId, 'users', user.uid, 'subjects');
     const logsRef = collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs');
 
-    const unsubTasks = onSnapshot(
-      tasksRef,
-      (snapshot) => {
-        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setTasks(list);
-      },
-      (err) => {
-        console.error('Tasks listener error:', err);
-        setSyncError('حدث خطأ أثناء مزامنة المهام.');
-      }
-    );
+    // Preserve device-local records for anonymous sessions and for the one
+    // transition that links that same anonymous UID to a named account.
+    const mergeDeviceCacheForUid =
+      user.isAnonymous || pendingLinkedAnonymousUidRef.current === user.uid;
+    if (pendingLinkedAnonymousUidRef.current === user.uid) {
+      pendingLinkedAnonymousUidRef.current = null;
+    }
 
-    const unsubSubjects = onSnapshot(
-      subjectsRef,
-      (snapshot) => {
-        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setCustomSubjects(list);
-      },
-      (err) => {
-        console.error('Subjects listener error:', err);
-      }
-    );
+    // Each listener set belongs to exactly one authenticated UID.
+    // Cleanup invalidates callbacks already queued by the previous subscription.
+    let isActive = true;
+    // Track uploads across repeated server snapshots for this UID. A record is
+    // marked before awaiting setDoc, preventing concurrent snapshots from
+    // starting duplicate writes. Failed writes are released so a later snapshot
+    // can retry them; successful writes stay marked for this listener lifetime.
+    const uploadedIdsByCollection = new Map();
+    const getUploadedIds = (name) => {
+      if (!uploadedIdsByCollection.has(name)) uploadedIdsByCollection.set(name, new Set());
+      return uploadedIdsByCollection.get(name);
+    };
 
-    const unsubLogs = onSnapshot(
-      logsRef,
-      (snapshot) => {
-        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setStudyLogs(list);
-      },
-      (err) => {
-        console.error('Study logs listener error:', err);
-      }
-    );
+    // Do not let Firestore's initial cache snapshot overwrite device data.
+    // Wait for a server-confirmed snapshot; while offline, the local view remains intact.
+    const syncCollection = (collectionRef, preferenceKey, setter, collectionName) =>
+      onSnapshot(
+        collectionRef,
+        { includeMetadataChanges: true },
+        async (snapshot) => {
+          if (!isActive || snapshot.metadata?.fromCache) return;
+
+          const remoteList = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
+          // For anonymous sessions, and only the same UID immediately after linking,
+          // preserve device-local records and upload valid missing IDs to that UID.
+          // Never merge a different account's shared device cache into a named account.
+          if (mergeDeviceCacheForUid) {
+            const localList = getJsonPreference(preferenceKey, PREFERENCE_DEFAULTS[
+              preferenceKey === PREFERENCE_KEYS.tasks ? 'tasks' :
+              preferenceKey === PREFERENCE_KEYS.subjects ? 'subjects' : 'studyLogs'
+            ]);
+            const mergedList = mergeRemoteWithLocal(remoteList, localList);
+            setter(mergedList);
+
+            const localOnly = getLocalOnlyRecords(remoteList, localList);
+            if (localOnly.length) {
+              const uploadedIds = getUploadedIds(collectionName);
+              try {
+                // Serialize writes and re-check the listener lifecycle before
+                // every write. Cleanup cannot cancel an in-flight Firestore
+                // request, but it prevents starting the remaining queued writes.
+                for (const item of localOnly) {
+                  if (!isActive) break;
+                  if (uploadedIds.has(item.id)) continue;
+
+                  uploadedIds.add(item.id);
+                  const { id, ...data } = item;
+                  try {
+                    await setDoc(
+                      doc(db, 'artifacts', appId, 'users', user.uid, collectionName, id),
+                      data
+                    );
+                  } catch (error) {
+                    uploadedIds.delete(id);
+                    throw error;
+                  }
+                }
+              } catch (err) {
+                console.error(`Could not sync local ${collectionName}:`, err);
+                if (isActive) {
+                  setSyncError('بعض البيانات المحلية لم تكتمل مزامنتها بعد؛ بقيت محفوظة على الجهاز.');
+                }
+              }
+            }
+            return;
+          }
+
+          // A named account receives only its own server-side records. This avoids
+          // accidentally copying a previous device user's local data into the account.
+          setter(remoteList);
+        },
+        (err) => {
+          if (!isActive) return;
+          console.error(`${collectionName} listener error:`, err);
+          if (collectionName === 'tasks') setSyncError('حدث خطأ أثناء مزامنة المهام.');
+        }
+      );
+
+    const unsubTasks = syncCollection(tasksRef, PREFERENCE_KEYS.tasks, setTasks, 'tasks');
+    const unsubSubjects = syncCollection(subjectsRef, PREFERENCE_KEYS.subjects, setCustomSubjects, 'subjects');
+    const unsubLogs = syncCollection(logsRef, PREFERENCE_KEYS.studyLogs, setStudyLogs, 'studyLogs');
 
     return () => {
+      isActive = false;
       unsubTasks();
       unsubSubjects();
       unsubLogs();
@@ -418,23 +560,64 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     }
     // Use a wall-clock deadline so Android can throttle the WebView in background
     // without making the visible countdown lose elapsed time.
-    timerDeadlineRef.current = Date.now() + Math.max(1, secondsLeft) * 1000;
+    timerRunStartSecondsRef.current = Math.max(0, secondsLeft);
+    timerRunElapsedBaseRef.current = sessionElapsedSecondsRef.current;
+    timerDeadlineRef.current = Date.now() + Math.max(1, timerRunStartSecondsRef.current) * 1000;
     let completed = false;
+    let effectActive = true;
+    let appStateListener = null;
     const tick = () => {
-      const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000));
+      if (!effectActive) return;
+      const remaining = getRemainingTimerSeconds(timerDeadlineRef.current, Date.now());
+      sessionElapsedSecondsRef.current = timerRunElapsedBaseRef.current + timerRunStartSecondsRef.current - remaining;
       setSecondsLeft(remaining);
       if (remaining === 0 && !completed) {
         completed = true;
         setIsTimerRunning(false);
-        handleTimerComplete();
+        if (manualTimerLogInFlightRef.current) {
+          timerCompletionPendingRef.current = true;
+        } else {
+          handleTimerComplete();
+        }
       }
     };
-    const interval = setInterval(tick, 500);
-    return () => clearInterval(interval);
-  }, [isTimerRunning, timerMode, focusDuration, breakDuration, linkedTaskId]);
+    // Reconcile immediately on foreground/resume instead of waiting for the
+    // next interval after Android has throttled or suspended the WebView.
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) tick();
+    }).then(handle => {
+      if (!effectActive) {
+        handle.remove();
+        return;
+      }
+      appStateListener = handle;
+    }).catch(error => {
+      console.warn('Timer app-state listener unavailable:', error);
+    });
+    const interval = setInterval(tick, 1000);
+    return () => {
+      effectActive = false;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      appStateListener?.remove();
+    };
+  }, [isTimerRunning, timerMode, focusDuration, breakDuration]);
 
   const logStudyMinutes = async (minutes, taskId = '') => {
-    if (minutes <= 0) return;
+    if (minutes <= 0) return false;
+
+    // A linked study log must never be committed without its task total.
+    // Fail closed if the selected task is no longer present in the active state.
+    const targetTask = taskId ? tasks.find((task) => task.id === taskId) : null;
+    if (taskId && !targetTask) {
+      showToast('المهمة المرتبطة غير موجودة حالياً. لم يتم تسجيل الجلسة.', 'error');
+      return false;
+    }
+
     const todayKey = selectedDate;
     const logEntry = {
       date: todayKey,
@@ -445,78 +628,165 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
 
     if (user && db) {
       try {
-        await addDoc(
-          collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs'),
-          logEntry
-        );
+        // Commit the study log and its task total together. This prevents a
+        // partially saved session if either Firestore write is rejected.
+        const batch = writeBatch(db);
+        const logRef = doc(collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs'));
+        batch.set(logRef, logEntry);
         if (taskId) {
-          const targetTask = tasks.find((t) => t.id === taskId);
-          if (targetTask) {
-            await updateDoc(
-              doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', taskId),
-              {
-                loggedMinutes: (targetTask.loggedMinutes || 0) + minutes,
-              }
-            );
-          }
+          // update() also verifies that the cloud task exists; if it does not,
+          // the entire batch fails and no orphan study log is created.
+          batch.update(
+            doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', taskId),
+            { loggedMinutes: increment(minutes) }
+          );
         }
+        await batch.commit();
       } catch (err) {
         console.error('Error logging study time:', err);
+        showToast('تعذر حفظ جلسة الدراسة سحابياً. لم يتم تأكيد تسجيلها.', 'error');
+        return false;
       }
+      return true;
     } else {
       setStudyLogs((prev) => [...prev, { id: String(Date.now()), ...logEntry }]);
       if (taskId) {
         setTasks((prev) =>
-          prev.map((t) =>
-            t.id === taskId
-              ? { ...t, loggedMinutes: (t.loggedMinutes || 0) + minutes }
-              : t
+          prev.map((task) =>
+            task.id === taskId
+              ? { ...task, loggedMinutes: (task.loggedMinutes || 0) + minutes }
+              : task
           )
         );
       }
+      return true;
     }
   };
 
-  const handleTimerComplete = () => {
-    if (timerMode === 'focus') {
-      const completedMins = Math.max(
-        1,
-        Math.round(sessionElapsedSecondsRef.current / 60) || focusDuration
-      );
-      sessionElapsedSecondsRef.current = 0;
-      logStudyMinutes(completedMins, linkedTaskId);
-      showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
-      if (soundEnabled) playStudySound('focus');
-      showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
-      setTimerMode('break');
-      setSecondsLeft(breakDuration * 60);
-    } else {
-      showToast('انتهت الاستراحة! حان وقت جولة تركيز جديدة.', 'info');
-      if (soundEnabled) playStudySound('reminder');
-      showStudyNotification('انتهت الاستراحة', 'حان وقت جولة تركيز جديدة.', 'reminder').catch(() => {});
-      setTimerMode('focus');
-      setSecondsLeft(focusDuration * 60);
+  const handleTimerComplete = async () => {
+    if (timerCompletionInFlightRef.current) return;
+    timerCompletionInFlightRef.current = true;
+    const capturedSessionVersion = timerSessionVersionRef.current;
+    try {
+      if (timerMode === 'focus') {
+        const completedMins = getWholeElapsedMinutes(sessionElapsedSecondsRef.current);
+        // A successful manual log may leave less than one unlogged minute when
+        // the focus deadline is reached. Do not round that remainder up.
+        const logged = completedMins === 0
+          ? true
+          : await logStudyMinutes(completedMins, linkedTaskIdRef.current);
+        if (capturedSessionVersion !== timerSessionVersionRef.current) return;
+        if (logged) {
+          sessionElapsedSecondsRef.current = 0;
+          if (completedMins > 0) {
+            showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
+            if (soundEnabled) playStudySound('focus');
+            showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
+          } else {
+            showToast('اكتملت جلسة التركيز؛ وقد سُجّلت دقائقها مسبقاً.', 'success');
+          }
+          setTimerMode('break');
+          setSecondsLeft(breakDuration * 60);
+        } else {
+          // Keep the completed focus segment available for manual retry.
+          setSecondsLeft(0);
+        }
+      } else {
+        if (capturedSessionVersion !== timerSessionVersionRef.current) return;
+        showToast('انتهت الاستراحة! حان وقت جولة تركيز جديدة.', 'info');
+        if (soundEnabled) playStudySound('reminder');
+        showStudyNotification('انتهت الاستراحة', 'حان وقت جولة تركيز جديدة.', 'reminder').catch(() => {});
+        setTimerMode('focus');
+        setSecondsLeft(focusDuration * 60);
+      }
+    } finally {
+      timerCompletionInFlightRef.current = false;
     }
   };
 
-  const handleManualLogTimer = () => {
-    const elapsedMins = Math.floor(sessionElapsedSecondsRef.current / 60);
+  const handleManualLogTimer = async () => {
+    if (manualTimerLogInFlightRef.current || timerCompletionInFlightRef.current) return;
+    manualTimerLogInFlightRef.current = true;
+    try {
+    const remaining = isTimerRunning && timerDeadlineRef.current
+      ? Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000))
+      : secondsLeft;
+    const elapsedSeconds = isTimerRunning && timerDeadlineRef.current
+      ? timerRunElapsedBaseRef.current + timerRunStartSecondsRef.current - remaining
+      : sessionElapsedSecondsRef.current;
+    const elapsedMins = Math.floor(elapsedSeconds / 60);
+    const capturedSessionVersion = timerSessionVersionRef.current;
     if (elapsedMins < 1) {
       showToast('أكمل دقيقة واحدة على الأقل لتسجيل الوقت.', 'info');
       return;
     }
-    sessionElapsedSecondsRef.current = 0;
-    logStudyMinutes(elapsedMins, linkedTaskId);
+    if (isTimerRunning) {
+      // Rebase at the captured elapsed value while the save is pending. If the
+      // write fails, the running timer continues without losing this segment.
+      timerRunElapsedBaseRef.current = elapsedSeconds;
+      timerRunStartSecondsRef.current = remaining;
+      setSecondsLeft(remaining);
+    }
+    const logged = await logStudyMinutes(elapsedMins, linkedTaskId);
+    if (!logged) return;
+
+    if (capturedSessionVersion === timerSessionVersionRef.current) {
+      // Remove only the elapsed segment that was actually committed. Any time
+      // accrued while the write was pending remains in the active/paused timer.
+      const committedElapsedSeconds = elapsedMins * 60;
+      const remainingTimerState = removeCommittedTimerSegment(
+        sessionElapsedSecondsRef.current,
+        timerRunElapsedBaseRef.current,
+        committedElapsedSeconds
+      );
+      sessionElapsedSecondsRef.current = remainingTimerState.elapsedSeconds;
+      timerRunElapsedBaseRef.current = remainingTimerState.elapsedBaseSeconds;
+    }
     showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
+    // If a previous automatic completion failed, a successful manual retry
+    // should finish that expired focus cycle after its minutes are committed.
+    if (
+      capturedSessionVersion === timerSessionVersionRef.current &&
+      !isTimerRunning &&
+      timerMode === 'focus' &&
+      secondsLeft === 0
+    ) {
+      timerCompletionPendingRef.current = true;
+    }
+    } finally {
+      manualTimerLogInFlightRef.current = false;
+      if (timerCompletionPendingRef.current) {
+        timerCompletionPendingRef.current = false;
+        await handleTimerComplete();
+      }
+    }
+  };
+
+  const handleToggleTimer = () => {
+    if (isTimerRunning) {
+      // Capture the exact remaining time at pause, rather than waiting for the next interval tick.
+      const remaining = timerDeadlineRef.current
+        ? Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000))
+        : secondsLeft;
+      sessionElapsedSecondsRef.current = timerRunElapsedBaseRef.current + timerRunStartSecondsRef.current - remaining;
+      setSecondsLeft(remaining);
+      setIsTimerRunning(false);
+      return;
+    }
+    setIsTimerRunning(true);
   };
 
   const handleResetTimer = () => {
+    timerSessionVersionRef.current += 1;
+    timerCompletionPendingRef.current = false;
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
     setSecondsLeft((timerMode === 'focus' ? focusDuration : breakDuration) * 60);
   };
 
   const handleSwitchTimerMode = (mode) => {
+    timerSessionVersionRef.current += 1;
+    timerCompletionPendingRef.current = false;
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
     setTimerMode(mode);
@@ -524,6 +794,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   };
 
   const handleApplyTimerSettings = (newFocus, newBreak) => {
+    timerSessionVersionRef.current += 1;
+    timerCompletionPendingRef.current = false;
     const f = Math.min(120, Math.max(1, Number(newFocus) || 25));
     const b = Math.min(60, Math.max(1, Number(newBreak) || 5));
     setFocusDuration(f);
@@ -586,6 +858,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         );
       } catch (err) {
         console.error('Error adding subject:', err);
+        showToast('تعذر حفظ المادة. لم يتم تأكيد إضافتها.', 'error');
+        return;
       }
     } else {
       setCustomSubjects((prev) => [...prev, subjectObj]);
@@ -608,17 +882,14 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     const typedSubject = (taskForm.subjectName || '').trim();
     let resolvedSubject = [...ACTIVITY_PRESETS, ...DEFAULT_SUBJECTS, ...customSubjects]
       .find((subject) => subject.name.toLocaleLowerCase('ar') === typedSubject.toLocaleLowerCase('ar'));
+    let subjectNeedsCreation = false;
     if (typedSubject && !resolvedSubject) {
       resolvedSubject = {
         id: 'custom_' + Date.now(),
         name: typedSubject,
         color: SUBJECT_COLOR_PALETTE[customSubjects.length % SUBJECT_COLOR_PALETTE.length],
       };
-      setCustomSubjects((prev) => [...prev, resolvedSubject]);
-      if (user && db) {
-        setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id), resolvedSubject)
-          .catch((error) => console.error('Could not save custom category:', error));
-      }
+      subjectNeedsCreation = true;
     }
     const payload = {
       title: trimmedTitle,
@@ -632,14 +903,27 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     if (editingTask) {
       if (user && db) {
         try {
-          await updateDoc(
+          const batch = writeBatch(db);
+          if (subjectNeedsCreation) {
+            batch.set(
+              doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id),
+              resolvedSubject
+            );
+          }
+          batch.update(
             doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', editingTask.id),
             payload
           );
+          await batch.commit();
         } catch (err) {
           console.error('Update task error:', err);
+          showToast('تعذر تحديث المهمة أو حفظ المادة الجديدة. لم يتم تأكيد أي تغيير.', 'error');
+          return;
         }
       } else {
+        if (subjectNeedsCreation) {
+          setCustomSubjects((prev) => [...prev, resolvedSubject]);
+        }
         setTasks((prev) =>
           prev.map((t) => (t.id === editingTask.id ? { ...t, ...payload } : t))
         );
@@ -654,14 +938,25 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       };
       if (user && db) {
         try {
-          await addDoc(
-            collection(db, 'artifacts', appId, 'users', user.uid, 'tasks'),
-            newTask
-          );
+          const batch = writeBatch(db);
+          if (subjectNeedsCreation) {
+            batch.set(
+              doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id),
+              resolvedSubject
+            );
+          }
+          const newTaskRef = doc(collection(db, 'artifacts', appId, 'users', user.uid, 'tasks'));
+          batch.set(newTaskRef, newTask);
+          await batch.commit();
         } catch (err) {
           console.error('Add task error:', err);
+          showToast('تعذرت إضافة المهمة أو حفظ المادة الجديدة. لم يتم تأكيد أي تغيير.', 'error');
+          return;
         }
       } else {
+        if (subjectNeedsCreation) {
+          setCustomSubjects((prev) => [...prev, resolvedSubject]);
+        }
         setTasks((prev) => [...prev, { id: String(Date.now()), ...newTask }]);
       }
       showToast('تمت إضافة المهمة إلى جدولك.', 'success');
@@ -681,6 +976,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         );
       } catch (err) {
         console.error('Toggle complete error:', err);
+        showToast('تعذر تحديث حالة المهمة. حاول مجدداً.', 'error');
+        return;
       }
     } else {
       setTasks((prev) =>
@@ -698,10 +995,6 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     if (!deleteConfirmTask) return;
     const idToDelete = deleteConfirmTask.id;
 
-    if (linkedTaskId === idToDelete) {
-      setLinkedTaskId('');
-    }
-
     if (user && db) {
       try {
         await deleteDoc(
@@ -709,11 +1002,14 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         );
       } catch (err) {
         console.error('Delete task error:', err);
+        showToast('تعذر حذف المهمة. لم يتم تأكيد الحذف.', 'error');
+        return;
       }
     } else {
       setTasks((prev) => prev.filter((t) => t.id !== idToDelete));
     }
 
+    if (linkedTaskId === idToDelete) setLinkedTaskId('');
     setDeleteConfirmTask(null);
     showToast('تم حذف المهمة.', 'info');
   };
@@ -1657,7 +1953,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
               {/* أزرار التحكم بالمؤقت */}
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setIsTimerRunning((prev) => !prev)}
+                  onClick={handleToggleTimer}
                   className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm text-white shadow-md transition-all active:scale-95 cursor-pointer ${
                     isTimerRunning
                       ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20'
@@ -2134,13 +2430,18 @@ function TimerSettingsPanel({
 
 function App() {
   const [section, setSection] = useState('home');
+  const sectionRef = useRef(section);
+  sectionRef.current = section;
   const [showSplash, setShowSplash] = useState(true);
   useEffect(() => { const timer = window.setTimeout(() => setShowSplash(false), 1750); return () => window.clearTimeout(timer); }, []);
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
+  const [darkMode, setDarkMode] = useState(() => getPreference(PREFERENCE_KEYS.theme, PREFERENCE_DEFAULTS.theme) === 'dark');
   const [showAppSettings, setShowAppSettings] = useState(false);
-  const [soundChoices, setSoundChoices] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); return { ...saved, tap: saved.tap || 'soft-click' }; } catch { return { tap: 'soft-click' }; } });
-  useEffect(() => { localStorage.setItem('sdt_sound_choices', JSON.stringify(soundChoices)); }, [soundChoices]);
-  const [setupDone, setSetupDone] = useState(() => localStorage.getItem('sdt_first_run_done') === 'true');
+  const [soundChoices, setSoundChoices] = useState(() => {
+    const saved = getJsonPreference(PREFERENCE_KEYS.soundChoices, PREFERENCE_DEFAULTS.soundChoices);
+    return { ...saved, tap: saved.tap || 'soft-click' };
+  });
+  useEffect(() => { setJsonPreference(PREFERENCE_KEYS.soundChoices, soundChoices); }, [soundChoices]);
+  const [setupDone, setSetupDone] = useState(() => getBooleanPreference(PREFERENCE_KEYS.firstRunDone, PREFERENCE_DEFAULTS.firstRunDone));
   const [permissionStatus, setPermissionStatus] = useState('default');
   useEffect(() => {
     const isEditableTarget = target =>
@@ -2156,13 +2457,13 @@ function App() {
     };
   }, []);
 
-  useEffect(() => { localStorage.setItem('sdt_theme', darkMode ? 'dark' : 'light'); }, [darkMode]);
+  useEffect(() => { setPreference(PREFERENCE_KEYS.theme, darkMode ? 'dark' : 'light'); }, [darkMode]);
   // صوت تفاعلي موحّد لكل عناصر التحكم في التطبيق، بما فيها المكتبة والأسئلة والإعدادات.
   useEffect(() => {
     const stopPreviewOnTouch = () => stopStudySound();
     const onInteractiveClick = (event) => {
       stopStudySound();
-      if (localStorage.getItem('sdt_sound_enabled') === 'false') return;
+      if (getPreference(PREFERENCE_KEYS.soundEnabled, 'true') === 'false') return;
       const target = event.target instanceof Element ? event.target : event.target?.parentElement;
       if (!target || target.closest('[data-no-sound="true"]')) return;
       const control = target.closest('button, a, [role="button"], input[type="checkbox"], input[type="radio"], select');
@@ -2176,22 +2477,35 @@ function App() {
     return () => { document.removeEventListener('pointerdown', stopPreviewOnTouch, true); document.removeEventListener('keydown', stopPreviewOnTouch, true); document.removeEventListener('click', onInteractiveClick, true); window.removeEventListener('pagehide', stopPreviewOnTouch); stopStudySound(); };
   }, []);
   useEffect(() => {
+    let isActive = true;
+    let listener = null;
     const onPopState = (event) => {
       stopStudySound();
       if (event.state?.appSection) setSection(event.state.appSection);
       else if (!event.state?.pharmacyPage) setSection('home');
     };
     window.addEventListener('popstate', onPopState);
-    let listener;
     CapacitorApp.addListener('backButton', () => {
       if (window.history.length > 1) window.history.back();
-      else if (section !== 'home') setSection('home');
+      else if (sectionRef.current !== 'home') setSection('home');
       else CapacitorApp.exitApp();
-    }).then(handle => { listener = handle; }).catch(() => {});
-    return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
-  }, [section]);
+    }).then(handle => {
+      // addListener is asynchronous. If React already cleaned up (including
+      // StrictMode's setup/cleanup cycle), release the late handle immediately.
+      if (!isActive) {
+        handle.remove();
+        return;
+      }
+      listener = handle;
+    }).catch(() => {});
+    return () => {
+      isActive = false;
+      window.removeEventListener('popstate', onPopState);
+      listener?.remove();
+    };
+  }, []);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
-  const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
+  const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } setBooleanPreference(PREFERENCE_KEYS.firstRunDone, true); setSetupDone(true); };
   return (
     <div dir="rtl" className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
       {showSplash && <div className="sdt-splash" role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">study_ByOrabi</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}

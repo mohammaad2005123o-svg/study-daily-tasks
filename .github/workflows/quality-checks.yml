@@ -1,0 +1,35 @@
+name: Application quality checks
+
+on:
+  pull_request:
+    branches: ["**"]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-and-storage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
+      - name: Run preference and storage tests
+        run: npm test
+      - name: Validate question bank
+        run: node scripts/validate-question-bank.mjs
+      - name: Validate material library
+        run: node scripts/validate-material-library.mjs
+      - name: Build production web bundle
+        run: npm run build

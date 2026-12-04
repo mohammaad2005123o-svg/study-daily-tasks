@@ -1,0 +1,37 @@
+name: Archive complete project source
+
+on:
+  push:
+    branches:
+      - hardening/capacitor-service-worker-isolation
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+      - name: Create and validate complete source ZIP
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          git archive --format=zip --prefix=study-daily-tasks/ "$SOURCE_SHA" -o study-daily-tasks-source.zip
+          unzip -t study-daily-tasks-source.zip
+          sha256sum study-daily-tasks-source.zip
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: study-daily-tasks-source
+          path: study-daily-tasks-source.zip
+          if-no-files-found: error
+          retention-days: 90
