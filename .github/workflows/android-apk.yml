@@ -13,6 +13,8 @@ on:
       - 'native/android/**'
       - 'package.json'
       - 'capacitor.config.ts'
+      - 'firebase.json'
+      - 'firestore.rules'
       - '.github/workflows/android-apk.yml'
   pull_request:
     branches: [engineering/notification-ota-hardening]
@@ -58,6 +60,15 @@ jobs:
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
+
+      - name: Validate Firestore rules wiring and UID ownership guard
+        run: |
+          set -euo pipefail
+          test -s firebase.json
+          test -s firestore.rules
+          grep -Fq '"rules": "firestore.rules"' firebase.json
+          grep -Fq "request.auth != null" firestore.rules
+          grep -Fq "request.auth.uid == userId" firestore.rules
 
       - name: Validate serverless push API syntax
         run: |
