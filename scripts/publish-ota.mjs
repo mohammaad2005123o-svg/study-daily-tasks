@@ -64,7 +64,7 @@ if (adminToken) {
     });
     const pushResult = await pushResponse.json().catch(() => ({}));
     if (!pushResponse.ok || pushResult.ok !== true) {
-      throw new Error('Push endpoint returned HTTP ' + pushResponse.status);
+      throw new Error('Push endpoint returned HTTP ' + pushResponse.status + ': ' + String(pushResult.error || pushResult.message || 'no diagnostic returned'));
     }
     console.log('Published update notification after OTA manifest: sent=' + pushResult.sent + ', failed=' + pushResult.failed);
   } catch (error) {
