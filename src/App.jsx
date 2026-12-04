@@ -378,6 +378,15 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     // Each listener set belongs to exactly one authenticated UID.
     // Cleanup invalidates callbacks already queued by the previous subscription.
     let isActive = true;
+    // Track uploads across repeated server snapshots for this UID. A record is
+    // marked before awaiting setDoc, preventing concurrent snapshots from
+    // starting duplicate writes. Failed writes are released so a later snapshot
+    // can retry them; successful writes stay marked for this listener lifetime.
+    const uploadedIdsByCollection = new Map();
+    const getUploadedIds = (name) => {
+      if (!uploadedIdsByCollection.has(name)) uploadedIdsByCollection.set(name, new Set());
+      return uploadedIdsByCollection.get(name);
+    };
 
     // Do not let Firestore's initial cache snapshot overwrite device data.
     // Wait for a server-confirmed snapshot; while offline, the local view remains intact.
@@ -402,14 +411,27 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
 
             const localOnly = getLocalOnlyRecords(remoteList, localList);
             if (localOnly.length) {
+              const uploadedIds = getUploadedIds(collectionName);
               try {
-                await Promise.all(localOnly.map((item) => {
+                // Serialize writes and re-check the listener lifecycle before
+                // every write. Cleanup cannot cancel an in-flight Firestore
+                // request, but it prevents starting the remaining queued writes.
+                for (const item of localOnly) {
+                  if (!isActive) break;
+                  if (uploadedIds.has(item.id)) continue;
+
+                  uploadedIds.add(item.id);
                   const { id, ...data } = item;
-                  return setDoc(
-                    doc(db, 'artifacts', appId, 'users', user.uid, collectionName, id),
-                    data
-                  );
-                }));
+                  try {
+                    await setDoc(
+                      doc(db, 'artifacts', appId, 'users', user.uid, collectionName, id),
+                      data
+                    );
+                  } catch (error) {
+                    uploadedIds.delete(id);
+                    throw error;
+                  }
+                }
               } catch (err) {
                 console.error(`Could not sync local ${collectionName}:`, err);
                 if (isActive) {
