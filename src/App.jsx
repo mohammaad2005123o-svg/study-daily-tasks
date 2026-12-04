@@ -178,6 +178,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [syncError, setSyncError] = useState(null);
+  // Keep the previous identity so account transitions can switch data ownership
+  // before React renders the next account's workspace.
+  const previousUserRef = useRef(null);
 
   // حالة السمة (فاتح / داكن)
   const [soundProfile, setSoundProfile] = useState(() => getPreference(PREFERENCE_KEYS.soundProfile, PREFERENCE_DEFAULTS.soundProfile));
@@ -195,26 +198,26 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   useEffect(() => {
     // Keep the shared legacy device cache untouched for named Firebase accounts.
     // Their records belong to their UID; only local/anonymous sessions use this cache.
-    if (user && !user.isAnonymous) return;
+    if (authLoading || (user && !user.isAnonymous)) return;
     try { setJsonPreference(PREFERENCE_KEYS.tasks, tasks); }
     catch (error) { console.error('Could not persist tasks:', error); }
-  }, [tasks, user]);
+  }, [tasks, user, authLoading]);
 
   useEffect(() => {
     // Keep the shared legacy device cache untouched for named Firebase accounts.
     // Their records belong to their UID; only local/anonymous sessions use this cache.
-    if (user && !user.isAnonymous) return;
+    if (authLoading || (user && !user.isAnonymous)) return;
     try { setJsonPreference(PREFERENCE_KEYS.subjects, customSubjects); }
     catch (error) { console.error('Could not persist subjects:', error); }
-  }, [customSubjects, user]);
+  }, [customSubjects, user, authLoading]);
 
   useEffect(() => {
     // Keep the shared legacy device cache untouched for named Firebase accounts.
     // Their records belong to their UID; only local/anonymous sessions use this cache.
-    if (user && !user.isAnonymous) return;
+    if (authLoading || (user && !user.isAnonymous)) return;
     try { setJsonPreference(PREFERENCE_KEYS.studyLogs, studyLogs); }
     catch (error) { console.error('Could not persist study logs:', error); }
-  }, [studyLogs, user]);
+  }, [studyLogs, user, authLoading]);
 
   // الفلاتر والبحث
   const [statusFilter, setStatusFilter] = useState('all'); // all | pending | completed
@@ -358,6 +361,26 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
 
     initAuth();
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      const previousUser = previousUserRef.current;
+      const previousUid = previousUser?.uid ?? null;
+      const nextUid = currentUser?.uid ?? null;
+
+      if (previousUid !== nextUid) {
+        if (currentUser && !currentUser.isAnonymous) {
+          // Never expose the previous account's records while the new UID loads.
+          setTasks([]);
+          setCustomSubjects([]);
+          setStudyLogs([]);
+        } else if (previousUser && !previousUser.isAnonymous) {
+          // Returning to local/anonymous mode restores the device cache, not
+          // the last named account's in-memory data.
+          setTasks(readLocalData(PREFERENCE_KEYS.tasks, PREFERENCE_DEFAULTS.tasks));
+          setCustomSubjects(readLocalData(PREFERENCE_KEYS.subjects, PREFERENCE_DEFAULTS.subjects));
+          setStudyLogs(readLocalData(PREFERENCE_KEYS.studyLogs, PREFERENCE_DEFAULTS.studyLogs));
+        }
+      }
+
+      previousUserRef.current = currentUser;
       setUser(currentUser);
       setAuthLoading(false);
     });
@@ -397,8 +420,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         async (snapshot) => {
           if (!isActive || snapshot.metadata?.fromCache) return;
 
-          const remoteList = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
-          // Anonymous Firebase sessions are the app's default local-first identity.
+          const remoteList = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));          // Anonymous Firebase sessions are the app's default local-first identity.
           // Preserve their legacy device-only records and upload missing IDs to that
           // same anonymous UID. Never merge the shared device cache into a named account.
           if (user.isAnonymous) {
@@ -797,8 +819,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         console.error('Delete task error:', err);
       }
     } else {
-      setTasks((prev) => prev.filter((t) => t.id !== idToDelete));
-    }
+      setTasks((prev) => prev.filter((t) => t.id !== idToDelete));    }
 
     setDeleteConfirmTask(null);
     showToast('تم حذف المهمة.', 'info');
@@ -1197,8 +1218,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
                 darkMode ? 'text-slate-400' : 'text-slate-500'
               }`}
             >
-              الوقت المقدر: {formatMinutesArabic(stats.estimatedToday)}
-            </p>
+              الوقت المقدر: {formatMinutesArabic(stats.estimatedToday)}            </p>
           </div>
 
           {/* وقت الدراسة المسجل */}
@@ -1597,8 +1617,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
                   }`}
                   title="إعدادات المؤقت"
                 >
-                  <Settings className="w-4 h-4" />
-                </button>
+                  <Settings className="w-4 h-4" />                </button>
               </div>
 
               {/* إعدادات مدة التركيز والاستراحة */}
@@ -1997,8 +2016,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
                       setTaskForm((prev) => ({
                         ...prev,
                         estimatedMinutes: e.target.value,
-                      }))
-                    }
+                      }))                    }
                     className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
                       darkMode
                         ? 'bg-slate-800 border-slate-700 text-slate-100'
