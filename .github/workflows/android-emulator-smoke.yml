@@ -45,6 +45,8 @@ jobs:
 
       - name: Install Android SDK components
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
