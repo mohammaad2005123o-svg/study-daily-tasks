@@ -505,12 +505,24 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   };
 
   const handleManualLogTimer = () => {
-    const elapsedMins = Math.floor(sessionElapsedSecondsRef.current / 60);
+    const remaining = isTimerRunning && timerDeadlineRef.current
+      ? Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000))
+      : secondsLeft;
+    const elapsedSeconds = isTimerRunning && timerDeadlineRef.current
+      ? timerRunElapsedBaseRef.current + timerRunStartSecondsRef.current - remaining
+      : sessionElapsedSecondsRef.current;
+    const elapsedMins = Math.floor(elapsedSeconds / 60);
     if (elapsedMins < 1) {
       showToast('أكمل دقيقة واحدة على الأقل لتسجيل الوقت.', 'info');
       return;
     }
     sessionElapsedSecondsRef.current = 0;
+    if (isTimerRunning) {
+      // Start a fresh manual-log segment without interrupting the active countdown.
+      timerRunElapsedBaseRef.current = 0;
+      timerRunStartSecondsRef.current = remaining;
+      setSecondsLeft(remaining);
+    }
     logStudyMinutes(elapsedMins, linkedTaskId);
     showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
   };
