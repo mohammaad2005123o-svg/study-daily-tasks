@@ -81,7 +81,15 @@ export default async function handler(req, res) {
     // Registration stores one AES-256-GCM encrypted blob per device under
     // push/devices/<sha256(token)>.json. Read that exact namespace rather than
     // the obsolete aggregate push/device-tokens.json format.
-    const { blobs } = await list({ prefix: 'push/devices/', token: storageToken });
+    const blobs = [];
+    let cursor;
+    let hasMore = true;
+    while (hasMore) {
+      const page = await list({ prefix: 'push/devices/', limit: 1000, cursor, token: storageToken });
+      blobs.push(...page.blobs);
+      hasMore = page.hasMore;
+      cursor = page.cursor;
+    }
     const devices = [];
     for (const blob of blobs) {
       if (!blob.pathname.endsWith('.json')) continue;
@@ -127,14 +135,14 @@ export default async function handler(req, res) {
         const failure = await response.json().catch(() => ({}));
         const details = failure?.error?.details || [];
         const invalid = details.some(detail =>
-          ['UNREGISTERED', 'SENDER_ID_MISMATCH'].includes(detail.errorCode)
+          detail.errorCode === 'UNREGISTERED'
         );
         if (invalid) invalidBlobs.push(device.blobUrl);
         else console.error('FCM send failed:', response.status, failure?.error?.status || 'UNKNOWN');
       }
     }
-    if (invalidBlobs.length) {
-      await del(invalidBlobs, { token: storageToken });
+    for (let index = 0; index < invalidBlobs.length; index += 1000) {
+      await del(invalidBlobs.slice(index, index + 1000), { token: storageToken });
     }
     return res.status(200).json({
       ok: true,
