@@ -130,3 +130,17 @@ test('only uploads valid local records that are absent from the cloud snapshot',
     { id: 'مهمة-١', title: 'Valid Unicode document ID' },
   ]);
 });
+
+
+test('deduplicates local upload candidates by ID and preserves the first record', () => {
+  const local = [
+    { id: 'duplicate', title: 'First local copy' },
+    { id: 'duplicate', title: 'Second local copy' },
+    { id: 'another', title: 'Another record' },
+    { id: 'another', title: 'Duplicate another record' },
+  ];
+  assert.deepEqual(getLocalOnlyRecords([], local), [
+    { id: 'duplicate', title: 'First local copy' },
+    { id: 'another', title: 'Another record' },
+  ]);
+});
