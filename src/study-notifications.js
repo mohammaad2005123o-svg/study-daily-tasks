@@ -171,10 +171,12 @@ export function playStudySound(kind = 'focus', choice) {
 export function scheduleTimerNotification(seconds, mode = 'focus') {
   if (!Capacitor.isNativePlatform()) return Promise.resolve();
   return enqueueTimerNotification(async () => {
+    // Remove the previous timer first, even if permission was revoked or
+    // channel initialization now fails, so an obsolete alarm cannot linger.
+    await LocalNotifications.cancel({ notifications: [{ id: TIMER_NOTIFICATION_ID }] });
     await ensureChannels();
     const permission = await LocalNotifications.checkPermissions();
     if (permission.display !== 'granted') return;
-    await LocalNotifications.cancel({ notifications: [{ id: TIMER_NOTIFICATION_ID }] });
     const channel = getSelectedChannel(mode === 'focus' ? 'focus' : 'reminder');
     await LocalNotifications.schedule({
       notifications: [{
