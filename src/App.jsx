@@ -245,7 +245,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [linkedTaskId, setLinkedTaskId] = useState('');
   const [showTimerSettings, setShowTimerSettings] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.soundEnabled, true)');
+  const [soundEnabled, setSoundEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.soundEnabled, true));
   const [reminderEnabled, setReminderEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.reminderEnabled, false));
   const [reminderTime, setReminderTime] = useState(() => getPreference(PREFERENCE_KEYS.reminderTime, '19:00'));
   const [notificationPermission, setNotificationPermission] = useState('default');
