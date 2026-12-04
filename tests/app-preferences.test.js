@@ -12,6 +12,7 @@ import {
 } from '../src/app-preferences.js';
 import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from '../src/data-sync.js';
 import { getWholeElapsedMinutes, removeCommittedTimerSegment } from '../src/timer-state.js';
+import { createSerialQueue } from '../src/serial-queue.js';
 
 function installStorage() {
   const values = new Map();
@@ -236,4 +237,30 @@ test('preserves uncommitted partial minutes when a manual log commits only whole
     elapsedSeconds: 60,
     elapsedBaseSeconds: 30,
   });
+});
+
+
+test('serial notification queue preserves invocation order when operations overlap', async () => {
+  const enqueue = createSerialQueue();
+  const order = [];
+  let releaseFirst;
+  const first = enqueue(async () => {
+    order.push('first:start');
+    await new Promise(resolve => { releaseFirst = resolve; });
+    order.push('first:end');
+  });
+  const second = enqueue(async () => { order.push('second'); });
+  await Promise.resolve();
+  assert.deepEqual(order, ['first:start']);
+  releaseFirst();
+  await Promise.all([first, second]);
+  assert.deepEqual(order, ['first:start', 'first:end', 'second']);
+});
+
+test('serial notification queue continues after a failed operation', async () => {
+  const enqueue = createSerialQueue();
+  const first = enqueue(async () => { throw new Error('expected failure'); });
+  const second = enqueue(async () => 'next operation');
+  await assert.rejects(first, /expected failure/);
+  assert.equal(await second, 'next operation');
 });
