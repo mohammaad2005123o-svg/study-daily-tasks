@@ -10,7 +10,7 @@ import {
   setBooleanPreference,
   subscribePreference,
 } from '../src/app-preferences.js';
-import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink } from '../src/data-sync.js';
+import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from '../src/data-sync.js';
 
 function installStorage() {
   const values = new Map();
@@ -94,6 +94,21 @@ test('receives cross-tab storage events', () => {
   }
   assert.deepEqual(updates, ['dark']);
   unsubscribe();
+});
+
+test('snapshots Firebase identity so in-place User updates cannot erase the previous auth state', () => {
+  const firebaseUser = { uid: 'linked-uid', isAnonymous: true };
+  const previousIdentity = snapshotAuthIdentity(firebaseUser);
+
+  // Simulate Firebase refreshing the same User object before the next observer callback.
+  firebaseUser.isAnonymous = false;
+
+  assert.deepEqual(previousIdentity, { uid: 'linked-uid', isAnonymous: true });
+  assert.equal(
+    isAnonymousAccountLink(previousIdentity, snapshotAuthIdentity(firebaseUser)),
+    true
+  );
+  assert.equal(snapshotAuthIdentity(null), null);
 });
 
 test('recognizes anonymous-to-named linking only when the Firebase UID is unchanged', () => {
