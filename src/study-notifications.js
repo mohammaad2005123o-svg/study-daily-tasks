@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getJsonPreference } from './app-preferences.js';
+import { createSerialQueue } from './serial-queue.js';
 
 const CHANNELS = {
   focus: { id: 'study_focus_v3', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
@@ -24,18 +25,11 @@ const TIMER_NOTIFICATION_ID = 9410;
 const DAILY_REMINDER_ID = 9411;
 let channelsReady = false;
 let channelsInitialization = null;
-let timerNotificationQueue = Promise.resolve();
-let dailyReminderQueue = Promise.resolve();
+const enqueueTimerNotification = createSerialQueue();
+const enqueueDailyReminder = createSerialQueue();
 let lastTapAt = 0;
 
-function enqueueNotificationOperation(queueName, operation) {
-  const previous = queueName === 'timer' ? timerNotificationQueue : dailyReminderQueue;
-  const next = previous.then(operation, operation);
-  const safeNext = next.catch(() => {});
-  if (queueName === 'timer') timerNotificationQueue = safeNext;
-  else dailyReminderQueue = safeNext;
-  return next;
-}
+
 let activeAudio = null;
 let activeAudioContext = null;
 let activeOscillators = [];
@@ -175,7 +169,7 @@ export function playStudySound(kind = 'focus', choice) {
 
 export function scheduleTimerNotification(seconds, mode = 'focus') {
   if (!Capacitor.isNativePlatform()) return Promise.resolve();
-  return enqueueNotificationOperation('timer', async () => {
+  return enqueueTimerNotification(async () => {
     await ensureChannels();
     const permission = await LocalNotifications.checkPermissions();
     if (permission.display !== 'granted') return;
@@ -197,14 +191,14 @@ export function scheduleTimerNotification(seconds, mode = 'focus') {
 
 export function cancelTimerNotification() {
   if (!Capacitor.isNativePlatform()) return Promise.resolve();
-  return enqueueNotificationOperation('timer', () =>
+  return enqueueTimerNotification(() =>
     LocalNotifications.cancel({ notifications: [{ id: TIMER_NOTIFICATION_ID }] })
   );
 }
 
 export function scheduleDailyReminder(time = '19:00') {
   if (!Capacitor.isNativePlatform()) return Promise.resolve();
-  return enqueueNotificationOperation('daily', async () => {
+  return enqueueDailyReminder(async () => {
     await ensureChannels();
     const permission = await LocalNotifications.checkPermissions();
     if (permission.display !== 'granted') return;
@@ -225,7 +219,7 @@ export function scheduleDailyReminder(time = '19:00') {
 
 export function cancelDailyReminder() {
   if (!Capacitor.isNativePlatform()) return Promise.resolve();
-  return enqueueNotificationOperation('daily', () =>
+  return enqueueDailyReminder(() =>
     LocalNotifications.cancel({ notifications: [{ id: DAILY_REMINDER_ID }] })
   );
 }
