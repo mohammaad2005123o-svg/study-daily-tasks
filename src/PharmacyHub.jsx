@@ -163,9 +163,99 @@ function PDFReader({ file, zoom }) {
 
 function shuffle(items) { const a=[...items]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 
+const STUDY_NOTES = [
+  {
+    id: 'microbiology-original',
+    title: 'المذاكرة الأولى_أحياء دقيقة',
+    subtitle: 'أسئلة التعقيم والأوساط الزرعية',
+    questions: [
+      'اذكر طرق تعقيم كل من: (حليب، ممصات زجاجية، اطباق بلاستيك، اطباق بتري)',
+      'حدد نوع الوسط الزرعي لكل من: (مرق لا عضوي صنعي، مرق خلاصة الخميرة، آغار فينيل إيثيل كحولي، آغار كلوريد الصوديوم)',
+      'صنف الأوساط الزرعية حسب القوام مع التعليل',
+      'علل يعتبر آغار ماكونكي وسط زرعي تفريقي وعلل يعد أيضا وسط تمييزي'
+    ],
+    author: 'محمد حسن دربيس'
+  },
+  {
+    id: 'microbiology-female-1',
+    title: 'المذاكرة الأولى_أحياء دقيقة_إناث',
+    subtitle: 'أربعة أسئلة للمراجعة العملية',
+    questions: [
+      'عرف:\n• المزارع النقية\n• بروبيولاكتون بيتا\n• اغار ماكونكي',
+      'ما مكونات اغار المانيتول المالح ولماذا يستخدم',
+      'اذكر طريقة مناسبة للتعقيم:\n• ماصة زجاجية\n• عروة الزرع\n• طبق بتري بلاستيك\n• حليب',
+      'مما يتكون المرق المغذي'
+    ]
+  },
+  {
+    id: 'microbiology-2',
+    title: 'المذاكرة الثانية_أحياء دقيقة',
+    subtitle: 'ثمانية محاور في التلوين والعزل والصفات المزرعية',
+    questions: [
+      'لماذا نستخدم التلوين، اذكر أنماط التلوين',
+      'اذكر كواشف الملون الصامد للحمض مع الأدوار',
+      'اذكر الصفات المزرعية للآغار المائل',
+      'اذكر الهدف وأهمية طريقة التخطيط',
+      'قارن بين التلوين البسيط والتلوين السلبي من ثلاث نقاط',
+      'ما هو مبدأ تلوين غرام',
+      'اذكر الصفات المزرعية لأطباق الآغار المغذي',
+      'اذكر طرق عزل المزارع الجرثومية مع شرح واحدة منها'
+    ]
+  },
+  {
+    id: 'microbiology-female-2',
+    title: 'المذاكرة الثانية_أحياء دقيقة_إناث',
+    subtitle: 'ثمانية أسئلة في التلوين والمزارع الجرثومية',
+    questions: [
+      'ما الفرق بين التلوين البسيط والتلوين السلبي',
+      'علل تسمية الملون الصامد للحمض بهذا الاسم',
+      'اذكر طرق الحصول على مزارع نقية مع شرح طريقة واحدة',
+      'عرف الصفات المزرعية للمكروبات وما هي الصفات المزرعية لمستنبت المرق',
+      'اذكر مكونات كاشف غرام ولماذا يستخدم كل ملون',
+      'لماذا نلون الجراثيم وما انواع التلوين وما الهدف من كل نوع',
+      'اذكر طرق نقل المزارع واشرح واحدة',
+      'عدد الصفات الشكلية للمزارع المنقولة على طبق اغار'
+    ]
+  },
+  {
+    id: 'pharmacology-1',
+    title: 'المذاكرة الأولى_أدوية',
+    subtitle: 'أربعة محاور في التأثيرات وآليات العمل الدوائي',
+    questions: [
+      'ما هو التأثير الودي ونظير الودي على كل مما يلي مع ذكر المستقبلات:\n• الضغط\n• العضلات الملساء والأحشاء',
+      'اذكر الاستخدام العلاجي لكل من:\n• الاتروبين\n• نيوستغمين',
+      'اذكر آلية عمل كل من:\n• Pilocarpine\n• physostigmine',
+      'ماهو تأثير الاتروبين على الحدقة مع ذكر السبب والتفسير'
+    ]
+  },
+  {
+    id: 'pharmacognosy-1',
+    title: 'المذاكرة الأولى_عقاقير',
+    subtitle: 'أربعة أسئلة في الاستخلاص والاختبارات النوعية',
+    questions: [
+      'ما هي شروط اختيار المذيب؟',
+      'تحدث عن انحلالية القلويدات، واعط مثال لكل استثناء',
+      'ما هو الاختبار النوعي للكشف عن كل من التانينات والفلافونوئيدات وما هو مبدأ عمله',
+      'ما هو البلانك المستخدم في قياس الامتصاصية عند تقدير كمية الكافيئين وما هو طول الموجة'
+    ]
+  },
+  {
+    id: 'pharmaceutics-1',
+    title: 'المذاكرة الأولى_تكنولوجيا الصيدلة',
+    subtitle: 'أربعة أسئلة في الأقراص والفحوصات والتحثير',
+    questions: [
+      'تعريف الاقراص السكرية وبماذا تتميز عن العادية',
+      'تحدث عن فحص الهشاشية',
+      'تحدث عن فحص تجانس الوزن',
+      'عرف التحثير الرطب واذكر سوائل التحثير المستخدمة'
+    ]
+  }
+];
+
 export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onOpenSettings }) {
   const [page,setPage]=useState('subjects');
   const [subject,setSubject]=useState('');
+  const [selectedStudyId,setSelectedStudyId]=useState('microbiology-original');
   const [questions,setQuestions]=useState([]);
   const [answers,setAnswers]=useState({});
   const [file,setFile]=useState(null);
@@ -181,6 +271,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const skipHistory=useRef(false);
   const firstPage=useRef(true);
   const isMicro=subject==='الأحياء الدقيقة';
+  const selectedStudy=STUDY_NOTES.find(note=>note.id===selectedStudyId) || STUDY_NOTES[0];
   const answered=Object.keys(answers).length;
   const score=questions.reduce((sum,q,i)=>sum+(answers[i]===q.correct?1:0),0);
   const completed=questions.length===100&&answered===100;
@@ -348,7 +439,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   return <main dir="rtl" className={`min-h-screen transition-colors duration-300 ${pageBg}`}>
     <header className={`sticky top-0 z-40 flex items-center gap-3 border-b px-4 py-3 backdrop-blur-xl ${darkMode?'bg-slate-950/90 border-slate-800':'bg-white/90 border-slate-200'}`}>
       {page!=='subjects'&&<button onClick={back} aria-label="رجوع" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700':'bg-slate-50 border-slate-200'}`}><ArrowRight className="h-5 w-5"/></button>}
-      <div className="min-w-0 flex-1"><div className="truncate font-extrabold">{page==='subjects'?'المكتبة الصيدلانية':page==='viewer'?file?.name:subject}</div><div className={`text-[11px] ${muted}`}>Study Pharma • Pharmacy Library</div></div>
+      <div className="min-w-0 flex-1"><div className="truncate font-extrabold">{page==='subjects'?'المكتبة الصيدلانية':page==='viewer'?file?.name:page==='study-detail'?selectedStudy.title:subject}</div><div className={`text-[11px] ${muted}`}>Study Pharma • Pharmacy Library</div></div>
       <button onClick={onOpenSettings} aria-label="الإعدادات" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700 text-indigo-300':'bg-slate-50 border-slate-200 text-indigo-700'}`}><Settings className="h-5 w-5"/></button>
       <button onClick={onToggleTheme} aria-label="تبديل المظهر" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700 text-amber-300':'bg-slate-50 border-slate-200 text-slate-700'}`}>{darkMode?<Sun className="h-5 w-5"/>:<Moon className="h-5 w-5"/>}</button>
 
@@ -385,45 +476,55 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     {page==='empty'&&<section className="grid min-h-[70vh] place-items-center px-6"><div className={`w-full max-w-sm rounded-3xl border p-8 text-center ${surface}`}><FileText className={`mx-auto mb-4 h-10 w-10 ${muted}`}/><h2 className="text-xl font-extrabold">القائمة فارغة حالياً</h2><p className={`mt-2 text-xs ${muted}`}>ستظهر المحتويات هنا عند إضافتها.</p></div></section>}
 
     {page==='studies'&&<section className="mx-auto max-w-xl space-y-4 px-4 py-6">
-      <div><p className="text-[10px] font-bold tracking-[0.22em] text-amber-600">PRACTICAL STUDY NOTES</p><h1 className="mt-2 text-2xl font-black">المذاكرات</h1><p className={`mt-2 text-sm ${muted}`}>اختر المذاكرة لعرض محتواها.</p></div>
-      <button onClick={()=>setPage('study-detail')} aria-label="فتح المذاكرة الأولى: أحياء دقيقة" className="group relative isolate w-full overflow-hidden rounded-[26px] border border-amber-300/70 bg-gradient-to-br from-[#fffdf7] via-[#fffaf0] to-[#f7efd9] p-4 text-right text-slate-800 shadow-[0_10px_30px_rgba(148,112,43,.10)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(148,112,43,.16)] active:scale-[.99]">
-        <span className="pointer-events-none absolute -left-10 -top-12 h-36 w-36 rounded-full bg-amber-200/25 blur-2xl"/>
-        <span className="pointer-events-none absolute inset-[5px] rounded-[21px] border border-white/80"/>
-        <span className="relative flex items-center gap-3.5">
-          <span className="relative grid h-[58px] w-[58px] shrink-0 place-items-center rounded-[19px] border border-amber-200/80 bg-gradient-to-br from-amber-100 to-[#f2d58c] text-amber-800 shadow-[inset_0_1px_0_rgba(255,255,255,.9),0_5px_12px_rgba(146,106,28,.10)] transition duration-300 group-hover:scale-[1.04]">
-            <BookOpenCheck className="h-7 w-7 stroke-[1.7]"/>
-            <span className="absolute -bottom-1 -left-1 grid h-5 w-5 place-items-center rounded-full border-2 border-[#fffaf0] bg-emerald-500 text-white"><span className="text-[9px] font-black">1</span></span>
+      <div>
+        <p className="text-[10px] font-bold tracking-[0.22em] text-amber-600">PRACTICAL STUDY NOTES</p>
+        <h1 className="mt-2 text-2xl font-black">المذاكرات</h1>
+        <p className={`mt-2 text-sm ${muted}`}>اختر المذاكرة لعرض أسئلتها.</p>
+        <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-300/50 bg-amber-400/10 px-3 py-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+          <NotebookPen className="h-3.5 w-3.5" />
+          {STUDY_NOTES.length} مذاكرات متاحة
+        </div>
+      </div>
+      <div className="space-y-3">
+        {STUDY_NOTES.map((note,index)=><button
+          key={note.id}
+          onClick={()=>{setSelectedStudyId(note.id);setPage('study-detail');}}
+          aria-label={`فتح ${note.title}`}
+          className="group relative isolate w-full overflow-hidden rounded-[26px] border border-amber-300/70 bg-gradient-to-br from-[#fffdf7] via-[#fffaf0] to-[#f7efd9] p-4 text-right text-slate-800 shadow-[0_10px_30px_rgba(148,112,43,.10)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(148,112,43,.16)] active:scale-[.99]"
+        >
+          <span className="pointer-events-none absolute -left-10 -top-12 h-36 w-36 rounded-full bg-amber-200/25 blur-2xl"/>
+          <span className="pointer-events-none absolute inset-[5px] rounded-[21px] border border-white/80"/>
+          <span className="relative flex items-center gap-3.5">
+            <span className="relative grid h-[58px] w-[58px] shrink-0 place-items-center rounded-[19px] border border-amber-200/80 bg-gradient-to-br from-amber-100 to-[#f2d58c] text-amber-800 shadow-[inset_0_1px_0_rgba(255,255,255,.9),0_5px_12px_rgba(146,106,28,.10)] transition duration-300 group-hover:scale-[1.04]">
+              <BookOpenCheck className="h-7 w-7 stroke-[1.7]"/>
+              <span className="absolute -bottom-1 -left-1 grid h-5 w-5 place-items-center rounded-full border-2 border-[#fffaf0] bg-emerald-500 text-white"><span className="text-[9px] font-black">{index+1}</span></span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-kufic text-[14px] font-black leading-7">{note.title}</span>
+              <span className="mt-1 block text-[11px] leading-5 text-amber-900/65">{note.subtitle || (note.questions.length+' أسئلة للمراجعة')}</span>
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-white/70 px-2.5 py-1 text-[10px] font-bold text-amber-800/80"><BookOpen className="h-3 w-3"/> {note.questions.length} أسئلة • فتح المذاكرة</span>
+            </span>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-100/80 text-amber-800 transition-transform duration-300 group-hover:-translate-x-1"><ChevronLeft className="h-4 w-4"/></span>
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-kufic text-[15px] font-black leading-7">المذاكرة الأولى_أحياء دقيقة</span>
-            <span className="mt-1 block text-[11px] leading-5 text-amber-900/65">أربعة محاور للمراجعة العملية</span>
-            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-white/70 px-2.5 py-1 text-[10px] font-bold text-amber-800/80"><BookOpen className="h-3 w-3"/> فتح المذاكرة</span>
-          </span>
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-100/80 text-amber-800 transition-transform duration-300 group-hover:-translate-x-1"><ChevronLeft className="h-4 w-4"/></span>
-        </span>
-      </button>
+        </button>)}
+      </div>
     </section>}
+
     {page==='study-detail'&&<section className="mx-auto max-w-2xl space-y-4 px-4 py-6 text-slate-900">
       <article className="relative overflow-hidden rounded-[26px] border border-amber-300/70 bg-gradient-to-br from-[#fffdf8] via-white to-[#f8efd9] p-5 shadow-[0_10px_30px_rgba(148,112,43,.10)]">
         <div className="pointer-events-none absolute inset-[5px] rounded-[21px] border border-amber-100/90"/>
         <div className="relative mx-auto mb-3 grid h-12 w-12 place-items-center rounded-[17px] border border-amber-200/80 bg-gradient-to-br from-amber-50 to-amber-100 text-amber-700 shadow-sm"><FileText className="h-6 w-6 stroke-[1.6]"/></div>
-        <p className="relative text-center text-[10px] font-bold tracking-[0.2em] text-amber-700/75">PRACTICAL MICROBIOLOGY</p>
-        <h1 className="relative mt-2 text-center font-kufic text-xl font-black leading-[2]">المذاكرة الأولى_أحياء دقيقة</h1>
+        <p className="relative text-center text-[10px] font-bold tracking-[0.2em] text-amber-700/75">PRACTICAL STUDY NOTES</p>
+        <h1 className="relative mt-2 text-center font-kufic text-xl font-black leading-[2]">{selectedStudy.title}</h1>
         <div className="relative mx-auto mt-3 h-px w-4/5 bg-gradient-to-r from-transparent via-amber-400/80 to-transparent"/>
         <div className="relative mt-5 space-y-5 text-right">
-          <div><h2 className="font-kufic text-base font-black text-amber-800">أولاً: أسئلة التعقيم والأوساط الزرعية</h2>
-            <ol className="mt-3 list-decimal space-y-3 pr-5 text-sm leading-8 marker:font-bold marker:text-amber-700">
-              <li>اذكر طرق تعقيم كل من: (حليب، ممصات زجاجية، اطباق بلاستيك، اطباق بتري)</li>
-              <li>حدد نوع الوسط الزرعي لكل من: (مرق لا عضوي صنعي، مرق خلاصة الخميرة، آغار فينيل إيثيل كحولي، آغار كلوريد الصوديوم)</li>
-              <li>صنف الأوساط الزرعية حسب القوام مع التعليل</li>
-              <li>علل يعتبر آغار ماكونكي وسط زرعي تفريقي وعلل يعد أيضا وسط تمييزي</li>
-            </ol>
-          </div>
+          <ol className="list-decimal space-y-3 pr-5 text-sm leading-8 marker:font-bold marker:text-amber-700">
+            {selectedStudy.questions.map((question,index)=><li key={index} className="whitespace-pre-line">{question}</li>)}
+          </ol>
         </div>
       </article>
-      <p className="pt-1 text-center text-[10px] font-light tracking-wide text-slate-500/60">محمد حسن دربيس</p>
+      {selectedStudy.author&&<p className="pt-1 text-center text-[10px] font-light tracking-wide text-slate-500/60">{selectedStudy.author}</p>}
     </section>}
-
 
     {page==='quiz'&&<section className="mx-auto max-w-2xl space-y-4 px-4 py-5">
       {completed&&<div className="rounded-2xl border border-amber-400/40 bg-gradient-to-l from-amber-400/15 via-violet-500/15 to-fuchsia-500/15 p-5 shadow-lg"><div className="flex items-center gap-2 text-xs font-black tracking-widest text-amber-500"><Trophy className="h-4 w-4"/> نتيجتك النهائية</div><div className="mt-2 flex items-end gap-2"><strong className="text-4xl text-amber-500">{score}</strong><span className="text-lg">/ 100</span></div><p className={`mt-2 text-sm ${muted}`}>أكملت جميع الأسئلة. إجابات هذه المحاولة مقفلة.</p><button onClick={restart} className="mt-4 rounded-xl bg-amber-400 px-4 py-3 text-sm font-extrabold text-slate-950">بدء اختبار جديد بترتيب عشوائي</button></div>}
