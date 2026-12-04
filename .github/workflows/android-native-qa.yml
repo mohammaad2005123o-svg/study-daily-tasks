@@ -151,6 +151,7 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
   android-api34-smoke:
     needs: android-debug-build
     runs-on: ubuntu-latest
@@ -177,18 +178,18 @@ jobs:
             test -s "$APK"
             adb wait-for-device
             for attempt in $(seq 1 60); do
-              BOOTED="$(adb shell getprop sys.boot_completed | tr -d '\\r')"
+              BOOTED="$(adb shell getprop sys.boot_completed | tr -d '\r')"
               if [ "$BOOTED" = "1" ]; then break; fi
               sleep 2
             done
-            test "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1"
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
             adb install -r "$APK"
             PACKAGE="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$APK")"
             test "$PACKAGE" = "com.study.dailytasks"
             adb shell am force-stop "$PACKAGE"
             adb shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
             sleep 15
-            PID="$(adb shell pidof "$PACKAGE" | tr -d '\\r')"
+            PID="$(adb shell pidof "$PACKAGE" | tr -d '\r')"
             if [ -z "$PID" ]; then
               adb logcat -d -t 2500
               echo "Application process did not remain alive after launch" >&2
