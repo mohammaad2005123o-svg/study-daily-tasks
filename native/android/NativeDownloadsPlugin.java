@@ -10,6 +10,10 @@ import android.provider.Settings;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.content.SharedPreferences;
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.Locale;
 
 import com.getcapacitor.JSObject;
 import androidx.activity.result.ActivityResult;
@@ -29,21 +33,31 @@ import com.getcapacitor.annotation.PermissionCallback;
     }
 )
 public class NativeDownloadsPlugin extends Plugin {
-    private long lastApkDownloadId = -1L;
+    private static final String APK_PREFS = "study_apk_update";
+    private static final String APK_DOWNLOAD_ID = "download_id";
+    private static final String APK_SHA256 = "sha256";
     private final BroadcastReceiver apkDownloadReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (!DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
             long completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
-            if (completedId != lastApkDownloadId) return;
+            SharedPreferences prefs = context.getSharedPreferences(APK_PREFS, Context.MODE_PRIVATE);
+            long expectedId = prefs.getLong(APK_DOWNLOAD_ID, -1L);
+            String expectedSha256 = prefs.getString(APK_SHA256, "");
+            if (completedId != expectedId || expectedSha256.isEmpty()) return;
             DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
             if (manager == null) return;
             Uri apkUri = manager.getUriForDownloadedFile(completedId);
-            if (apkUri == null) return;
+            if (apkUri == null || !matchesSha256(context, apkUri, expectedSha256)) {
+                manager.remove(completedId);
+                prefs.edit().remove(APK_DOWNLOAD_ID).remove(APK_SHA256).apply();
+                return;
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.getPackageManager().canRequestPackageInstalls()) return;
             Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE);
             install.setData(apkUri);
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(install);
+            prefs.edit().remove(APK_DOWNLOAD_ID).remove(APK_SHA256).apply();
         }
     };
 
@@ -111,10 +125,31 @@ public class NativeDownloadsPlugin extends Plugin {
     }
 
 
+    private boolean matchesSha256(Context context, Uri uri, String expected) {
+        try (InputStream input = context.getContentResolver().openInputStream(uri)) {
+            if (input == null) return false;
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[65536];
+            int count;
+            while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
+            StringBuilder actual = new StringBuilder();
+            for (byte value : digest.digest()) actual.append(String.format(Locale.US, "%02x", value & 0xff));
+            return actual.toString().equalsIgnoreCase(expected);
+        } catch (Exception error) {
+            android.util.Log.e("NativeDownloads", "APK checksum verification failed", error);
+            return false;
+        }
+    }
+
     @PluginMethod
     public void downloadApk(PluginCall call) {
         String url = call.getString("url");
+        String expectedSha256 = call.getString("sha256", "").toLowerCase(Locale.US);
         String requestedName = call.getString("fileName", "study_ByOrabi-update.apk");
+        if (!expectedSha256.matches("^[a-f0-9]{64}$")) {
+            call.reject("بصمة التحديث غير صالحة؛ تم إيقاف التنزيل");
+            return;
+        }
         if (url == null || url.trim().isEmpty()) {
             call.reject("رابط تحديث التطبيق غير موجود");
             return;
@@ -157,7 +192,10 @@ public class NativeDownloadsPlugin extends Plugin {
                 "Study_ByOrabi/" + safeName
             );
             long downloadId = manager.enqueue(request);
-            lastApkDownloadId = downloadId;
+            getContext().getSharedPreferences(APK_PREFS, Context.MODE_PRIVATE).edit()
+                .putLong(APK_DOWNLOAD_ID, downloadId)
+                .putString(APK_SHA256, expectedSha256)
+                .apply();
             JSObject result = new JSObject();
             result.put("downloadId", downloadId);
             result.put("fileName", safeName);
