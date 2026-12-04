@@ -276,6 +276,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const timerSessionVersionRef = useRef(0);
   // Serialize manual study-log commits with the timer's automatic completion.
   const manualTimerLogInFlightRef = useRef(false);
+  const timerCompletionInFlightRef = useRef(false);
   const timerCompletionPendingRef = useRef(false);
 
   useEffect(() => { setBooleanPreference(PREFERENCE_KEYS.soundEnabled, soundEnabled); }, [soundEnabled]);
@@ -617,41 +618,48 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   };
 
   const handleTimerComplete = async () => {
-    if (timerMode === 'focus') {
-      const completedMins = getWholeElapsedMinutes(sessionElapsedSecondsRef.current);
-      // A successful manual log may leave less than one unlogged minute when
-      // the focus deadline is reached. Do not round that remainder up and
-      // record a duplicate minute (or fall back to the full focus duration).
-      const logged = completedMins === 0
-        ? true
-        : await logStudyMinutes(completedMins, linkedTaskId);
-      if (logged) {
-        sessionElapsedSecondsRef.current = 0;
-        if (completedMins > 0) {
-          showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
-          if (soundEnabled) playStudySound('focus');
-          showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
+    if (timerCompletionInFlightRef.current) return;
+    timerCompletionInFlightRef.current = true;
+    const capturedSessionVersion = timerSessionVersionRef.current;
+    try {
+      if (timerMode === 'focus') {
+        const completedMins = getWholeElapsedMinutes(sessionElapsedSecondsRef.current);
+        // A successful manual log may leave less than one unlogged minute when
+        // the focus deadline is reached. Do not round that remainder up.
+        const logged = completedMins === 0
+          ? true
+          : await logStudyMinutes(completedMins, linkedTaskId);
+        if (capturedSessionVersion !== timerSessionVersionRef.current) return;
+        if (logged) {
+          sessionElapsedSecondsRef.current = 0;
+          if (completedMins > 0) {
+            showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
+            if (soundEnabled) playStudySound('focus');
+            showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
+          } else {
+            showToast('اكتملت جلسة التركيز؛ وقد سُجّلت دقائقها مسبقاً.', 'success');
+          }
+          setTimerMode('break');
+          setSecondsLeft(breakDuration * 60);
         } else {
-          showToast('اكتملت جلسة التركيز؛ وقد سُجّلت دقائقها مسبقاً.', 'success');
+          // Keep the completed focus segment available for manual retry.
+          setSecondsLeft(0);
         }
-        setTimerMode('break');
-        setSecondsLeft(breakDuration * 60);
       } else {
-        // Keep the completed focus segment available for manual retry. Do not
-        // advance to a break while its study record has not been committed.
-        setSecondsLeft(0);
+        if (capturedSessionVersion !== timerSessionVersionRef.current) return;
+        showToast('انتهت الاستراحة! حان وقت جولة تركيز جديدة.', 'info');
+        if (soundEnabled) playStudySound('reminder');
+        showStudyNotification('انتهت الاستراحة', 'حان وقت جولة تركيز جديدة.', 'reminder').catch(() => {});
+        setTimerMode('focus');
+        setSecondsLeft(focusDuration * 60);
       }
-    } else {
-      showToast('انتهت الاستراحة! حان وقت جولة تركيز جديدة.', 'info');
-      if (soundEnabled) playStudySound('reminder');
-      showStudyNotification('انتهت الاستراحة', 'حان وقت جولة تركيز جديدة.', 'reminder').catch(() => {});
-      setTimerMode('focus');
-      setSecondsLeft(focusDuration * 60);
+    } finally {
+      timerCompletionInFlightRef.current = false;
     }
   };
 
   const handleManualLogTimer = async () => {
-    if (manualTimerLogInFlightRef.current) return;
+    if (manualTimerLogInFlightRef.current || timerCompletionInFlightRef.current) return;
     manualTimerLogInFlightRef.current = true;
     try {
     const remaining = isTimerRunning && timerDeadlineRef.current
