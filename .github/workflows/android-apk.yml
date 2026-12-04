@@ -1,4 +1,5 @@
 name: Build study_ByOrabi Android APK
+# Reindexed release validation: keep this workflow path-triggered on the release branch.
 
 on:
   push:
