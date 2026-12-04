@@ -45,6 +45,24 @@ export async function checkRemoteUpdate() {
   return { ...manifest, currentVersion, available: manifest.version !== currentVersion, fullUpdateRequired: false };
 }
 
+export async function scheduleRemoteUpdate(update) {
+  if (!Capacitor.isNativePlatform()) throw new Error('التحديث التلقائي متاح داخل نسخة Android فقط.');
+  if (update?.fullUpdateRequired) throw new Error('هذا تحديث أصلي يتطلب تثبيت APK بموافقة المستخدم.');
+  const url = new URL(update.url);
+  if (url.protocol !== 'https:' || !url.hostname.endsWith('.public.blob.vercel-storage.com')) {
+    throw new Error('رابط حزمة التحديث غير موثوق، تم إيقاف التنزيل.');
+  }
+  const nextBundle = await CapacitorUpdater.getNextBundle();
+  if (nextBundle?.version === update.version) return { scheduled: true, alreadyScheduled: true, version: update.version };
+  const bundle = await CapacitorUpdater.download({
+    url: url.href,
+    version: update.version,
+    checksum: update.sha256,
+  });
+  await CapacitorUpdater.next({ id: bundle.id });
+  return { scheduled: true, alreadyScheduled: false, version: update.version };
+}
+
 export async function installRemoteUpdate(update) {
   if (!Capacitor.isNativePlatform()) throw new Error('التحديث المباشر متاح داخل نسخة Android فقط.');
   if (update?.fullUpdateRequired) throw new Error('هذا تحديث كامل للتطبيق؛ نزّل ملف APK وثبّته بدلاً من حزمة OTA.');
