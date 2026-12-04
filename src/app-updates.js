@@ -27,9 +27,16 @@ export async function checkRemoteUpdate() {
   const cached = readCachedRemoteUpdateInfo();
   if (cached?.version === currentVersion) persistRemoteUpdateInfo({ available: false });
 
-  const response = await fetch(MANIFEST_URL, { cache: 'no-store' });
-  if (!response.ok) throw new Error('تعذّر الوصول إلى خادم التحديثات.');
-  const manifest = await response.json();
+  let manifest;
+  try {
+    const response = await fetch(MANIFEST_URL, { cache: 'no-store' });
+    if (!response.ok) throw new Error('تعذّر الوصول إلى خادم التحديثات.');
+    manifest = await response.json();
+  } catch (error) {
+    // The active bundle itself is authoritative when it matches the cached target.
+    if (cached?.version === currentVersion) return { available: false, currentVersion, locallyVerified: true };
+    throw error;
+  }
   if (!manifest?.version || !manifest?.url) {
     persistRemoteUpdateInfo({ available: false });
     return { available: false };
@@ -120,25 +127,43 @@ export async function checkLatestApkUpdate() {
     return { available: false, installedVersion: 'web', latestVersion: '', apkUrl: '', sha256: '' };
   }
 
-  // Verify the installed Android package locally before making a network request.
-  // This lets a completed APK installation clear its old badge even while offline.
+  // Verify the installed package locally before the release API request.
   const appInfo = await NativeApp.getInfo();
   const installed = String(appInfo?.version || '0.0.0');
-  clearCachedApkUpdateIfInstalled(installed);
+  const cachedBeforeCheck = readCachedApkUpdateInfo();
+  const locallyVerified = clearCachedApkUpdateIfInstalled(installed);
 
-  const response = await fetch('https://api.github.com/repos/mohammaad2005123o-svg/study-daily-tasks/releases/latest', {
-    cache: 'no-store',
-    headers: { Accept: 'application/vnd.github+json' },
-  });
-  if (!response.ok) throw new Error('تعذّر الوصول إلى إصدار APK المنشور.');
-  const release = await response.json();
-  const asset = (release.assets || []).find(item => item.name === 'app-release.apk');
-  if (!asset?.browser_download_url) throw new Error('لم يُرفق ملف APK بإصدار GitHub الأخير.');
-
-  const latest = String(release.tag_name || '').replace(/^v/, '');
-  if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(latest)) {
-    throw new Error('رقم إصدار APK المنشور غير صالح.');
+  let release;
+  let asset;
+  let latest;
+  try {
+    const response = await fetch('https://api.github.com/repos/mohammaad2005123o-svg/study-daily-tasks/releases/latest', {
+      cache: 'no-store',
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!response.ok) throw new Error('تعذّر الوصول إلى إصدار APK المنشور.');
+    release = await response.json();
+    asset = (release.assets || []).find(item => item.name === 'app-release.apk');
+    if (!asset?.browser_download_url) throw new Error('لم يُرفق ملف APK بإصدار GitHub الأخير.');
+    latest = String(release.tag_name || '').replace(/^v/, '');
+    if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(latest)) {
+      throw new Error('رقم إصدار APK المنشور غير صالح.');
+    }
+  } catch (error) {
+    // Reflect local installation verification even if GitHub is unreachable.
+    if (locallyVerified) {
+      return {
+        available: false,
+        installedVersion: installed,
+        latestVersion: cachedBeforeCheck?.latestVersion || installed,
+        apkUrl: '',
+        sha256: '',
+        locallyVerified: true,
+      };
+    }
+    throw error;
   }
+
   const result = {
     available: compareAppVersions(latest, installed) > 0,
     installedVersion: installed,
