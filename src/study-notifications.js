@@ -141,6 +141,17 @@ async function ensureChannels() {
       });
     }
   }
+  await LocalNotifications.createChannel({
+    id: PUSH_CHANNEL.id,
+    name: PUSH_CHANNEL.name,
+    description: 'إشعارات عامة من إدارة التطبيق',
+    importance: 5,
+    visibility: 1,
+    sound: 'default',
+    vibration: true,
+    lights: true,
+    lightColor: '#6366f1',
+  });
   channelsReady = true;
 }
 
