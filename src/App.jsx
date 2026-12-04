@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getPreference, setPreference, getJsonPreference, setJsonPreference, getBooleanPreference, setBooleanPreference } from './app-preferences.js';
-import { mergeRemoteWithLocal, getLocalOnlyRecords } from './data-sync.js';
+import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink } from './data-sync.js';
 import AppSettings from './AppSettings.jsx';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -181,6 +181,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   // Keep the previous identity so account transitions can switch data ownership
   // before React renders the next account's workspace.
   const previousUserRef = useRef(null);
+  // A linked anonymous UID may still have device-local records awaiting upload.
+  const pendingLinkedAnonymousUidRef = useRef(null);
 
   // حالة السمة (فاتح / داكن)
   const [soundProfile, setSoundProfile] = useState(() => getPreference(PREFERENCE_KEYS.soundProfile, PREFERENCE_DEFAULTS.soundProfile));
@@ -364,6 +366,15 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       const previousUser = previousUserRef.current;
       const previousUid = previousUser?.uid ?? null;
       const nextUid = currentUser?.uid ?? null;
+      const linkedAnonymousAccount = isAnonymousAccountLink(previousUser, currentUser);
+
+      if (linkedAnonymousAccount) {
+        // Same UID: this is an account upgrade, not a different user's session.
+        // Keep its local records eligible for one final merge/upload pass.
+        pendingLinkedAnonymousUidRef.current = nextUid;
+      } else if (pendingLinkedAnonymousUidRef.current !== nextUid) {
+        pendingLinkedAnonymousUidRef.current = null;
+      }
 
       if (previousUid !== nextUid) {
         if (currentUser && !currentUser.isAnonymous) {
@@ -398,6 +409,14 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     const subjectsRef = collection(db, 'artifacts', appId, 'users', user.uid, 'subjects');
     const logsRef = collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs');
 
+    // Preserve device-local records for anonymous sessions and for the one
+    // transition that links that same anonymous UID to a named account.
+    const mergeDeviceCacheForUid =
+      user.isAnonymous || pendingLinkedAnonymousUidRef.current === user.uid;
+    if (pendingLinkedAnonymousUidRef.current === user.uid) {
+      pendingLinkedAnonymousUidRef.current = null;
+    }
+
     // Each listener set belongs to exactly one authenticated UID.
     // Cleanup invalidates callbacks already queued by the previous subscription.
     let isActive = true;
@@ -421,10 +440,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
           if (!isActive || snapshot.metadata?.fromCache) return;
 
           const remoteList = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
-          // Anonymous Firebase sessions are the app's default local-first identity.
-          // Preserve their legacy device-only records and upload missing IDs to that
-          // same anonymous UID. Never merge the shared device cache into a named account.
-          if (user.isAnonymous) {
+          // For anonymous sessions, and only the same UID immediately after linking,
+          // preserve device-local records and upload valid missing IDs to that UID.
+          // Never merge a different account's shared device cache into a named account.
+          if (mergeDeviceCacheForUid) {
             const localList = getJsonPreference(preferenceKey, PREFERENCE_DEFAULTS[
               preferenceKey === PREFERENCE_KEYS.tasks ? 'tasks' :
               preferenceKey === PREFERENCE_KEYS.subjects ? 'subjects' : 'studyLogs'
