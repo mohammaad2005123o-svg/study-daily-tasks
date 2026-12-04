@@ -3,7 +3,7 @@ import { X, Volume2, Sun, Moon, Check, RefreshCw, DownloadCloud, Palette, Bell, 
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
-import { playStudySound, stopStudySound, requestStudyNotificationPermission } from './study-notifications';
+import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications } from './study-notifications';
 import { checkLatestApkUpdate, downloadFullApkUpdate, getApkInstallPermission, requestApkInstallPermission } from './app-updates';
 
 const CATALOG = [
@@ -60,7 +60,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
     } catch { setPermissionStatus('تعذّر قراءة حالة الإذن'); }
   }, []);
   React.useEffect(() => { refreshPermissionStatus(); setStorageUsage(getStorageUsage()); }, [refreshPermissionStatus]);
-  const requestPermissions = async () => { setPermissionBusy(true); try { await requestStudyNotificationPermission(); await refreshPermissionStatus(); } finally { setPermissionBusy(false); } };
+  const requestPermissions = async () => { setPermissionBusy(true); try { const permission = await requestStudyNotificationPermission(); if (permission === 'granted') await initializeRemotePushNotifications(true); await refreshPermissionStatus(); } finally { setPermissionBusy(false); } };
   const allowApkInstall = async () => {
     setUpdateBusy(true);
     try {
