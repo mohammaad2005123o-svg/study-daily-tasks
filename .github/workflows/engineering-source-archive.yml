@@ -6,7 +6,6 @@ on:
       - engineering/pull-refresh-update-persistence
     paths:
       - '**'
-      - '!README.md'
 
 permissions:
   contents: read
