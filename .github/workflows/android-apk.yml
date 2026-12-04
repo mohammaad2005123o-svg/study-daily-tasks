@@ -168,7 +168,7 @@ jobs:
                   xml = xml.replace("<application", permission + "\n    <application", 1)
           receiver = '    <receiver android:name="com.study.dailytasks.NativeDownloadsPlugin$ApkInstallReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.DOWNLOAD_COMPLETE" /></intent-filter></receiver>'
           if 'NativeDownloadsPlugin$ApkInstallReceiver' not in xml:
-              xml = xml.replace('</application>', receiver + '\\n</application>', 1)
+              xml = xml.replace('</application>', receiver + chr(10) + '</application>', 1)
           manifest.write_text(xml)
           print(f"Installed DownloadManager bridge and process-independent APK receiver for {app_id}")
           PY
