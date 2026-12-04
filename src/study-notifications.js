@@ -15,7 +15,8 @@ const NOTIFICATION_SOUND_CHOICES = {
 function getSelectedChannel(kind) {
   const base = CHANNELS[kind] || CHANNELS.focus;
   let choice = 'classic';
-  choice = getJsonPreference(PREFERENCE_KEYS.soundChoices, {})[kind] || 'classic';
+  const choices = getJsonPreference(PREFERENCE_KEYS.soundChoices, {});
+  choice = choices[kind] || 'classic';
   const sound = NOTIFICATION_SOUND_CHOICES[kind]?.[choice] || base.sound;
   return { id: `${base.id}_${choice}`, name: `${base.name} — ${choice}`, sound };
 }
@@ -132,7 +133,8 @@ export function playStudySound(kind = 'focus', choice) {
   if (kind === 'tap') lastTapAt = now;
   let selected = choice;
   if (!selected) {
-    selected = getJsonPreference(PREFERENCE_KEYS.soundChoices, {})[kind];
+    const choices = getJsonPreference(PREFERENCE_KEYS.soundChoices, {});
+    selected = choices[kind];
   }
   if (selected && selected !== 'classic' && TONES[selected]) {
     const [frequencies, duration, waveform] = TONES[selected];
