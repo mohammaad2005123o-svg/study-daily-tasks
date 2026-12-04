@@ -62,7 +62,7 @@ function isValidScalar(key, value) {
   const normalized = String(value);
   if (BOOLEAN_KEYS.has(key)) return normalized === 'true' || normalized === 'false';
   if (key === PREFERENCE_KEYS.theme) return normalized === 'light' || normalized === 'dark';
-  if (key === PREFERENCE_KEYS.reminderTime) return /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(normalized);
+  if (key === PREFERENCE_KEYS.reminderTime) return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(normalized);
   if (key === PREFERENCE_KEYS.soundProfile) return normalized.trim().length > 0;
   return !JSON_KEYS.has(key);
 }
