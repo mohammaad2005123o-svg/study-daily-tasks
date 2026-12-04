@@ -65,7 +65,7 @@ jobs:
           node --check api/admin/push.js
           grep -q "push/devices/" api/push/register.js
           grep -q "push/devices/" api/admin/push.js
-          grep -Fq 'replace(/^Bearer\\s+/i' api/admin/push.js
+          grep -Fq 'replace(/^Bearer\s+/i' api/admin/push.js
 
       - name: Test versioned app preferences and legacy migration
         run: npm run test:preferences
