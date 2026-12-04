@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'rea
 import { App as CapacitorApp } from '@capacitor/app';
 const AppSettings = lazy(() => import('./AppSettings.jsx'));
 import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resolveThemeMode } from './app-preferences.js';
-import { Bell, DownloadCloud } from 'lucide-react';
+import { Bell, DownloadCloud, RefreshCw } from 'lucide-react';
 import { checkRemoteUpdate, notifyUpdaterReady, scheduleRemoteUpdate, SERVER_BASE_URL } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
@@ -2147,6 +2147,9 @@ function App() {
   const [announcementItems, setAnnouncementItems] = useState([]);
   const [showAnnouncements, setShowAnnouncements] = useState(false);
   const [updateInfo, setUpdateInfo] = useState(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const manualRefreshRef = useRef(null);
+  const pullStartRef = useRef(null);
   useEffect(() => {
     const exitTimer = window.setTimeout(() => setSplashExiting(true), 1550);
     // Fail-safe: never let a missing animationend event trap the app behind the splash.
@@ -2189,6 +2192,7 @@ function App() {
         refreshInFlight = false;
       }
     };
+    manualRefreshRef.current = refreshServerData;
     const bootstrap = async () => {
       try {
         await notifyUpdaterReady();
@@ -2211,6 +2215,25 @@ function App() {
       appStateListener.then(listener => listener.remove()).catch(() => {});
     };
   }, []);
+  const runManualRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      if (manualRefreshRef.current) await manualRefreshRef.current();
+    } finally { setIsRefreshing(false); }
+  };
+  const handleHomeTouchStart = event => {
+    if (window.scrollY > 2 || event.touches.length !== 1) { pullStartRef.current = null; return; }
+    pullStartRef.current = { y: event.touches[0].clientY, x: event.touches[0].clientX };
+  };
+  const handleHomeTouchEnd = event => {
+    const start = pullStartRef.current;
+    pullStartRef.current = null;
+    if (!start || !event.changedTouches?.length) return;
+    const dy = event.changedTouches[0].clientY - start.y;
+    const dx = Math.abs(event.changedTouches[0].clientX - start.x);
+    if (dy > 78 && dx < 65 && window.scrollY <= 2) runManualRefresh();
+  };
   const seenAnnouncementIds = (() => { try { return JSON.parse(localStorage.getItem('sdt_seen_announcements') || '[]'); } catch { return []; } })();
   const unreadAnnouncementCount = announcementItems.filter(item => !seenAnnouncementIds.includes(item.id)).length;
   const openAnnouncements = () => {
@@ -2315,7 +2338,7 @@ function App() {
       {showSplash && <div className={`sdt-splash ${darkMode ? "sdt-splash-dark" : "sdt-splash-light"} ${splashExiting ? "sdt-splash-exit" : ""}`} onAnimationEnd={event => { if (event.target === event.currentTarget && splashExiting) setShowSplash(false); }} role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">Study Pharma</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
       {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">قبل الدخول، اطلب إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات والإنجازات. سيظهر طلب Android فوق هذه الشاشة ولن تحتاج إلى مغادرة التطبيق.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
       {setupDone && section === 'home' && (
-        <main className={`sdt-home-screen ${(splashExiting || !showSplash) ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
+        <main onTouchStart={handleHomeTouchStart} onTouchEnd={handleHomeTouchEnd} className={`sdt-home-screen touch-pan-y ${(splashExiting || !showSplash) ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
           <div dir="ltr" className="absolute top-4 left-4 right-4 z-10 flex items-start justify-between gap-2">
             <div role="group" aria-label="روابط التطبيق السريعة" className="flex shrink-0 flex-col items-center gap-2">
               <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب" title="خدمة العملاء عبر واتساب" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-600 shadow-sm"><MessageCircle className="h-[18px] w-[18px]"/></a>
@@ -2328,6 +2351,7 @@ function App() {
             </div>
           </div>
           <div className="sdt-home-content w-full max-w-md space-y-4">
+            {isRefreshing && <div className="mx-auto mb-3 flex items-center justify-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-2 text-xs font-bold text-cyan-600" role="status"><RefreshCw className="h-4 w-4 animate-spin"/> جارٍ تحديث المحتوى وفحص الإصدارات...</div>}
             <div className="text-center mb-8">
               <div className="sdt-home-mark mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">✦</div>
               <h1 className="text-2xl font-black tracking-tight">Study Pharma</h1>
