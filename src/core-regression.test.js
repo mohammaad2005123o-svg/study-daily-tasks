@@ -185,3 +185,36 @@ test('exact-alarm permission normalization accepts only documented states', () =
   assert.equal(normalizeExactAlarmPermission({ exact_alarm: 'unknown-state' }), 'unknown');
   assert.equal(normalizeExactAlarmPermission(null), 'unknown');
 });
+
+import { parseDailyReminderTime } from './notification-time.js';
+import { createSerialQueue } from './serial-queue.js';
+
+test('daily reminder time parser accepts strict 24-hour HH:mm values', () => {
+  assert.deepEqual(parseDailyReminderTime('00:00'), { hour: 0, minute: 0 });
+  assert.deepEqual(parseDailyReminderTime('19:05'), { hour: 19, minute: 5 });
+  assert.deepEqual(parseDailyReminderTime('23:59'), { hour: 23, minute: 59 });
+});
+
+test('daily reminder time parser rejects malformed and out-of-range values', () => {
+  for (const value of [null, 1900, '', '9:05', '24:00', '12:60', '12:5', '12:00 ', 'noon']) {
+    assert.equal(parseDailyReminderTime(value), null, String(value));
+  }
+});
+
+test('serial queue preserves invocation order and continues after a rejected operation', async () => {
+  const enqueue = createSerialQueue();
+  const events = [];
+  const first = enqueue(async () => {
+    events.push('first-start');
+    await new Promise(resolve => setTimeout(resolve, 15));
+    events.push('first-end');
+    throw new Error('expected test failure');
+  });
+  const second = enqueue(async () => {
+    events.push('second');
+    return 'recovered';
+  });
+  await assert.rejects(first, /expected test failure/);
+  assert.equal(await second, 'recovered');
+  assert.deepEqual(events, ['first-start', 'first-end', 'second']);
+});
