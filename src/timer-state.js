@@ -28,3 +28,9 @@ export function getWholeElapsedMinutes(elapsedSeconds) {
   if (!Number.isFinite(elapsedSeconds)) return 0;
   return Math.max(0, Math.floor(Math.max(0, elapsedSeconds) / 60));
 }
+
+/** Compute remaining whole seconds from an absolute wall-clock deadline. */
+export function getRemainingTimerSeconds(deadlineTimestamp, nowTimestamp = Date.now()) {
+  if (!Number.isFinite(deadlineTimestamp) || !Number.isFinite(nowTimestamp)) return 0;
+  return Math.max(0, Math.ceil((deadlineTimestamp - nowTimestamp) / 1000));
+}
