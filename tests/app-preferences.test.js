@@ -11,6 +11,7 @@ import {
   subscribePreference,
 } from '../src/app-preferences.js';
 import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from '../src/data-sync.js';
+import { removeCommittedTimerSegment } from '../src/timer-state.js';
 
 function installStorage() {
   const values = new Map();
@@ -195,4 +196,27 @@ test('merges malformed and repeated local entries without duplicating valid IDs'
     { id: 'local-1', title: 'First copy' },
     { title: 'Legacy record without an ID' },
   ]);
+});
+
+
+test('removes only the committed timer segment and preserves elapsed time accumulated during save', () => {
+  assert.deepEqual(removeCommittedTimerSegment(1510, 1500, 1500), {
+    elapsedSeconds: 10,
+    elapsedBaseSeconds: 0,
+  });
+  assert.deepEqual(removeCommittedTimerSegment(1525, 1520, 1500), {
+    elapsedSeconds: 25,
+    elapsedBaseSeconds: 20,
+  });
+});
+
+test('timer segment accounting safely clamps invalid and negative values', () => {
+  assert.deepEqual(removeCommittedTimerSegment(-1, Number.NaN, 60), {
+    elapsedSeconds: 0,
+    elapsedBaseSeconds: 0,
+  });
+  assert.deepEqual(removeCommittedTimerSegment(30, 20, Number.POSITIVE_INFINITY), {
+    elapsedSeconds: 30,
+    elapsedBaseSeconds: 20,
+  });
 });
