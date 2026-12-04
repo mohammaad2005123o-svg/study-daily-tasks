@@ -21,6 +21,7 @@ import {
   deleteDoc,
   onSnapshot,
   setDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   BookOpen,
@@ -567,21 +568,21 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
 
     if (user && db) {
       try {
-        await addDoc(
-          collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs'),
-          logEntry
-        );
+        // Commit the study log and its task total together. This prevents a
+        // partially saved session if either Firestore write is rejected.
+        const batch = writeBatch(db);
+        const logRef = doc(collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs'));
+        batch.set(logRef, logEntry);
         if (taskId) {
           const targetTask = tasks.find((t) => t.id === taskId);
           if (targetTask) {
-            await updateDoc(
+            batch.update(
               doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', taskId),
-              {
-                loggedMinutes: (targetTask.loggedMinutes || 0) + minutes,
-              }
+              { loggedMinutes: (targetTask.loggedMinutes || 0) + minutes }
             );
           }
         }
+        await batch.commit();
       } catch (err) {
         console.error('Error logging study time:', err);
         showToast('تعذر حفظ جلسة الدراسة سحابياً. لم يتم تأكيد تسجيلها.', 'error');
@@ -869,10 +870,6 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     if (!deleteConfirmTask) return;
     const idToDelete = deleteConfirmTask.id;
 
-    if (linkedTaskId === idToDelete) {
-      setLinkedTaskId('');
-    }
-
     if (user && db) {
       try {
         await deleteDoc(
@@ -887,6 +884,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       setTasks((prev) => prev.filter((t) => t.id !== idToDelete));
     }
 
+    if (linkedTaskId === idToDelete) setLinkedTaskId('');
     setDeleteConfirmTask(null);
     showToast('تم حذف المهمة.', 'info');
   };
