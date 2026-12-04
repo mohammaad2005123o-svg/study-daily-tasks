@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { PREFERENCE_KEYS, getJsonPreference } from './app-preferences.js';
+import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getJsonPreference } from './app-preferences.js';
 
 const CHANNELS = {
   focus: { id: 'study_focus_v3', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
@@ -15,7 +15,7 @@ const NOTIFICATION_SOUND_CHOICES = {
 function getSelectedChannel(kind) {
   const base = CHANNELS[kind] || CHANNELS.focus;
   let choice = 'classic';
-  const choices = getJsonPreference(PREFERENCE_KEYS.soundChoices, {});
+  const choices = getJsonPreference(PREFERENCE_KEYS.soundChoices, PREFERENCE_DEFAULTS.soundChoices);
   choice = choices[kind] || 'classic';
   const sound = NOTIFICATION_SOUND_CHOICES[kind]?.[choice] || base.sound;
   return { id: `${base.id}_${choice}`, name: `${base.name} — ${choice}`, sound };
@@ -133,7 +133,7 @@ export function playStudySound(kind = 'focus', choice) {
   if (kind === 'tap') lastTapAt = now;
   let selected = choice;
   if (!selected) {
-    const choices = getJsonPreference(PREFERENCE_KEYS.soundChoices, {});
+    const choices = getJsonPreference(PREFERENCE_KEYS.soundChoices, PREFERENCE_DEFAULTS.soundChoices);
     selected = choices[kind];
   }
   if (selected && selected !== 'classic' && TONES[selected]) {
