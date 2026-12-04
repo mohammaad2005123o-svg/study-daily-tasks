@@ -311,6 +311,39 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Package Android Studio project without signing credentials
+        run: |
+          set -euo pipefail
+          rm -f android/app/upload-key.jks android/app/pr-validation-key.jks android/local.properties
+          rm -rf android/.gradle android/app/build android/build
+          cat > android/PROJECT_BUILD_NOTES.txt <<'EOF'
+          Study By Orabi — Android Studio project
+
+          Open this android/ folder in Android Studio.
+
+          The project includes the generated Capacitor Android platform, app assets,
+          the NativeDownloadsPlugin bridge, and the Android manifest permissions.
+
+          Signing keys and passwords are intentionally excluded from this archive.
+          You can build a debug APK with ./gradlew assembleDebug.
+
+          A release APK intended to update the existing published application must
+          be signed with the original release certificate. Do not replace that key
+          with a newly generated one. Use the trusted repository CI release workflow
+          for production-signed builds.
+          EOF
+          (cd android && zip -qr ../study_ByOrabi-Android-Studio-Project.zip .)
+          unzip -t study_ByOrabi-Android-Studio-Project.zip
+          sha256sum study_ByOrabi-Android-Studio-Project.zip
+
+      - name: Upload Android Studio project archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: study_ByOrabi-Android-Studio-Project
+          path: study_ByOrabi-Android-Studio-Project.zip
+          if-no-files-found: error
+          retention-days: 90
+
 
   publish-release:
     needs: build-apk
