@@ -6,6 +6,7 @@ import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resol
 import { DownloadCloud, RefreshCw } from 'lucide-react';
 import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
+const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
@@ -26,6 +27,7 @@ import {
 } from 'firebase/firestore';
 import {
   BookOpen,
+  Bell,
   MessageCircle,
   Plus,
   Search,
@@ -2143,6 +2145,7 @@ function TimerSettingsPanel({
 
 function App() {
   const [section, setSection] = useState('home');
+  const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [splashExiting, setSplashExiting] = useState(false);
   const [apkUpdateInfo, setApkUpdateInfo] = useState(null);
@@ -2385,6 +2388,7 @@ function App() {
               {(apkUpdateInfo?.available || updateInfo?.available) && <button onClick={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} aria-label="يتوفر تحديث جديد للتطبيق" title="يتوفر تحديث جديد" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-300 bg-white text-cyan-700 shadow-sm"><DownloadCloud className="h-[19px] w-[19px]"/><span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500" aria-hidden="true"/></button>}
             </div>
             <div className="flex items-center gap-2">
+              <button onClick={() => setShowNotificationCenter(true)} aria-label="مركز الإشعارات" title="مركز الإشعارات" className={`relative rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Bell className="h-5 w-5"/></button>
               <button onClick={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
               <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-amber-300":"border-slate-200 bg-white text-slate-700"}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
             </div>
@@ -2417,6 +2421,7 @@ function App() {
           <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
         </Suspense>
       )}
+      {showNotificationCenter && <Suspense fallback={<div className="fixed inset-0 z-[220] grid place-items-center bg-slate-950/60 text-white">جارٍ فتح مركز الإشعارات...</div>}><NotificationCenter darkMode={darkMode} onClose={() => setShowNotificationCenter(false)} /></Suspense>}
       {showAppSettings && <Suspense fallback={<div className="fixed inset-0 z-[200] grid place-items-center bg-slate-950/35" role="status"><div className="rounded-2xl bg-white px-5 py-4 text-sm font-bold text-slate-800 shadow-xl">جارٍ فتح الإعدادات...</div></div>}><AppSettings darkMode={darkMode} mode={appSettingsMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} updateInfo={updateInfo} onUpdateInfo={setUpdateInfo} themeMode={appPreferences.themeMode} onThemeModeChange={themeMode => updateAppPreferences({ themeMode })} appPreferences={appPreferences} onUpdatePreferences={updateAppPreferences} /></Suspense>}
       {showInstallConsent && setupDone && <div className="fixed inset-0 z-[180] grid place-items-center bg-slate-950/75 p-5 backdrop-blur-sm"><section dir="rtl" role="dialog" aria-modal="true" aria-labelledby="apk-consent-title" className={`w-full max-w-md rounded-3xl border p-6 shadow-2xl ${darkMode ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`}><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-600"><DownloadCloud className="h-7 w-7"/></div><h2 id="apk-consent-title" className="mt-4 text-center text-lg font-black">السماح بتحديث التطبيق</h2><p className="mt-3 text-center text-xs leading-7 opacity-75">يمكن للتطبيق تنزيل تحديثات APK الرسمية. لتشغيل مُثبّت Android بعد التنزيل، يحتاج النظام إلى إذنك للسماح بتثبيت التطبيقات من هذا المصدر. لن يتم التثبيت دون تأكيدك داخل Android.</p><div className="mt-5 grid grid-cols-2 gap-2"><button type="button" disabled={installConsentBusy} onClick={acceptInstallConsent} className="min-h-12 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white disabled:opacity-50">{installConsentBusy ? 'جارٍ فتح الإعداد...' : 'قبول وفتح الإعداد'}</button><button type="button" onClick={declineInstallConsent} className={`min-h-12 rounded-xl border px-3 text-xs font-bold ${darkMode ? 'border-slate-600' : 'border-slate-300'}`}>رفض الآن</button></div><p className="mt-3 text-center text-[10px] leading-5 opacity-50">يمكنك تغيير القرار لاحقاً من شاشة تحديث التطبيق. رفض الإذن لا يوقف استخدام التطبيق أو تحديثات OTA.</p></section></div>}
     </div>
