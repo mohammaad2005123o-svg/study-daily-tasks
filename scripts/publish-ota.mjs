@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { zipSync } from 'fflate';
-import { put } from '@vercel/blob';
+import { list, put } from '@vercel/blob';
 
 if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') {
   console.log('Skipping OTA publication for non-production Vercel deployment.');
@@ -41,6 +41,38 @@ await put('ota/latest.json', JSON.stringify(manifest), {
   access: 'public', addRandomSuffix: false, allowOverwrite: true,
   contentType: 'application/json; charset=utf-8', token,
 });
+
+const announcementId = 'study-pharma-139-' + version;
+try {
+  const { blobs: announcementBlobs } = await list({ prefix: 'announcements/latest.json', token });
+  const previousBlob = announcementBlobs.find(blob => blob.pathname === 'announcements/latest.json');
+  let previousItems = [];
+  if (previousBlob) {
+    const previousResponse = await fetch(previousBlob.url, { cache: 'no-store' });
+    if (previousResponse.ok) {
+      const previousPayload = await previousResponse.json();
+      previousItems = Array.isArray(previousPayload.items) ? previousPayload.items : [];
+    }
+  }
+  const announcement = {
+    id: announcementId,
+    title: 'تحديث جديد متاح • Study Pharma 1.3.9',
+    body: 'أُضيفت ست مذاكرات جديدة إلى القسم العملي. افتح التطبيق ثم اضغط على رمز التحديث للتحقق من التحديث المتاح.',
+    dateLabel: 'تحديث الإصدار 1.3.9',
+    publishedAt: manifest.publishedAt,
+    persistent: false,
+  };
+  await put('announcements/latest.json', JSON.stringify({
+    items: [announcement, ...previousItems.filter(item => item.id !== announcementId)].slice(0, 49),
+  }), {
+    access: 'public', addRandomSuffix: false, allowOverwrite: true,
+    contentType: 'application/json; charset=utf-8', token,
+  });
+  console.log('Published in-app update announcement after OTA manifest: ' + announcementId);
+} catch (error) {
+  console.error('OTA is published, but in-app announcement publication failed:', error);
+}
+
 
 const adminToken = process.env.ANNOUNCEMENTS_ADMIN_TOKEN;
 if (adminToken) {
