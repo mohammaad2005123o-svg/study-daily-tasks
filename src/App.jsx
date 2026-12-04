@@ -584,7 +584,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         }
       } catch (err) {
         console.error('Error logging study time:', err);
+        showToast('تعذر حفظ جلسة الدراسة سحابياً. لم يتم تأكيد تسجيلها.', 'error');
+        return false;
       }
+      return true;
     } else {
       setStudyLogs((prev) => [...prev, { id: String(Date.now()), ...logEntry }]);
       if (taskId) {
@@ -596,20 +599,23 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
           )
         );
       }
+      return true;
     }
   };
 
-  const handleTimerComplete = () => {
+  const handleTimerComplete = async () => {
     if (timerMode === 'focus') {
       const completedMins = Math.max(
         1,
         Math.round(sessionElapsedSecondsRef.current / 60) || focusDuration
       );
       sessionElapsedSecondsRef.current = 0;
-      logStudyMinutes(completedMins, linkedTaskId);
-      showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
-      if (soundEnabled) playStudySound('focus');
-      showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
+      const logged = await logStudyMinutes(completedMins, linkedTaskId);
+      if (logged) {
+        showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
+        if (soundEnabled) playStudySound('focus');
+        showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
+      }
       setTimerMode('break');
       setSecondsLeft(breakDuration * 60);
     } else {
@@ -621,7 +627,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     }
   };
 
-  const handleManualLogTimer = () => {
+  const handleManualLogTimer = async () => {
     const remaining = isTimerRunning && timerDeadlineRef.current
       ? Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000))
       : secondsLeft;
@@ -640,8 +646,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       timerRunStartSecondsRef.current = remaining;
       setSecondsLeft(remaining);
     }
-    logStudyMinutes(elapsedMins, linkedTaskId);
-    showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
+    const logged = await logStudyMinutes(elapsedMins, linkedTaskId);
+    if (logged) showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
   };
 
   const handleToggleTimer = () => {
@@ -734,6 +740,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         );
       } catch (err) {
         console.error('Error adding subject:', err);
+        showToast('تعذر حفظ المادة. لم يتم تأكيد إضافتها.', 'error');
+        return;
       }
     } else {
       setCustomSubjects((prev) => [...prev, subjectObj]);
@@ -762,10 +770,19 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         name: typedSubject,
         color: SUBJECT_COLOR_PALETTE[customSubjects.length % SUBJECT_COLOR_PALETTE.length],
       };
-      setCustomSubjects((prev) => [...prev, resolvedSubject]);
       if (user && db) {
-        setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id), resolvedSubject)
-          .catch((error) => console.error('Could not save custom category:', error));
+        try {
+          await setDoc(
+            doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id),
+            resolvedSubject
+          );
+        } catch (error) {
+          console.error('Could not save custom category:', error);
+          showToast('تعذر حفظ المادة الجديدة. لم يتم حفظ المهمة.', 'error');
+          return;
+        }
+      } else {
+        setCustomSubjects((prev) => [...prev, resolvedSubject]);
       }
     }
     const payload = {
@@ -786,6 +803,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
           );
         } catch (err) {
           console.error('Update task error:', err);
+          showToast('تعذر تحديث المهمة. تحقق من الاتصال وحاول مجدداً.', 'error');
+          return;
         }
       } else {
         setTasks((prev) =>
@@ -808,6 +827,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
           );
         } catch (err) {
           console.error('Add task error:', err);
+          showToast('تعذرت إضافة المهمة. تحقق من الاتصال وحاول مجدداً.', 'error');
+          return;
         }
       } else {
         setTasks((prev) => [...prev, { id: String(Date.now()), ...newTask }]);
@@ -829,6 +850,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         );
       } catch (err) {
         console.error('Toggle complete error:', err);
+        showToast('تعذر تحديث حالة المهمة. حاول مجدداً.', 'error');
+        return;
       }
     } else {
       setTasks((prev) =>
@@ -857,6 +880,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         );
       } catch (err) {
         console.error('Delete task error:', err);
+        showToast('تعذر حذف المهمة. لم يتم تأكيد الحذف.', 'error');
+        return;
       }
     } else {
       setTasks((prev) => prev.filter((t) => t.id !== idToDelete));
