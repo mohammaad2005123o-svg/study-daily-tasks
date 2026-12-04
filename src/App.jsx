@@ -299,7 +299,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, soundChoices.focus, soundChoices.reminder]);
 
   useEffect(() => {
-    if (!reminderEnabled) return;
+    if (!reminderEnabled) {
+      // Reconcile persisted disabled state on startup as well as explicit user
+      // changes, so an older native schedule cannot survive an app restart.
+      cancelDailyReminder().catch((error) => console.warn('Daily reminder cancel:', error));
+      return;
+    }
     scheduleDailyReminder(reminderTime).catch((error) => console.warn('Daily reminder schedule:', error));
   }, [reminderEnabled, reminderTime, soundChoices.reminder]);
 
