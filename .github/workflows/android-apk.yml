@@ -159,9 +159,13 @@ jobs:
               activity.write_text(source)
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           xml = manifest.read_text()
-          permission = '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
-          if permission not in xml:
-              xml = xml.replace("<application", permission + "\n    <application", 1)
+          permissions = [
+              '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
+              '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
+          ]
+          for permission in permissions:
+              if permission not in xml:
+                  xml = xml.replace("<application", permission + "\n    <application", 1)
           manifest.write_text(xml)
           print(f"Installed DownloadManager bridge for {app_id}")
           PY
