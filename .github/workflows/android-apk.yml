@@ -124,8 +124,13 @@ jobs:
           permission = '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
           if permission not in xml:
               xml = xml.replace("<application", permission + "\n    <application", 1)
+          exact_alarm_permission = '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />'
+          if exact_alarm_permission not in xml:
+              xml = xml.replace("<application", exact_alarm_permission + "\n    <application", 1)
+          if xml.count('android.permission.SCHEDULE_EXACT_ALARM') != 1:
+              raise SystemExit("Expected exactly one SCHEDULE_EXACT_ALARM manifest declaration")
           manifest.write_text(xml)
-          print(f"Installed DownloadManager bridge for {app_id}")
+          print(f"Installed DownloadManager bridge and exact-alarm declaration for {app_id}")
           PY
 
       - name: Set Android release version
