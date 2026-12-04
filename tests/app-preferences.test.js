@@ -310,3 +310,5 @@ test('notification sound channels fall back to a channel that is guaranteed to e
     sound: 'reminder',
   });
 });
+
+// Regression coverage for notification channel fallback on invalid persisted sound choices.
