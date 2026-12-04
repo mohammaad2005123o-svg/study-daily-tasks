@@ -627,9 +627,13 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         : await logStudyMinutes(completedMins, linkedTaskId);
       if (logged) {
         sessionElapsedSecondsRef.current = 0;
-        showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
-        if (soundEnabled) playStudySound('focus');
-        showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
+        if (completedMins > 0) {
+          showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
+          if (soundEnabled) playStudySound('focus');
+          showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
+        } else {
+          showToast('اكتملت جلسة التركيز؛ وقد سُجّلت دقائقها مسبقاً.', 'success');
+        }
         setTimerMode('break');
         setSecondsLeft(breakDuration * 60);
       } else {
@@ -685,6 +689,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       timerRunElapsedBaseRef.current = remainingTimerState.elapsedBaseSeconds;
     }
     showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
+    // If a previous automatic completion failed, a successful manual retry
+    // should finish that expired focus cycle after its minutes are committed.
+    if (!isTimerRunning && timerMode === 'focus' && secondsLeft === 0) {
+      timerCompletionPendingRef.current = true;
+    }
     } finally {
       manualTimerLogInFlightRef.current = false;
       if (timerCompletionPendingRef.current) {
