@@ -23,7 +23,19 @@ function getSelectedChannel(kind) {
 const TIMER_NOTIFICATION_ID = 9410;
 const DAILY_REMINDER_ID = 9411;
 let channelsReady = false;
+let channelsInitialization = null;
+let timerNotificationQueue = Promise.resolve();
+let dailyReminderQueue = Promise.resolve();
 let lastTapAt = 0;
+
+function enqueueNotificationOperation(queueName, operation) {
+  const previous = queueName === 'timer' ? timerNotificationQueue : dailyReminderQueue;
+  const next = previous.then(operation, operation);
+  const safeNext = next.catch(() => {});
+  if (queueName === 'timer') timerNotificationQueue = safeNext;
+  else dailyReminderQueue = safeNext;
+  return next;
+}
 let activeAudio = null;
 let activeAudioContext = null;
 let activeOscillators = [];
@@ -55,25 +67,34 @@ export async function requestStudyNotificationPermission() {
 
 async function ensureChannels() {
   if (!Capacitor.isNativePlatform() || channelsReady) return;
-  for (const [kind, base] of Object.entries(CHANNELS)) {
-    const choices = Object.entries(NOTIFICATION_SOUND_CHOICES[kind] || {});
-    const channels = [{ id: `${base.id}_classic`, name: `${base.name} — classic`, sound: base.sound },
-      ...choices.map(([choice, sound]) => ({ id: `${base.id}_${choice}`, name: `${base.name} — ${choice}`, sound }))];
-    for (const channel of channels) {
-      await LocalNotifications.createChannel({
-        id: channel.id,
-        name: channel.name,
-        description: 'إشعارات تطبيق study_ByOrabi',
-        importance: 5,
-        visibility: 1,
-        sound: channel.sound,
-        vibration: true,
-        lights: true,
-        lightColor: '#6366f1',
-      });
+  if (channelsInitialization) return channelsInitialization;
+  channelsInitialization = (async () => {
+    for (const [kind, base] of Object.entries(CHANNELS)) {
+      const choices = Object.entries(NOTIFICATION_SOUND_CHOICES[kind] || {});
+      const channels = [{ id: `${base.id}_classic`, name: `${base.name} — classic`, sound: base.sound },
+        ...choices.map(([choice, sound]) => ({ id: `${base.id}_${choice}`, name: `${base.name} — ${choice}`, sound }))];
+      for (const channel of channels) {
+        await LocalNotifications.createChannel({
+          id: channel.id,
+          name: channel.name,
+          description: 'إشعارات تطبيق study_ByOrabi',
+          importance: 5,
+          visibility: 1,
+          sound: channel.sound,
+          vibration: true,
+          lights: true,
+          lightColor: '#6366f1',
+        });
+      }
     }
+    channelsReady = true;
+  })();
+  try {
+    await channelsInitialization;
+  } catch (error) {
+    channelsInitialization = null;
+    throw error;
   }
-  channelsReady = true;
 }
 
 const SOUND_FILES = {
@@ -152,55 +173,61 @@ export function playStudySound(kind = 'focus', choice) {
   }
 }
 
-export async function scheduleTimerNotification(seconds, mode = 'focus') {
-  if (!Capacitor.isNativePlatform()) return;
-  await ensureChannels();
-  const permission = await LocalNotifications.checkPermissions();
-  if (permission.display !== 'granted') return;
-  await LocalNotifications.cancel({ notifications: [{ id: TIMER_NOTIFICATION_ID }] });
-  const channel = getSelectedChannel(mode === 'focus' ? 'focus' : 'reminder');
-  await LocalNotifications.schedule({
-    notifications: [{
-      id: TIMER_NOTIFICATION_ID,
-      title: mode === 'focus' ? 'اكتملت جلسة التركيز' : 'انتهت الاستراحة',
-      body: mode === 'focus' ? 'أحسنت! انتهت جلسة التركيز. خذ استراحة قصيرة.' : 'انتهت الاستراحة، حان وقت جولة تركيز جديدة.',
-      schedule: { at: new Date(Date.now() + Math.max(1, seconds) * 1000), allowWhileIdle: true },
-      channelId: channel.id,
-      smallIcon: 'ic_stat_icon_config_sample',
-      extra: { type: 'pomodoro', mode },
-    }],
-  });
-}
-
-export async function cancelTimerNotification() {
-  if (Capacitor.isNativePlatform()) {
+export function scheduleTimerNotification(seconds, mode = 'focus') {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve();
+  return enqueueNotificationOperation('timer', async () => {
+    await ensureChannels();
+    const permission = await LocalNotifications.checkPermissions();
+    if (permission.display !== 'granted') return;
     await LocalNotifications.cancel({ notifications: [{ id: TIMER_NOTIFICATION_ID }] });
-  }
-}
-
-export async function scheduleDailyReminder(time = '19:00') {
-  if (!Capacitor.isNativePlatform()) return;
-  await ensureChannels();
-  const permission = await LocalNotifications.checkPermissions();
-  if (permission.display !== 'granted') return;
-  const [hour, minute] = time.split(':').map(Number);
-  await LocalNotifications.cancel({ notifications: [{ id: DAILY_REMINDER_ID }] });
-  await LocalNotifications.schedule({
-    notifications: [{
-      id: DAILY_REMINDER_ID,
-      title: 'موعد الدراسة',
-      body: 'حان وقت مراجعة مهامك الدراسية وتحقيق تقدم جديد.',
-      schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true },
-      channelId: getSelectedChannel('reminder').id,
-      extra: { type: 'daily-study-reminder' },
-    }],
+    const channel = getSelectedChannel(mode === 'focus' ? 'focus' : 'reminder');
+    await LocalNotifications.schedule({
+      notifications: [{
+        id: TIMER_NOTIFICATION_ID,
+        title: mode === 'focus' ? 'اكتملت جلسة التركيز' : 'انتهت الاستراحة',
+        body: mode === 'focus' ? 'أحسنت! انتهت جلسة التركيز. خذ استراحة قصيرة.' : 'انتهت الاستراحة، حان وقت جولة تركيز جديدة.',
+        schedule: { at: new Date(Date.now() + Math.max(1, seconds) * 1000), allowWhileIdle: true },
+        channelId: channel.id,
+        smallIcon: 'ic_stat_icon_config_sample',
+        extra: { type: 'pomodoro', mode },
+      }],
+    });
   });
 }
 
-export async function cancelDailyReminder() {
-  if (Capacitor.isNativePlatform()) {
+export function cancelTimerNotification() {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve();
+  return enqueueNotificationOperation('timer', () =>
+    LocalNotifications.cancel({ notifications: [{ id: TIMER_NOTIFICATION_ID }] })
+  );
+}
+
+export function scheduleDailyReminder(time = '19:00') {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve();
+  return enqueueNotificationOperation('daily', async () => {
+    await ensureChannels();
+    const permission = await LocalNotifications.checkPermissions();
+    if (permission.display !== 'granted') return;
+    const [hour, minute] = time.split(':').map(Number);
     await LocalNotifications.cancel({ notifications: [{ id: DAILY_REMINDER_ID }] });
-  }
+    await LocalNotifications.schedule({
+      notifications: [{
+        id: DAILY_REMINDER_ID,
+        title: 'موعد الدراسة',
+        body: 'حان وقت مراجعة مهامك الدراسية وتحقيق تقدم جديد.',
+        schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true },
+        channelId: getSelectedChannel('reminder').id,
+        extra: { type: 'daily-study-reminder' },
+      }],
+    });
+  });
+}
+
+export function cancelDailyReminder() {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve();
+  return enqueueNotificationOperation('daily', () =>
+    LocalNotifications.cancel({ notifications: [{ id: DAILY_REMINDER_ID }] })
+  );
 }
 
 export async function showStudyNotification(title, body, kind = 'focus') {
