@@ -1,0 +1,151 @@
+name: Android native bridge QA
+
+on:
+  push:
+    branches:
+      - qa/materials-api-host-fix-20261204
+    paths:
+      - 'src/**'
+      - 'native/android/**'
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - '.github/workflows/android-native-qa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-native-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-debug-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact QA revision
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
+
+      - name: Run unit tests and build web assets
+        run: |
+          npm test
+          npm run build
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Install and validate NativeDownloads bridge
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          config = Path("capacitor.config.ts").read_text()
+          match = re.search(r"appId\\s*:\\s*['\\"]([^'\\"]+)['\\"]", config)
+          if not match:
+              raise SystemExit("Could not determine Capacitor appId")
+          app_id = match.group(1)
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          if "minSdkVersion 26" not in source:
+              source += "\\n\\n// Study By Orabi Android 8 minimum SDK\\nandroid {\\n    defaultConfig {\\n        minSdkVersion 26\\n    }\\n}\\n"
+              gradle.write_text(source)
+
+          package_path = Path("android/app/src/main/java").joinpath(*app_id.split("."))
+          package_path.mkdir(parents=True, exist_ok=True)
+          plugin = Path("native/android/NativeDownloadsPlugin.java")
+          if not plugin.is_file():
+              raise SystemExit("NativeDownloadsPlugin.java is missing")
+          (package_path / plugin.name).write_text(plugin.read_text())
+
+          activities = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+          if len(activities) != 1:
+              raise SystemExit(f"Expected exactly one MainActivity.java, found {len(activities)}")
+          activity = activities[0]
+          source = activity.read_text()
+          if "registerPlugin(NativeDownloadsPlugin.class)" not in source:
+              import_line = "import com.getcapacitor.BridgeActivity;"
+              class_line = "public class MainActivity extends BridgeActivity {"
+              if source.count(import_line) != 1 or source.count(class_line) != 1:
+                  raise SystemExit("Unexpected generated MainActivity structure; refusing unsafe patch")
+              source = source.replace(import_line, "import android.os.Bundle;\\n" + import_line, 1)
+              source = source.replace(
+                  class_line,
+                  class_line + "\\n"
+                  "    @Override\\n"
+                  "    public void onCreate(Bundle savedInstanceState) {\\n"
+                  "        registerPlugin(NativeDownloadsPlugin.class);\\n"
+                  "        super.onCreate(savedInstanceState);\\n"
+                  "    }\\n",
+                  1
+              )
+              activity.write_text(source)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
+              '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />'
+          ]
+          for permission in permissions:
+              if permission not in xml:
+                  if xml.count("<application") != 1:
+                      raise SystemExit("Unexpected AndroidManifest application element")
+                  xml = xml.replace("<application", permission + "\\n    <application", 1)
+          if xml.count("android.permission.SCHEDULE_EXACT_ALARM") != 1:
+              raise SystemExit("Expected exactly one exact-alarm permission")
+          manifest.write_text(xml)
+
+          registered = activity.read_text()
+          if "registerPlugin(NativeDownloadsPlugin.class)" not in registered:
+              raise SystemExit("NativeDownloads plugin registration was not applied")
+          print(f"NativeDownloads bridge installed and registered for {app_id}")
+          PY
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Compile Android debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verify generated APK and package metadata
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          PACKAGE="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$APK")"
+          test "$PACKAGE" = "com.study.dailytasks"
+          echo "PASS: Android debug APK compiled; package=$PACKAGE"
+          sha256sum "$APK"
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: study-byorabi-android-native-qa
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
