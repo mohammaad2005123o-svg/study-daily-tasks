@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
+import { PREFERENCE_KEYS, getPreference, setPreference, getJsonPreference, setJsonPreference, getBooleanPreference, setBooleanPreference } from './app-preferences.js';
 import AppSettings from './AppSettings.jsx';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -168,12 +169,7 @@ function formatMinutesArabic(totalMinutes) {
 // 3. المكون الرئيسي للتطبيق
 // ==========================================
 function readLocalData(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
+  return getJsonPreference(key, fallback);
 }
 
 function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices }) {
@@ -183,7 +179,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [syncError, setSyncError] = useState(null);
 
   // حالة السمة (فاتح / داكن)
-  const [soundProfile, setSoundProfile] = useState(() => localStorage.getItem('sdt_sound_profile') || 'crystal');
+  const [soundProfile, setSoundProfile] = useState(() => getPreference(PREFERENCE_KEYS.soundProfile, 'crystal'));
 
   // التاريخ المحدد حالياً
   const [selectedDate, setSelectedDate] = useState(() => formatDateKey(new Date()));
@@ -196,17 +192,17 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   // Persist local data only after the corresponding state hooks are initialized.
   // Keeping these effects below useState prevents a temporal-dead-zone crash on first render.
   useEffect(() => {
-    try { localStorage.setItem('sdt_tasks', JSON.stringify(tasks)); }
+    try { setJsonPreference(PREFERENCE_KEYS.tasks, tasks); }
     catch (error) { console.error('Could not persist tasks:', error); }
   }, [tasks]);
 
   useEffect(() => {
-    try { localStorage.setItem('sdt_subjects', JSON.stringify(customSubjects)); }
+    try { setJsonPreference(PREFERENCE_KEYS.subjects, customSubjects); }
     catch (error) { console.error('Could not persist subjects:', error); }
   }, [customSubjects]);
 
   useEffect(() => {
-    try { localStorage.setItem('sdt_logs', JSON.stringify(studyLogs)); }
+    try { setJsonPreference(PREFERENCE_KEYS.studyLogs, studyLogs); }
     catch (error) { console.error('Could not persist study logs:', error); }
   }, [studyLogs]);
 
@@ -249,19 +245,19 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [linkedTaskId, setLinkedTaskId] = useState('');
   const [showTimerSettings, setShowTimerSettings] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('sdt_sound_enabled') !== 'false');
-  const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem('sdt_reminder_enabled') === 'true');
-  const [reminderTime, setReminderTime] = useState(() => localStorage.getItem('sdt_reminder_time') || '19:00');
+  const [soundEnabled, setSoundEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.soundEnabled, true)');
+  const [reminderEnabled, setReminderEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.reminderEnabled, false));
+  const [reminderTime, setReminderTime] = useState(() => getPreference(PREFERENCE_KEYS.reminderTime, '19:00'));
   const [notificationPermission, setNotificationPermission] = useState('default');
   const sessionElapsedSecondsRef = useRef(0);
   const timerDeadlineRef = useRef(null);
   const timerRunStartSecondsRef = useRef(0);
   const timerRunElapsedBaseRef = useRef(0);
 
-  useEffect(() => { localStorage.setItem('sdt_sound_enabled', String(soundEnabled)); }, [soundEnabled]);
-  useEffect(() => { localStorage.setItem('sdt_sound_profile', soundProfile); }, [soundProfile]);
-  useEffect(() => { localStorage.setItem('sdt_reminder_enabled', String(reminderEnabled)); }, [reminderEnabled]);
-  useEffect(() => { localStorage.setItem('sdt_reminder_time', reminderTime); }, [reminderTime]);
+  useEffect(() => { setBooleanPreference(PREFERENCE_KEYS.soundEnabled, soundEnabled); }, [soundEnabled]);
+  useEffect(() => { setPreference(PREFERENCE_KEYS.soundProfile, soundProfile); }, [soundProfile]);
+  useEffect(() => { setBooleanPreference(PREFERENCE_KEYS.reminderEnabled, reminderEnabled); }, [reminderEnabled]);
+  useEffect(() => { setPreference(PREFERENCE_KEYS.reminderTime, reminderTime); }, [reminderTime]);
 
 
 
@@ -2167,11 +2163,14 @@ function App() {
   const [section, setSection] = useState('home');
   const [showSplash, setShowSplash] = useState(true);
   useEffect(() => { const timer = window.setTimeout(() => setShowSplash(false), 1750); return () => window.clearTimeout(timer); }, []);
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('sdt_theme') === 'dark');
+  const [darkMode, setDarkMode] = useState(() => getPreference(PREFERENCE_KEYS.theme, 'light') === 'dark');
   const [showAppSettings, setShowAppSettings] = useState(false);
-  const [soundChoices, setSoundChoices] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('sdt_sound_choices') || '{}'); return { ...saved, tap: saved.tap || 'soft-click' }; } catch { return { tap: 'soft-click' }; } });
-  useEffect(() => { localStorage.setItem('sdt_sound_choices', JSON.stringify(soundChoices)); }, [soundChoices]);
-  const [setupDone, setSetupDone] = useState(() => localStorage.getItem('sdt_first_run_done') === 'true');
+  const [soundChoices, setSoundChoices] = useState(() => {
+    const saved = getJsonPreference(PREFERENCE_KEYS.soundChoices, {});
+    return { ...saved, tap: saved.tap || 'soft-click' };
+  });
+  useEffect(() => { setJsonPreference(PREFERENCE_KEYS.soundChoices, soundChoices); }, [soundChoices]);
+  const [setupDone, setSetupDone] = useState(() => getBooleanPreference(PREFERENCE_KEYS.firstRunDone, false));
   const [permissionStatus, setPermissionStatus] = useState('default');
   useEffect(() => {
     const isEditableTarget = target =>
@@ -2187,13 +2186,13 @@ function App() {
     };
   }, []);
 
-  useEffect(() => { localStorage.setItem('sdt_theme', darkMode ? 'dark' : 'light'); }, [darkMode]);
+  useEffect(() => { setPreference(PREFERENCE_KEYS.theme, darkMode ? 'dark' : 'light'); }, [darkMode]);
   // صوت تفاعلي موحّد لكل عناصر التحكم في التطبيق، بما فيها المكتبة والأسئلة والإعدادات.
   useEffect(() => {
     const stopPreviewOnTouch = () => stopStudySound();
     const onInteractiveClick = (event) => {
       stopStudySound();
-      if (localStorage.getItem('sdt_sound_enabled') === 'false') return;
+      if (getPreference(PREFERENCE_KEYS.soundEnabled, 'true') === 'false') return;
       const target = event.target instanceof Element ? event.target : event.target?.parentElement;
       if (!target || target.closest('[data-no-sound="true"]')) return;
       const control = target.closest('button, a, [role="button"], input[type="checkbox"], input[type="radio"], select');
@@ -2222,7 +2221,7 @@ function App() {
     return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
   }, [section]);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
-  const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
+  const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; } setBooleanPreference(PREFERENCE_KEYS.firstRunDone, true); setSetupDone(true); };
   return (
     <div dir="rtl" className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
       {showSplash && <div className="sdt-splash" role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">study_ByOrabi</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
