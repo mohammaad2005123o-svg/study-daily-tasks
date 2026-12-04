@@ -375,6 +375,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     const subjectsRef = collection(db, 'artifacts', appId, 'users', user.uid, 'subjects');
     const logsRef = collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs');
 
+    // Each listener set belongs to exactly one authenticated UID.
+    // Cleanup invalidates callbacks already queued by the previous subscription.
+    let isActive = true;
+
     // Do not let Firestore's initial cache snapshot overwrite device data.
     // Wait for a server-confirmed snapshot; while offline, the local view remains intact.
     const syncCollection = (collectionRef, preferenceKey, setter, collectionName) =>
@@ -382,7 +386,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         collectionRef,
         { includeMetadataChanges: true },
         async (snapshot) => {
-          if (snapshot.metadata?.fromCache) return;
+          if (!isActive || snapshot.metadata?.fromCache) return;
 
           const remoteList = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
           // Anonymous Firebase sessions are the app's default local-first identity.
@@ -408,7 +412,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
                 }));
               } catch (err) {
                 console.error(`Could not sync local ${collectionName}:`, err);
-                setSyncError('بعض البيانات المحلية لم تكتمل مزامنتها بعد؛ بقيت محفوظة على الجهاز.');
+                if (isActive) {
+                  setSyncError('بعض البيانات المحلية لم تكتمل مزامنتها بعد؛ بقيت محفوظة على الجهاز.');
+                }
               }
             }
             return;
@@ -419,6 +425,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
           setter(remoteList);
         },
         (err) => {
+          if (!isActive) return;
           console.error(`${collectionName} listener error:`, err);
           if (collectionName === 'tasks') setSyncError('حدث خطأ أثناء مزامنة المهام.');
         }
@@ -429,6 +436,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     const unsubLogs = syncCollection(logsRef, PREFERENCE_KEYS.studyLogs, setStudyLogs, 'studyLogs');
 
     return () => {
+      isActive = false;
       unsubTasks();
       unsubSubjects();
       unsubLogs();
