@@ -10,7 +10,7 @@ import {
   setBooleanPreference,
   subscribePreference,
 } from '../src/app-preferences.js';
-import { mergeRemoteWithLocal, getLocalOnlyRecords } from '../src/data-sync.js';
+import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink } from '../src/data-sync.js';
 
 function installStorage() {
   const values = new Map();
@@ -94,6 +94,17 @@ test('receives cross-tab storage events', () => {
   }
   assert.deepEqual(updates, ['dark']);
   unsubscribe();
+});
+
+test('recognizes anonymous-to-named linking only when the Firebase UID is unchanged', () => {
+  const anonymous = { uid: 'same-uid', isAnonymous: true };
+  const linked = { uid: 'same-uid', isAnonymous: false };
+
+  assert.equal(isAnonymousAccountLink(anonymous, linked), true);
+  assert.equal(isAnonymousAccountLink(anonymous, { uid: 'different-uid', isAnonymous: false }), false);
+  assert.equal(isAnonymousAccountLink({ uid: 'same-uid', isAnonymous: false }, linked), false);
+  assert.equal(isAnonymousAccountLink(null, linked), false);
+  assert.equal(isAnonymousAccountLink(anonymous, null), false);
 });
 
 test('preserves local-only records while cloud values win on matching IDs', () => {
