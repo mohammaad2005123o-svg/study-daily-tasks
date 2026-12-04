@@ -346,23 +346,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       return;
     }
 
-    const initAuth = async () => {
-      try {
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-      } catch (err) {
-        console.error('Auth error:', err);
-        setSyncError('تعذر الاتصال بخدمة الحفظ السحابي، يمكنك المتابعة محلياً.');
-      } finally {
-        setAuthLoading(false);
-      }
-    };
+    let isActive = true;
+    let unsubscribe = () => {};
 
-    initAuth();
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const handleAuthStateChange = (currentUser) => {
       const previousUser = previousUserRef.current;
       const previousUid = previousUser?.uid ?? null;
       const nextUid = currentUser?.uid ?? null;
@@ -393,10 +380,43 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
 
       previousUserRef.current = currentUser;
       setUser(currentUser);
-      setAuthLoading(false);
-    });
+    };
 
-    return () => unsubscribe();
+    const initAuth = async () => {
+      try {
+        // Wait until Firebase restores its persisted session before deciding
+        // whether an anonymous identity is actually needed.
+        await auth.authStateReady();
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else if (!auth.currentUser) {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error('Auth error:', err);
+        if (isActive) {
+          setSyncError('تعذر الاتصال بخدمة الحفظ السحابي، يمكنك المتابعة محلياً.');
+        }
+      }
+
+      if (!isActive) return;
+
+      // Seed React with the settled identity before enabling local persistence.
+      // The observer's initial callback will then be an idempotent same-user update.
+      const initialUser = auth.currentUser;
+      previousUserRef.current = initialUser;
+      setUser(initialUser);
+      unsubscribe = onAuthStateChanged(auth, handleAuthStateChange);
+      setAuthLoading(false);
+    };
+
+    initAuth();
+
+    return () => {
+      isActive = false;
+      unsubscribe();
+    };
   }, []);
 
   // ==========================================
