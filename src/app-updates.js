@@ -83,8 +83,13 @@ export async function downloadFullApkUpdate(update = {}) {
       !parsed.pathname.includes('/releases/download/')) {
     throw new Error('رابط تحديث APK غير موثوق؛ أُوقف التنزيل.');
   }
+  const sha256 = String(update.sha256 || '').replace(/^sha256:/i, '').toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(sha256)) {
+    throw new Error('تعذّر التحقق من بصمة ملف APK المنشور؛ أُوقف التنزيل لحماية التطبيق.');
+  }
   return NativeDownloads.downloadApk({
     url: parsed.href,
+    sha256,
     fileName: 'study-pharma-update.apk',
   });
 }
@@ -117,6 +122,7 @@ export async function checkLatestApkUpdate() {
     installedVersion: installed,
     latestVersion: latest,
     apkUrl: asset.browser_download_url,
+    sha256: asset.digest || '',
     releaseUrl: release.html_url,
     publishedAt: release.published_at || null,
   };
