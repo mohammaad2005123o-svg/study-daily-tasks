@@ -691,7 +691,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
     // If a previous automatic completion failed, a successful manual retry
     // should finish that expired focus cycle after its minutes are committed.
-    if (!isTimerRunning && timerMode === 'focus' && secondsLeft === 0) {
+    if (
+      capturedSessionVersion === timerSessionVersionRef.current &&
+      !isTimerRunning &&
+      timerMode === 'focus' &&
+      secondsLeft === 0
+    ) {
       timerCompletionPendingRef.current = true;
     }
     } finally {
