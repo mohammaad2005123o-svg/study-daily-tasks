@@ -2282,15 +2282,13 @@ function App() {
     })();
 
     const remaining = Math.max(0, 4000 - (clock() - startedAt));
-    try {
-      if (remaining) await new Promise(resolve => window.setTimeout(resolve, remaining));
-    } finally {
-      setIsRefreshing(false);
-      setPullDistance(0);
-    }
-    // Keep the synchronous lock until both the four-second window and real work finish.
-    await refreshOperation;
+    if (remaining) await new Promise(resolve => window.setTimeout(resolve, remaining));
+    setIsRefreshing(false);
+    setPullDistance(0);
     refreshInFlightRef.current = false;
+    // The shared refreshPromise inside refreshServerData deduplicates any later retry
+    // while the real network operation is still pending.
+    void refreshOperation;
   };
 
   const handleHomeTouchStart = event => {
