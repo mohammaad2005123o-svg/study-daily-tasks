@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
 import { ArrowRight, BookOpen, FlaskConical, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { resolveMaterialsApiBaseUrl } from './materials-api-url.js';
 
 const SUBJECTS = ['الأحياء الدقيقة', 'العقاقير', 'الأدوية', 'تكنولوجيا الصيدلة', 'كيمياء الصيدلة', 'القسم العملي'];
 // Configure VITE_MATERIALS_BASE_URL with the public HTTPS directory that hosts
@@ -251,7 +252,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     if(page!=='files'||!isMicro||materials.length||materialsLoading||materialsError)return;
     let live=true;
     setMaterialsLoading(true);setMaterialsError('');
-    fetch(`${(import.meta.env.VITE_MATERIALS_API_BASE_URL || 'https://study-daily-tasks.vercel.app').replace(/\/+$/, '')}/api/materials`,{headers:{Accept:'application/json'}})
+    fetch(`${resolveMaterialsApiBaseUrl({ configuredBaseUrl: import.meta.env.VITE_MATERIALS_API_BASE_URL, isNativePlatform: Capacitor.isNativePlatform(), webOrigin: window.location.origin })}/api/materials`,{headers:{Accept:'application/json'}})
       .then(async response=>{if(!response.ok)throw new Error('تعذّر جلب قائمة الملفات');return response.json();})
       .then(async data=>{if(!live)return;const files=Array.isArray(data.files)?data.files:[];const normalized=files.filter(item=>{const name=String(item.pathname||item.name||'');let url;try{url=new URL(item.url);}catch{return false;}return /أحياء دقيقة|الأحياء الدقيقة|الاحياء الدقيقة|احياء دقيقة|الأحياء الدقيقه/.test(name)&&item.contentType==='application/pdf'&&url.protocol==='https:'&&url.hostname==='orhopdlwjosqup05.public.blob.vercel-storage.com';}).map((item,index)=>({...item,id:item.pathname||item.url||String(index),name:item.pathname?.split('/').pop()||item.name||'ملف PDF'}));setMaterials(normalized);})
       .catch(error=>{console.error(error);if(live)setMaterialsError('تعذّر الاتصال بمخزن الملفات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');})
