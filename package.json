@@ -43,6 +43,7 @@
     "@grpc/grpc-js": "1.14.7",
     "@vercel/cli-config": "0.3.8",
     "@vercel/oidc": "4.0.9",
+    "rollup": "4.69.3",
     "tar": "8.0.5",
     "zod": "4.6.7"
   }
