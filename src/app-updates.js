@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as NativeApp } from '@capacitor/app';
-import { compareAppVersions, persistApkUpdateInfo, readCachedApkUpdateInfo, persistRemoteUpdateInfo, readCachedRemoteUpdateInfo } from './app-update-state.js';
+import { compareAppVersions, persistApkUpdateInfo, readCachedApkUpdateInfo, clearCachedApkUpdateIfInstalled, persistRemoteUpdateInfo, readCachedRemoteUpdateInfo } from './app-update-state.js';
 
 export { readCachedApkUpdateInfo, readCachedRemoteUpdateInfo };
 
@@ -119,6 +119,13 @@ export async function checkLatestApkUpdate() {
   if (!Capacitor.isNativePlatform()) {
     return { available: false, installedVersion: 'web', latestVersion: '', apkUrl: '', sha256: '' };
   }
+
+  // Verify the installed Android package locally before making a network request.
+  // This lets a completed APK installation clear its old badge even while offline.
+  const appInfo = await NativeApp.getInfo();
+  const installed = String(appInfo?.version || '0.0.0');
+  clearCachedApkUpdateIfInstalled(installed);
+
   const response = await fetch('https://api.github.com/repos/mohammaad2005123o-svg/study-daily-tasks/releases/latest', {
     cache: 'no-store',
     headers: { Accept: 'application/vnd.github+json' },
@@ -128,9 +135,6 @@ export async function checkLatestApkUpdate() {
   const asset = (release.assets || []).find(item => item.name === 'app-release.apk');
   if (!asset?.browser_download_url) throw new Error('لم يُرفق ملف APK بإصدار GitHub الأخير.');
 
-  // Read Android's installed package version, not the active OTA bundle version.
-  const appInfo = await NativeApp.getInfo();
-  const installed = String(appInfo?.version || '0.0.0');
   const latest = String(release.tag_name || '').replace(/^v/, '');
   if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(latest)) {
     throw new Error('رقم إصدار APK المنشور غير صالح.');

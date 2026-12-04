@@ -5,6 +5,7 @@ import {
   compareAppVersions,
   persistApkUpdateInfo,
   readCachedApkUpdateInfo,
+  clearCachedApkUpdateIfInstalled,
   persistRemoteUpdateInfo,
   readCachedRemoteUpdateInfo,
   REMOTE_UPDATE_CACHE_KEY,
@@ -51,6 +52,20 @@ test('clears the marker only after the installed version catches up', () => {
   persistApkUpdateInfo({ ...validUpdate, installedVersion: '1.3.15', available: false }, storage);
   assert.equal(storage.has(APK_UPDATE_CACHE_KEY), false);
   assert.equal(readCachedApkUpdateInfo(storage), null);
+});
+
+test('clears a cached APK marker from the local installed version while offline', () => {
+  const storage = createStorage();
+  persistApkUpdateInfo(validUpdate, storage);
+  assert.equal(clearCachedApkUpdateIfInstalled('1.3.15', storage), true);
+  assert.equal(readCachedApkUpdateInfo(storage), null);
+});
+
+test('keeps the APK marker when the locally installed version is still older', () => {
+  const storage = createStorage();
+  persistApkUpdateInfo(validUpdate, storage);
+  assert.equal(clearCachedApkUpdateIfInstalled('1.3.14', storage), false);
+  assert.equal(readCachedApkUpdateInfo(storage).available, true);
 });
 
 test('rejects cached update URLs outside the trusted release path', () => {

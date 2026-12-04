@@ -47,6 +47,17 @@ export function readCachedApkUpdateInfo(storage = globalThis.localStorage) {
   }
 }
 
+export function clearCachedApkUpdateIfInstalled(installedVersion, storage = globalThis.localStorage) {
+  try {
+    const cached = readCachedApkUpdateInfo(storage);
+    if (!cached || compareAppVersions(installedVersion, cached.latestVersion) < 0) return false;
+    storage?.removeItem(APK_UPDATE_CACHE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function persistApkUpdateInfo(info, storage = globalThis.localStorage) {
   try {
     if (!info?.available || !info.installedVersion || !info.latestVersion ||
