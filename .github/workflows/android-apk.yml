@@ -209,7 +209,7 @@ jobs:
           else
             VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
           fi
-          test "$VERSION_CODE" -gt 4
+          test "$VERSION_CODE" -gt 1003014
           DISPLAY_VERSION="$VERSION"
           if (( MAJOR == 0 && PATCH == 0 )); then
             DISPLAY_VERSION="0.$MINOR"
