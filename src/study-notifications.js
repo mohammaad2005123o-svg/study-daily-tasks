@@ -3,6 +3,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getJsonPreference } from './app-preferences.js';
 import { createSerialQueue } from './serial-queue.js';
 import { parseDailyReminderTime } from './notification-time.js';
+import { normalizeExactAlarmPermission } from './exact-alarm.js';
 
 const CHANNELS = {
   focus: { id: 'study_focus_v3', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
@@ -42,6 +43,31 @@ export function stopStudySound() {
   activeOscillators.forEach(oscillator => { try { oscillator.stop(); } catch {} });
   activeOscillators = [];
   if (activeAudioContext) { const context = activeAudioContext; activeAudioContext = null; context.close().catch(() => {}); }
+}
+
+export async function checkExactAlarmPermission() {
+  if (!Capacitor.isNativePlatform()) return 'granted';
+  try {
+    return normalizeExactAlarmPermission(await LocalNotifications.checkExactNotificationSetting());
+  } catch (error) {
+    console.warn('Exact alarm permission check failed:', error);
+    return 'unknown';
+  }
+}
+
+export async function requestExactAlarmPermission() {
+  if (!Capacitor.isNativePlatform()) return 'granted';
+  try {
+    const current = await checkExactAlarmPermission();
+    if (current === 'granted') return current;
+    const result = await LocalNotifications.changeExactNotificationSetting();
+    const returnedState = normalizeExactAlarmPermission(result);
+    if (returnedState === 'granted') return returnedState;
+    return await checkExactAlarmPermission();
+  } catch (error) {
+    console.warn('Exact alarm permission request failed:', error);
+    return 'unknown';
+  }
 }
 
 export async function requestStudyNotificationPermission() {
