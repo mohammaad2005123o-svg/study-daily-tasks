@@ -142,7 +142,7 @@ export function getJsonPreference(key, fallback) {
   if (raw === null) return cloneFallback(fallback);
   try {
     const parsed = JSON.parse(raw);
-    return parsed === null ? cloneFallback(fallback) : parsed;
+    return isValidJsonValue(key, parsed) ? parsed : cloneFallback(fallback);
   } catch (error) {
     console.warn('Stored JSON is invalid; using fallback:', key, error);
     return cloneFallback(fallback);
@@ -166,7 +166,9 @@ export function getBooleanPreference(key, fallback = false) {
   if (!BOOLEAN_KEYS.has(key)) return fallback;
   const raw = getPreference(key, null);
   if (raw === null) return fallback;
-  return raw === 'true';
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return fallback;
 }
 
 export function setBooleanPreference(key, value) {
