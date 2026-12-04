@@ -1,0 +1,75 @@
+const APK_UPDATE_CACHE_KEY = 'sdt_apk_update_state_v1';
+const RELEASE_PREFIX = '/mohammaad2005123o-svg/study-daily-tasks/releases/download/';
+
+export function compareAppVersions(left, right) {
+  const parse = value => String(value || '0').replace(/^v/i, '').split(/[+-]/, 1)[0]
+    .split('.').slice(0, 3).map(part => {
+      const match = String(part).match(/^\d+/);
+      return match ? Number(match[0]) : 0;
+    });
+  const a = parse(left), b = parse(right);
+  for (let index = 0; index < 3; index += 1) {
+    if ((a[index] || 0) > (b[index] || 0)) return 1;
+    if ((a[index] || 0) < (b[index] || 0)) return -1;
+  }
+  return 0;
+}
+
+function isTrustedReleaseAsset(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname === 'github.com' && url.pathname.startsWith(RELEASE_PREFIX);
+  } catch {
+    return false;
+  }
+}
+
+export function readCachedApkUpdateInfo(storage = globalThis.localStorage) {
+  try {
+    const value = JSON.parse(storage?.getItem(APK_UPDATE_CACHE_KEY) || 'null');
+    if (!value || value.available !== true ||
+        !value.installedVersion || !value.latestVersion ||
+        compareAppVersions(value.latestVersion, value.installedVersion) <= 0 ||
+        !isTrustedReleaseAsset(value.apkUrl)) return null;
+    return {
+      available: true,
+      installedVersion: String(value.installedVersion),
+      latestVersion: String(value.latestVersion),
+      apkUrl: String(value.apkUrl),
+      sha256: String(value.sha256 || ''),
+      releaseUrl: String(value.releaseUrl || ''),
+      publishedAt: value.publishedAt || null,
+      detectedAt: value.detectedAt || null,
+      cached: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function persistApkUpdateInfo(info, storage = globalThis.localStorage) {
+  try {
+    if (!info?.available || !info.installedVersion || !info.latestVersion ||
+        compareAppVersions(info.latestVersion, info.installedVersion) <= 0 ||
+        !isTrustedReleaseAsset(info.apkUrl)) {
+      storage?.removeItem(APK_UPDATE_CACHE_KEY);
+      return null;
+    }
+    const snapshot = {
+      available: true,
+      installedVersion: String(info.installedVersion),
+      latestVersion: String(info.latestVersion),
+      apkUrl: String(info.apkUrl),
+      sha256: String(info.sha256 || ''),
+      releaseUrl: String(info.releaseUrl || ''),
+      publishedAt: info.publishedAt || null,
+      detectedAt: new Date().toISOString(),
+    };
+    storage?.setItem(APK_UPDATE_CACHE_KEY, JSON.stringify(snapshot));
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
+export { APK_UPDATE_CACHE_KEY };

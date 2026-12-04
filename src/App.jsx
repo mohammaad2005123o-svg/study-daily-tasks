@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 const AppSettings = lazy(() => import('./AppSettings.jsx'));
 import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resolveThemeMode } from './app-preferences.js';
 import { DownloadCloud, RefreshCw } from 'lucide-react';
-import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission } from './app-updates.js';
+import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission, readCachedApkUpdateInfo } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
@@ -2148,13 +2148,14 @@ function App() {
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [splashExiting, setSplashExiting] = useState(false);
-  const [apkUpdateInfo, setApkUpdateInfo] = useState(null);
+  const [apkUpdateInfo, setApkUpdateInfo] = useState(() => readCachedApkUpdateInfo());
   const [updateInfo, setUpdateInfo] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
   const [showInstallConsent, setShowInstallConsent] = useState(false);
   const [installConsentBusy, setInstallConsentBusy] = useState(false);
   const manualRefreshRef = useRef(null);
+  const refreshInFlightRef = useRef(false);
   const pullStartRef = useRef(null);
   useEffect(() => {
     let active = true;
@@ -2261,22 +2262,26 @@ function App() {
   ) <= 2;
 
   const runManualRefresh = async () => {
-    if (isRefreshing) return;
-    const startedAt = Date.now();
+    // Lock synchronously before React renders the busy state to prevent duplicate gestures.
+    if (refreshInFlightRef.current || isRefreshing) return;
+    refreshInFlightRef.current = true;
+    const clock = () => window.performance?.now?.() ?? Date.now();
+    const startedAt = clock();
     setIsRefreshing(true);
     setPullDistance(0);
     try {
       if (typeof manualRefreshRef.current !== 'function') throw new Error('خدمة فحص التحديثات لم تجهز بعد.');
-      // The real network/version check starts immediately on release.
+      // Start the real version/network checks at the same point as the visible refresh state.
       await manualRefreshRef.current();
     } catch (error) {
       console.warn('Manual refresh failed:', error);
     } finally {
-      // Keep the refresh interaction visible for a real minimum of four seconds.
-      const remaining = Math.max(0, 4000 - (Date.now() - startedAt));
+      // Guarantee a full 4000ms visible refresh window, measured with a monotonic clock.
+      const remaining = Math.max(0, 4000 - (clock() - startedAt));
       if (remaining) await new Promise(resolve => window.setTimeout(resolve, remaining));
       setIsRefreshing(false);
       setPullDistance(0);
+      refreshInFlightRef.current = false;
     }
   };
 

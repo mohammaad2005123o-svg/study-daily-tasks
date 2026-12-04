@@ -1,4 +1,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { App as NativeApp } from '@capacitor/app';
+import { compareAppVersions, persistApkUpdateInfo, readCachedApkUpdateInfo } from './app-update-state.js';
+
+export { readCachedApkUpdateInfo };
 
 const NativeDownloads = registerPlugin('NativeDownloads');
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
@@ -96,17 +100,10 @@ export async function downloadFullApkUpdate(update = {}) {
 
 const NativeInstall = registerPlugin('NativeDownloads');
 
-function compareVersions(left, right) {
-  const a = String(left || '0').replace(/^v/, '').split('.').map(part => Number.parseInt(part, 10) || 0);
-  const b = String(right || '0').replace(/^v/, '').split('.').map(part => Number.parseInt(part, 10) || 0);
-  for (let i = 0; i < 3; i += 1) {
-    if ((a[i] || 0) > (b[i] || 0)) return 1;
-    if ((a[i] || 0) < (b[i] || 0)) return -1;
-  }
-  return 0;
-}
-
 export async function checkLatestApkUpdate() {
+  if (!Capacitor.isNativePlatform()) {
+    return { available: false, installedVersion: 'web', latestVersion: '', apkUrl: '', sha256: '' };
+  }
   const response = await fetch('https://api.github.com/repos/mohammaad2005123o-svg/study-daily-tasks/releases/latest', {
     cache: 'no-store',
     headers: { Accept: 'application/vnd.github+json' },
@@ -115,10 +112,16 @@ export async function checkLatestApkUpdate() {
   const release = await response.json();
   const asset = (release.assets || []).find(item => item.name === 'app-release.apk');
   if (!asset?.browser_download_url) throw new Error('لم يُرفق ملف APK بإصدار GitHub الأخير.');
-  const installed = (await CapacitorUpdater.getBuiltinVersion())?.version || '0.0.0';
+
+  // Read Android's installed package version, not the active OTA bundle version.
+  const appInfo = await NativeApp.getInfo();
+  const installed = String(appInfo?.version || '0.0.0');
   const latest = String(release.tag_name || '').replace(/^v/, '');
-  return {
-    available: compareVersions(latest, installed) > 0,
+  if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(latest)) {
+    throw new Error('رقم إصدار APK المنشور غير صالح.');
+  }
+  const result = {
+    available: compareAppVersions(latest, installed) > 0,
     installedVersion: installed,
     latestVersion: latest,
     apkUrl: asset.browser_download_url,
@@ -126,6 +129,9 @@ export async function checkLatestApkUpdate() {
     releaseUrl: release.html_url,
     publishedAt: release.published_at || null,
   };
+  // Persist only verified release metadata; a failed network check never clears a known update.
+  persistApkUpdateInfo(result);
+  return result;
 }
 
 export async function getApkInstallPermission() {

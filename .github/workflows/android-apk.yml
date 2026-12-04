@@ -2,7 +2,7 @@ name: Build study_ByOrabi Android APK
 
 on:
   push:
-    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1, feature/app-preferences-v1-3-4, engineering/notification-ota-hardening]
+    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1, feature/app-preferences-v1-3-4, engineering/notification-ota-hardening, engineering/pull-refresh-update-persistence]
     paths:
       - 'src/**'
       - 'public/**'
@@ -47,6 +47,9 @@ jobs:
 
       - name: Test versioned app preferences and legacy migration
         run: npm run test:preferences
+
+      - name: Test persistent APK update state and version comparison
+        run: npm run test:updates
 
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=high

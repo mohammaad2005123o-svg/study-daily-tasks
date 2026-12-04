@@ -8,6 +8,15 @@ if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') {
   console.log('Skipping OTA publication for non-production Vercel deployment.');
   process.exit(0);
 }
+
+// Never let feature/engineering builds overwrite the production OTA manifest or
+// broadcast an update announcement to real users.
+const sourceRef = process.env.GITHUB_REF || process.env.VERCEL_GIT_COMMIT_REF || '';
+const productionRefs = new Set(['refs/heads/main', 'refs/heads/stady_by_orabi_0.1', 'main', 'stady_by_orabi_0.1']);
+if (!productionRefs.has(sourceRef)) {
+  console.log('Skipping OTA publication outside an approved production branch:', sourceRef || 'unknown branch');
+  process.exit(0);
+}
 const token = process.env.BLOB_READ_WRITE_TOKEN;
 if (!token) { console.log('Skipping OTA publication: BLOB_READ_WRITE_TOKEN is not configured in this environment.'); process.exit(0); }
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
