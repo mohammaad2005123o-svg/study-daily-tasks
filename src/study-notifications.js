@@ -4,24 +4,11 @@ import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getJsonPreference } from './app-p
 import { createSerialQueue } from './serial-queue.js';
 import { parseDailyReminderTime } from './notification-time.js';
 import { normalizeExactAlarmPermission } from './exact-alarm.js';
+import { NOTIFICATION_CHANNELS as CHANNELS, NOTIFICATION_SOUND_CHOICES, resolveNotificationChannel } from './notification-sound-channel.js';
 
-const CHANNELS = {
-  focus: { id: 'study_focus_v3', name: 'رنين انتهاء جلسة التركيز', sound: 'focus_complete' },
-  task: { id: 'study_tasks_v3', name: 'إنجاز المهام', sound: 'task_complete' },
-  reminder: { id: 'study_reminders_v3', name: 'التذكيرات والاستراحة', sound: 'reminder' },
-};
-const NOTIFICATION_SOUND_CHOICES = {
-  focus: { 'focus-bell': 'focus_bell', ascending: 'focus_ascending', 'soft-bell': 'focus_soft_bell' },
-  task: { 'success-bright': 'success_bright', marimba: 'success_marimba', 'crystal-success': 'success_crystal' },
-  reminder: { 'soft-ping': 'reminder_soft_ping', 'double-chime': 'reminder_double_chime', pulse: 'reminder_pulse' },
-};
 function getSelectedChannel(kind) {
-  const base = CHANNELS[kind] || CHANNELS.focus;
-  let choice = 'classic';
   const choices = getJsonPreference(PREFERENCE_KEYS.soundChoices, PREFERENCE_DEFAULTS.soundChoices);
-  choice = choices[kind] || 'classic';
-  const sound = NOTIFICATION_SOUND_CHOICES[kind]?.[choice] || base.sound;
-  return { id: `${base.id}_${choice}`, name: `${base.name} — ${choice}`, sound };
+  return resolveNotificationChannel(kind, choices[kind]);
 }
 const TIMER_NOTIFICATION_ID = 9410;
 const DAILY_REMINDER_ID = 9411;

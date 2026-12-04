@@ -14,6 +14,7 @@ import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snap
 import { getWholeElapsedMinutes, getRemainingTimerSeconds, removeCommittedTimerSegment } from '../src/timer-state.js';
 import { createSerialQueue } from '../src/serial-queue.js';
 import { parseDailyReminderTime } from '../src/notification-time.js';
+import { resolveNotificationChannel } from '../src/notification-sound-channel.js';
 
 function installStorage() {
   const values = new Map();
@@ -284,4 +285,28 @@ test('reconciles timer remaining time from a wall-clock deadline', () => {
   assert.equal(getRemainingTimerSeconds(10_000, 12_000), 0);
   assert.equal(getRemainingTimerSeconds(Number.NaN, 1_000), 0);
   assert.equal(getRemainingTimerSeconds(10_000, Number.POSITIVE_INFINITY), 0);
+});
+
+
+test('notification sound channels fall back to a channel that is guaranteed to exist', () => {
+  assert.deepEqual(resolveNotificationChannel('focus', 'focus-bell'), {
+    id: 'study_focus_v3_focus-bell',
+    name: 'رنين انتهاء جلسة التركيز — focus-bell',
+    sound: 'focus_bell',
+  });
+  assert.deepEqual(resolveNotificationChannel('focus', 'unknown-choice'), {
+    id: 'study_focus_v3_classic',
+    name: 'رنين انتهاء جلسة التركيز — classic',
+    sound: 'focus_complete',
+  });
+  assert.deepEqual(resolveNotificationChannel('task', null), {
+    id: 'study_tasks_v3_classic',
+    name: 'إنجاز المهام — classic',
+    sound: 'task_complete',
+  });
+  assert.deepEqual(resolveNotificationChannel('reminder', '__proto__'), {
+    id: 'study_reminders_v3_classic',
+    name: 'التذكيرات والاستراحة — classic',
+    sound: 'reminder',
+  });
 });
