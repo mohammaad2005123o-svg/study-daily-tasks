@@ -13,6 +13,7 @@ import {
 import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from '../src/data-sync.js';
 import { getWholeElapsedMinutes, removeCommittedTimerSegment } from '../src/timer-state.js';
 import { createSerialQueue } from '../src/serial-queue.js';
+import { parseDailyReminderTime } from '../src/notification-time.js';
 
 function installStorage() {
   const values = new Map();
@@ -263,4 +264,14 @@ test('serial notification queue continues after a failed operation', async () =>
   const second = enqueue(async () => 'next operation');
   await assert.rejects(first, /expected failure/);
   assert.equal(await second, 'next operation');
+});
+
+
+test('parses valid daily reminder times without accepting normalized invalid values', () => {
+  assert.deepEqual(parseDailyReminderTime('00:00'), { hour: 0, minute: 0 });
+  assert.deepEqual(parseDailyReminderTime('19:05'), { hour: 19, minute: 5 });
+  assert.deepEqual(parseDailyReminderTime('23:59'), { hour: 23, minute: 59 });
+  for (const value of ['', '9:05', '24:00', '12:60', '12:5', '12:30:00', ' 12:30', '12:30x', null, 123]) {
+    assert.equal(parseDailyReminderTime(value), null, String(value));
+  }
 });
