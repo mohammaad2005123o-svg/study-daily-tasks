@@ -5,6 +5,9 @@ import {
   compareAppVersions,
   persistApkUpdateInfo,
   readCachedApkUpdateInfo,
+  persistRemoteUpdateInfo,
+  readCachedRemoteUpdateInfo,
+  REMOTE_UPDATE_CACHE_KEY,
 } from '../src/app-update-state.js';
 
 function createStorage() {
@@ -55,4 +58,39 @@ test('rejects cached update URLs outside the trusted release path', () => {
   persistApkUpdateInfo({ ...validUpdate, apkUrl: 'https://example.com/app-release.apk' }, storage);
   assert.equal(storage.has(APK_UPDATE_CACHE_KEY), false);
   assert.equal(readCachedApkUpdateInfo(storage), null);
+});
+
+
+const validRemoteUpdate = {
+  available: true,
+  version: '1.3.15.1764860000',
+  currentVersion: '1.3.14',
+  url: 'https://orhopdlwjosqup05.public.blob.vercel-storage.com/ota/1.3.15.1764860000.zip',
+  sha256: 'b'.repeat(64),
+  nativeVersion: '1.3.15',
+  nativeMinVersion: '1.3.3',
+};
+
+test('persists OTA update markers across application restarts', () => {
+  const storage = createStorage();
+  persistRemoteUpdateInfo(validRemoteUpdate, storage);
+  const restored = readCachedRemoteUpdateInfo(storage);
+  assert.equal(restored.available, true);
+  assert.equal(restored.version, validRemoteUpdate.version);
+  assert.equal(restored.cached, true);
+});
+
+test('clears OTA marker only after the active bundle is verified as current', () => {
+  const storage = createStorage();
+  persistRemoteUpdateInfo(validRemoteUpdate, storage);
+  persistRemoteUpdateInfo({ available: false }, storage);
+  assert.equal(storage.has(REMOTE_UPDATE_CACHE_KEY), false);
+  assert.equal(readCachedRemoteUpdateInfo(storage), null);
+});
+
+test('rejects OTA cache entries from untrusted hosts or paths', () => {
+  const storage = createStorage();
+  persistRemoteUpdateInfo({ ...validRemoteUpdate, url: 'https://example.com/ota/latest.zip' }, storage);
+  assert.equal(storage.has(REMOTE_UPDATE_CACHE_KEY), false);
+  assert.equal(readCachedRemoteUpdateInfo(storage), null);
 });

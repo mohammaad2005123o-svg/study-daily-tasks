@@ -73,3 +73,72 @@ export function persistApkUpdateInfo(info, storage = globalThis.localStorage) {
 }
 
 export { APK_UPDATE_CACHE_KEY };
+
+
+const REMOTE_UPDATE_CACHE_KEY = 'sdt_remote_update_state_v1';
+
+function isTrustedOtaBundleUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' &&
+      url.hostname.endsWith('.public.blob.vercel-storage.com') &&
+      url.pathname.startsWith('/ota/');
+  } catch {
+    return false;
+  }
+}
+
+export function readCachedRemoteUpdateInfo(storage = globalThis.localStorage) {
+  try {
+    const value = JSON.parse(storage?.getItem(REMOTE_UPDATE_CACHE_KEY) || 'null');
+    if (!value || value.available !== true || !value.version ||
+        !isTrustedOtaBundleUrl(value.url)) return null;
+    return {
+      available: true,
+      version: String(value.version),
+      url: String(value.url),
+      sha256: String(value.sha256 || ''),
+      currentVersion: String(value.currentVersion || ''),
+      nativeVersion: String(value.nativeVersion || ''),
+      nativeMinVersion: String(value.nativeMinVersion || ''),
+      releaseNotes: String(value.releaseNotes || ''),
+      fullUpdateRequired: value.fullUpdateRequired === true,
+      apkUrl: String(value.apkUrl || ''),
+      requiredNativeVersion: String(value.requiredNativeVersion || ''),
+      publishedAt: value.publishedAt || null,
+      detectedAt: value.detectedAt || null,
+      cached: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function persistRemoteUpdateInfo(info, storage = globalThis.localStorage) {
+  try {
+    if (!info?.available || !info.version || !isTrustedOtaBundleUrl(info.url)) {
+      storage?.removeItem(REMOTE_UPDATE_CACHE_KEY);
+      return null;
+    }
+    const snapshot = {
+      available: true,
+      version: String(info.version),
+      url: String(info.url),
+      sha256: String(info.sha256 || ''),
+      currentVersion: String(info.currentVersion || ''),
+      nativeVersion: String(info.nativeVersion || ''),
+      nativeMinVersion: String(info.nativeMinVersion || ''),
+      releaseNotes: String(info.releaseNotes || ''),
+      fullUpdateRequired: info.fullUpdateRequired === true,
+      apkUrl: String(info.apkUrl || ''),
+      requiredNativeVersion: String(info.requiredNativeVersion || ''),
+      publishedAt: info.publishedAt || null,
+      detectedAt: new Date().toISOString(),
+    };
+    storage?.setItem(REMOTE_UPDATE_CACHE_KEY, JSON.stringify(snapshot));
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+export { REMOTE_UPDATE_CACHE_KEY };

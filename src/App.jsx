@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 const AppSettings = lazy(() => import('./AppSettings.jsx'));
 import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resolveThemeMode } from './app-preferences.js';
 import { DownloadCloud, RefreshCw } from 'lucide-react';
-import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission, readCachedApkUpdateInfo } from './app-updates.js';
+import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission, readCachedApkUpdateInfo, readCachedRemoteUpdateInfo } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
@@ -2149,7 +2149,7 @@ function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [splashExiting, setSplashExiting] = useState(false);
   const [apkUpdateInfo, setApkUpdateInfo] = useState(() => readCachedApkUpdateInfo());
-  const [updateInfo, setUpdateInfo] = useState(null);
+  const [updateInfo, setUpdateInfo] = useState(() => readCachedRemoteUpdateInfo());
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
   const [showInstallConsent, setShowInstallConsent] = useState(false);

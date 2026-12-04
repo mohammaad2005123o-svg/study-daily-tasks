@@ -1,8 +1,8 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as NativeApp } from '@capacitor/app';
-import { compareAppVersions, persistApkUpdateInfo, readCachedApkUpdateInfo } from './app-update-state.js';
+import { compareAppVersions, persistApkUpdateInfo, readCachedApkUpdateInfo, persistRemoteUpdateInfo, readCachedRemoteUpdateInfo } from './app-update-state.js';
 
-export { readCachedApkUpdateInfo };
+export { readCachedApkUpdateInfo, readCachedRemoteUpdateInfo };
 
 const NativeDownloads = registerPlugin('NativeDownloads');
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
@@ -16,16 +16,24 @@ export async function notifyUpdaterReady() {
 }
 
 export async function checkRemoteUpdate() {
-  const response = await fetch(MANIFEST_URL, { cache: 'no-store' });
-  if (!response.ok) throw new Error('تعذّر الوصول إلى خادم التحديثات.');
-  const manifest = await response.json();
-  if (!manifest?.version || !manifest?.url) return { available: false };
-  if (!Capacitor.isNativePlatform()) return { available: false, manifest };
+  if (!Capacitor.isNativePlatform()) return { available: false };
 
+  // Check the active native/OTA bundle first so a completed installation can
+  // clear its cached marker even when the device is currently offline.
   const builtinResult = await CapacitorUpdater.getBuiltinVersion();
   const builtinVersion = builtinResult?.version || '1.2.9';
   const current = await CapacitorUpdater.current();
   const currentVersion = current?.bundle?.version || builtinVersion;
+  const cached = readCachedRemoteUpdateInfo();
+  if (cached?.version === currentVersion) persistRemoteUpdateInfo({ available: false });
+
+  const response = await fetch(MANIFEST_URL, { cache: 'no-store' });
+  if (!response.ok) throw new Error('تعذّر الوصول إلى خادم التحديثات.');
+  const manifest = await response.json();
+  if (!manifest?.version || !manifest?.url) {
+    persistRemoteUpdateInfo({ available: false });
+    return { available: false };
+  }
 
   // A web bundle cannot safely replace native plugins or Android resources.
   // Direct the user to the signed APK when the published bundle targets another native version.
@@ -36,8 +44,10 @@ export async function checkRemoteUpdate() {
     for (let index = 0; index < 3; index += 1) { if (a[index] > b[index]) return true; if (a[index] < b[index]) return false; }
     return true;
   };
+
+  let update;
   if (!isVersionAtLeast(builtinVersion, minimumNativeVersion)) {
-    return {
+    update = {
       ...manifest,
       currentVersion,
       available: true,
@@ -45,8 +55,13 @@ export async function checkRemoteUpdate() {
       apkUrl: LATEST_APK_URL,
       requiredNativeVersion: minimumNativeVersion,
     };
+  } else {
+    update = { ...manifest, currentVersion, available: manifest.version !== currentVersion, fullUpdateRequired: false };
   }
-  return { ...manifest, currentVersion, available: manifest.version !== currentVersion, fullUpdateRequired: false };
+  // Keep the badge through restarts/network failures; clear it only after the
+  // active bundle version matches the cached target or the server confirms no update.
+  persistRemoteUpdateInfo(update);
+  return update;
 }
 
 export async function scheduleRemoteUpdate(update) {
