@@ -1,8 +1,9 @@
 import { list, put } from '@vercel/blob';
-import { createSign, createDecipheriv, createCipheriv, randomBytes, randomUUID, createHash } from 'node:crypto';
+import { createSign, createDecipheriv, createCipheriv, randomBytes } from 'node:crypto';
 
 const ANNOUNCEMENT_PATH = 'announcements/latest.json';
 const TOKEN_PATH = 'push/device-tokens.json';
+const DEVICE_PREFIX = 'push/devices/';
 
 const welcomeAnnouncement = () => ({
   id: 'study-byorabi-welcome-v1',
@@ -32,7 +33,7 @@ function encryptTokens(payload) {
   return { version: 1, iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: encrypted.toString('base64') };
 }
 function base64url(value) {
-  return Buffer.from(value).toString('base64').replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+  return Buffer.from(value).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
 }
 let cachedAccessToken = null;
 let cachedAccessTokenExpiry = 0;
@@ -79,25 +80,47 @@ async function readBlob(path, storageToken) {
   return response.json();
 }
 async function sendToAllDevices(item, storageToken) {
-  const envelope = await readBlob(TOKEN_PATH, storageToken);
-  if (!envelope) return { sent: 0, failed: 0, registered: 0 };
-  const stored = decryptTokens(envelope);
-  const tokens = Array.isArray(stored.tokens) ? stored.tokens : [];
-  if (!tokens.length) return { sent: 0, failed: 0, registered: 0 };
+  const entries = [];
+  let cursor;
+  do {
+    const page = await list({ prefix: DEVICE_PREFIX, token: storageToken, limit: 1000, cursor });
+    for (const blob of page.blobs || []) {
+      try {
+        const response = await fetch(blob.url, { cache: 'no-store' });
+        if (!response.ok) continue;
+        const value = decryptTokens(await response.json());
+        if (typeof value.token === 'string') entries.push({ token: value.token });
+      } catch (error) { console.warn('Skipping unreadable device token:', error); }
+    }
+    cursor = page.cursor;
+  } while (cursor);
+
+  // Read legacy aggregate registrations during migration and merge by FCM token.
+  try {
+    const legacy = await readBlob(TOKEN_PATH, storageToken);
+    if (legacy) {
+      const value = decryptTokens(legacy);
+      for (const entry of Array.isArray(value.tokens) ? value.tokens : []) {
+        if (entry?.token) entries.push({ token: entry.token });
+      }
+    }
+  } catch (error) { console.warn('Legacy token store could not be read:', error); }
+
+  const uniqueTokens = [...new Set(entries.map(entry => entry.token))];
+  if (!uniqueTokens.length) return { sent: 0, failed: 0, registered: 0 };
   const accessToken = await getFcmAccessToken();
   const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
   const endpoint = 'https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(serviceAccount.project_id) + '/messages:send';
   let sent = 0;
   let failed = 0;
-  const invalid = new Set();
-  const sendOne = async entry => {
+  const sendOne = async token => {
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: {
-            token: entry.token,
+            token,
             notification: { title: item.title, body: item.body },
             data: { eventId: item.id, notificationId: item.id, publishedAt: item.publishedAt },
             android: {
@@ -112,24 +135,13 @@ async function sendToAllDevices(item, storageToken) {
         }),
       });
       if (response.ok) sent += 1;
-      else {
-        failed += 1;
-        const details = await response.text();
-        if (details.includes('UNREGISTERED') || details.includes('registration-token-not-registered')) invalid.add(entry.token);
-      }
+      else { failed += 1; console.warn('FCM delivery failed for one device:', response.status); }
     } catch { failed += 1; }
   };
-  for (let index = 0; index < tokens.length; index += 25) {
-    await Promise.all(tokens.slice(index, index + 25).map(sendOne));
+  for (let index = 0; index < uniqueTokens.length; index += 25) {
+    await Promise.all(uniqueTokens.slice(index, index + 25).map(sendOne));
   }
-  if (invalid.size) {
-    const remaining = tokens.filter(entry => !invalid.has(entry.token));
-    await put(TOKEN_PATH, JSON.stringify(encryptTokens({ tokens: remaining, updatedAt: new Date().toISOString() })), {
-      access: 'public', addRandomSuffix: false, allowOverwrite: true,
-      contentType: 'application/json; charset=utf-8', token: storageToken,
-    });
-  }
-  return { sent, failed, registered: tokens.length };
+  return { sent, failed, registered: uniqueTokens.length };
 }
 
 export default async function handler(req, res) {
@@ -174,16 +186,23 @@ export default async function handler(req, res) {
     }
     const current = await readBlob(ANNOUNCEMENT_PATH, storageToken);
     const currentItems = Array.isArray(current?.items) ? current.items : [];
-    if (currentItems.some(item => item.id === id)) {
-      return res.status(200).json({ ok: true, duplicate: true, id, message: 'This announcement was already published.' });
+    const existing = currentItems.find(item => item.id === id);
+    if (existing?.pushDelivered) {
+      return res.status(200).json({ ok: true, duplicate: true, id, push: existing.pushResult || null });
     }
-    const item = { id, title: title.trim(), body: body.trim(), dateLabel: new Date().toLocaleString('ar'), publishedAt: new Date().toISOString() };
-    const items = [item, ...currentItems.filter(entry => entry.id !== welcomeAnnouncement().id)].slice(0, 49);
+    const item = existing || { id, title: title.trim(), body: body.trim(), dateLabel: new Date().toLocaleString('ar'), publishedAt: new Date().toISOString() };
+    const items = [item, ...currentItems.filter(entry => entry.id !== welcomeAnnouncement().id && entry.id !== id)].slice(0, 49);
     await put(ANNOUNCEMENT_PATH, JSON.stringify({ items }), {
       access: 'public', addRandomSuffix: false, allowOverwrite: true,
       contentType: 'application/json; charset=utf-8', token: storageToken,
     });
     const push = await sendToAllDevices(item, storageToken);
+    item.pushDelivered = push.failed === 0;
+    item.pushResult = { sent: push.sent, failed: push.failed, registered: push.registered };
+    await put(ANNOUNCEMENT_PATH, JSON.stringify({ items: [item, ...items.filter(entry => entry.id !== id)].slice(0, 49) }), {
+      access: 'public', addRandomSuffix: false, allowOverwrite: true,
+      contentType: 'application/json; charset=utf-8', token: storageToken,
+    });
     return res.status(200).json({ ok: true, id, push });
   } catch (error) {
     console.error('Announcement publish failed:', error);
