@@ -69,7 +69,8 @@ export function getJsonPreference(key, fallback) {
   const raw = getPreference(key, null);
   if (raw === null) return fallback;
   try {
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    return parsed === null ? fallback : parsed;
   } catch (error) {
     console.warn('Stored JSON is invalid; using fallback:', key, error);
     return fallback;
