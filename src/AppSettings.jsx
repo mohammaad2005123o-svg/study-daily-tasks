@@ -26,7 +26,7 @@ function getStorageUsage() {
   catch { return 'غير متاح في هذا المتصفح'; }
 }
 
-export default function AppSettings({ darkMode, onClose, soundChoices, setSoundChoices, updateInfo, onUpdateInfo, mode = 'all', themeMode = 'light', onThemeModeChange = () => {}, appPreferences = { fontScale: 1, reducedMotion: false, soundEnabled: true }, onUpdatePreferences = () => {} }) {
+export default function AppSettings({ darkMode, onClose, soundChoices, setSoundChoices, updateInfo, onUpdateInfo, onApkUpdateInfo = () => {}, mode = 'all', themeMode = 'light', onThemeModeChange = () => {}, appPreferences = { fontScale: 1, reducedMotion: false, soundEnabled: true }, onUpdatePreferences = () => {} }) {
   const [permissionStatus, setPermissionStatus] = React.useState('جارٍ التحقق...');
   const [permissionBusy, setPermissionBusy] = React.useState(false);
   const [storageUsage, setStorageUsage] = React.useState('');
@@ -38,6 +38,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
     try {
       const [release, permission] = await Promise.all([checkLatestApkUpdate(), getApkInstallPermission()]);
       setLatestApk(release);
+      onApkUpdateInfo(release);
       setInstallAllowed(!!permission.allowed);
       setUpdateMessage(release.available ? 'يتوفر إصدار APK أحدث من المثبّت حالياً.' : 'أنت تستخدم أحدث إصدار APK منشور.');
       return release;
@@ -45,7 +46,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       setUpdateMessage(error?.message || 'تعذّر فحص تحديث APK.');
       return null;
     }
-  }, []);
+  }, [onApkUpdateInfo]);
   React.useEffect(() => {
     if (mode === 'update' && Capacitor.isNativePlatform()) refreshApkStatus();
   }, [mode, refreshApkStatus]);
@@ -80,7 +81,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
         setUpdateMessage(result.allowed ? 'تم منح الإذن. اضغط تنزيل APK مرة أخرى.' : 'اسمح بالتثبيت من هذا المصدر في إعدادات Android ثم عُد واضغط تنزيل APK.');
         return;
       }
-      const result = await downloadFullApkUpdate({ apkUrl: latestApk?.apkUrl });
+      const result = await downloadFullApkUpdate({ apkUrl: latestApk?.apkUrl, sha256: latestApk?.sha256 });
       setUpdateMessage('بدأ تنزيل ملف APK الحقيقي عبر مدير تنزيلات Android. سيظهر مُثبّت النظام عند اكتمال التنزيل.');
       console.info('APK download queued:', result);
     } catch (error) { setUpdateMessage(error?.message || 'تعذّر بدء تنزيل APK.'); }

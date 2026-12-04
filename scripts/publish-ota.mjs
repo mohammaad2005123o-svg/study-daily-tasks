@@ -42,65 +42,39 @@ await put('ota/latest.json', JSON.stringify(manifest), {
   contentType: 'application/json; charset=utf-8', token,
 });
 
-const announcementId = 'study-pharma-139-' + version;
-try {
-  const { blobs: announcementBlobs } = await list({ prefix: 'announcements/latest.json', token });
-  const previousBlob = announcementBlobs.find(blob => blob.pathname === 'announcements/latest.json');
-  let previousItems = [];
-  if (previousBlob) {
-    const previousResponse = await fetch(previousBlob.url, { cache: 'no-store' });
-    if (previousResponse.ok) {
-      const previousPayload = await previousResponse.json();
-      previousItems = Array.isArray(previousPayload.items) ? previousPayload.items : [];
-    }
-  }
-  const announcement = {
-    id: announcementId,
-    title: 'تحديث جديد متاح • Study Pharma 1.3.9',
-    body: 'أُضيفت ست مذاكرات جديدة إلى القسم العملي. افتح التطبيق ثم اضغط على رمز التحديث للتحقق من التحديث المتاح.',
-    dateLabel: 'تحديث الإصدار 1.3.9',
-    publishedAt: manifest.publishedAt,
-    persistent: false,
-  };
-  await put('announcements/latest.json', JSON.stringify({
-    items: [announcement, ...previousItems.filter(item => item.id !== announcementId)].slice(0, 49),
-  }), {
-    access: 'public', addRandomSuffix: false, allowOverwrite: true,
-    contentType: 'application/json; charset=utf-8', token,
-  });
-  console.log('Published in-app update announcement after OTA manifest: ' + announcementId);
-} catch (error) {
-  console.error('OTA is published, but in-app announcement publication failed:', error);
-}
-
-
+const announcementId = 'study-pharma-' + version.replace(/[^A-Za-z0-9_-]/g, '-');
 const adminToken = process.env.ANNOUNCEMENTS_ADMIN_TOKEN;
 if (adminToken) {
   try {
-    const pushResponse = await fetch('https://stady-by-orabi-0-1.vercel.app/api/admin/push', {
+    // The announcements endpoint atomically claims this ID, writes the in-app
+    // announcement, and fans out to both per-device and legacy FCM registrations.
+    const pushResponse = await fetch('https://stady-by-orabi-0-1.vercel.app/api/announcements', {
       method: 'POST',
       headers: {
         Authorization: 'Bearer ' + adminToken,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        title: 'تحديث جديد متاح • Study Pharma 1.3.9',
-        body: 'أُضيفت ست مذاكرات جديدة إلى القسم العملي. افتح التطبيق للتحقق من التحديث.',
-        data: {
-          type: 'app_update',
-          nativeVersion: pkg.version,
-          bundleVersion: version,
-        },
+        id: announcementId,
+        title: 'تحديث جديد متاح • Study Pharma ' + pkg.version,
+        body: 'يتوفر تحديث جديد للتطبيق. افتح التطبيق ثم انتقل إلى قسم التحديثات للتحقق من الإصدار الجديد.',
       }),
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(30000),
     });
     const pushResult = await pushResponse.json().catch(() => ({}));
     if (!pushResponse.ok || pushResult.ok !== true) {
-      throw new Error('Push endpoint returned HTTP ' + pushResponse.status + ': ' + String(pushResult.error || pushResult.message || 'no diagnostic returned'));
+      throw new Error('Announcement endpoint returned HTTP ' + pushResponse.status + ': ' + String(pushResult.error || pushResult.message || 'no diagnostic returned'));
     }
-    console.log('Published update notification after OTA manifest: sent=' + pushResult.sent + ', failed=' + pushResult.failed);
+    const delivery = pushResult.push || {};
+    console.log(
+      'Published update announcement ' + announcementId +
+      ': sent=' + Number(delivery.sent || 0) +
+      ', failed=' + Number(delivery.failed || 0) +
+      ', registered=' + Number(delivery.registered || 0) +
+      (pushResult.duplicate ? ', duplicate prevented' : '')
+    );
   } catch (error) {
-    console.error('OTA bundle is published, but update notification delivery failed:', error);
+    console.error('OTA is published, but update notification delivery failed:', error);
   }
 } else {
   console.warn('OTA bundle is published; ANNOUNCEMENTS_ADMIN_TOKEN is unavailable, so no push notification was sent.');
