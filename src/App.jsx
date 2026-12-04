@@ -570,7 +570,16 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, linkedTaskId]);
 
   const logStudyMinutes = async (minutes, taskId = '') => {
-    if (minutes <= 0) return;
+    if (minutes <= 0) return false;
+
+    // A linked study log must never be committed without its task total.
+    // Fail closed if the selected task is no longer present in the active state.
+    const targetTask = taskId ? tasks.find((task) => task.id === taskId) : null;
+    if (taskId && !targetTask) {
+      showToast('المهمة المرتبطة غير موجودة حالياً. لم يتم تسجيل الجلسة.', 'error');
+      return false;
+    }
+
     const todayKey = selectedDate;
     const logEntry = {
       date: todayKey,
@@ -587,13 +596,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         const logRef = doc(collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs'));
         batch.set(logRef, logEntry);
         if (taskId) {
-          const targetTask = tasks.find((t) => t.id === taskId);
-          if (targetTask) {
-            batch.update(
-              doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', taskId),
-              { loggedMinutes: increment(minutes) }
-            );
-          }
+          // update() also verifies that the cloud task exists; if it does not,
+          // the entire batch fails and no orphan study log is created.
+          batch.update(
+            doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', taskId),
+            { loggedMinutes: increment(minutes) }
+          );
         }
         await batch.commit();
       } catch (err) {
@@ -606,10 +614,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       setStudyLogs((prev) => [...prev, { id: String(Date.now()), ...logEntry }]);
       if (taskId) {
         setTasks((prev) =>
-          prev.map((t) =>
-            t.id === taskId
-              ? { ...t, loggedMinutes: (t.loggedMinutes || 0) + minutes }
-              : t
+          prev.map((task) =>
+            task.id === taskId
+              ? { ...task, loggedMinutes: (task.loggedMinutes || 0) + minutes }
+              : task
           )
         );
       }
