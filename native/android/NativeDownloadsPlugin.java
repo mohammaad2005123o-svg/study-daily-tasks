@@ -66,6 +66,44 @@ public class NativeDownloadsPlugin extends Plugin {
         IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (Build.VERSION.SDK_INT >= 33) getContext().registerReceiver(apkDownloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else getContext().registerReceiver(apkDownloadReceiver, filter);
+        recoverPendingApkInstall(getContext());
+    }
+
+    private static void recoverPendingApkInstall(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(APK_PREFS, Context.MODE_PRIVATE);
+        long id = prefs.getLong(APK_DOWNLOAD_ID, -1L);
+        String expected = prefs.getString(APK_SHA256, "");
+        if (id < 0 || !expected.matches("^[a-fA-F0-9]{64}$")) return;
+        DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+        if (manager == null) return;
+        try (android.database.Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
+            if (cursor == null || !cursor.moveToFirst()) return;
+            int statusColumn = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
+            if (statusColumn < 0 || cursor.getInt(statusColumn) != DownloadManager.STATUS_SUCCESSFUL) return;
+            Uri apkUri = manager.getUriForDownloadedFile(id);
+            if (apkUri == null || !matchesSha256(context, apkUri, expected)) {
+                manager.remove(id);
+                prefs.edit().remove(APK_DOWNLOAD_ID).remove(APK_SHA256).apply();
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.getPackageManager().canRequestPackageInstalls()) return;
+            Intent install = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+            install.setData(apkUri);
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(install);
+            prefs.edit().remove(APK_DOWNLOAD_ID).remove(APK_SHA256).apply();
+        } catch (Exception error) {
+            android.util.Log.e("NativeDownloads", "Could not recover completed APK install", error);
+        }
+    }
+
+    public static class ApkInstallReceiver extends BroadcastReceiver {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (!DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+            long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
+            long expectedId = context.getSharedPreferences(APK_PREFS, Context.MODE_PRIVATE).getLong(APK_DOWNLOAD_ID, -1L);
+            if (id == expectedId) recoverPendingApkInstall(context);
+        }
     }
 
     @PluginMethod
