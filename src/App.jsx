@@ -640,15 +640,27 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
       showToast('أكمل دقيقة واحدة على الأقل لتسجيل الوقت.', 'info');
       return;
     }
-    sessionElapsedSecondsRef.current = 0;
     if (isTimerRunning) {
-      // Start a fresh manual-log segment without interrupting the active countdown.
-      timerRunElapsedBaseRef.current = 0;
+      // Rebase at the captured elapsed value while the save is pending. If the
+      // write fails, the running timer continues without losing this segment.
+      timerRunElapsedBaseRef.current = elapsedSeconds;
       timerRunStartSecondsRef.current = remaining;
       setSecondsLeft(remaining);
     }
     const logged = await logStudyMinutes(elapsedMins, linkedTaskId);
-    if (logged) showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
+    if (!logged) return;
+
+    sessionElapsedSecondsRef.current = 0;
+    if (isTimerRunning) {
+      const currentRemaining = timerDeadlineRef.current
+        ? Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000))
+        : secondsLeft;
+      // Only reset the segment after Firestore confirms the log was committed.
+      timerRunElapsedBaseRef.current = 0;
+      timerRunStartSecondsRef.current = currentRemaining;
+      setSecondsLeft(currentRemaining);
+    }
+    showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
   };
 
   const handleToggleTimer = () => {
