@@ -14,6 +14,7 @@ import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snap
 import { getWholeElapsedMinutes, getRemainingTimerSeconds, removeCommittedTimerSegment } from '../src/timer-state.js';
 import { createSerialQueue } from '../src/serial-queue.js';
 import { parseDailyReminderTime } from '../src/notification-time.js';
+import { normalizeExactAlarmPermission } from '../src/exact-alarm.js';
 
 function installStorage() {
   const values = new Map();
@@ -284,4 +285,13 @@ test('reconciles timer remaining time from a wall-clock deadline', () => {
   assert.equal(getRemainingTimerSeconds(10_000, 12_000), 0);
   assert.equal(getRemainingTimerSeconds(Number.NaN, 1_000), 0);
   assert.equal(getRemainingTimerSeconds(10_000, Number.POSITIVE_INFINITY), 0);
+});
+
+test('normalizes exact-alarm permission states without treating unknown values as granted', () => {
+  assert.equal(normalizeExactAlarmPermission({ exact_alarm: 'granted' }), 'granted');
+  assert.equal(normalizeExactAlarmPermission({ exact_alarm: 'denied' }), 'denied');
+  assert.equal(normalizeExactAlarmPermission({ exact_alarm: 'prompt' }), 'prompt');
+  assert.equal(normalizeExactAlarmPermission({ exact_alarm: 'prompt-with-rationale' }), 'prompt-with-rationale');
+  assert.equal(normalizeExactAlarmPermission({ exact_alarm: 'unexpected' }), 'unknown');
+  assert.equal(normalizeExactAlarmPermission(null), 'unknown');
 });
