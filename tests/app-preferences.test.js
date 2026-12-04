@@ -54,6 +54,8 @@ test('round-trips JSON without changing the legacy key', () => {
   assert.deepEqual(getJsonPreference(PREFERENCE_KEYS.tasks, []), tasks);
   assert.equal(values.has('sdt_tasks'), true);
   assert.equal(setJsonPreference(PREFERENCE_KEYS.theme, tasks), false);
+  assert.equal(setJsonPreference(PREFERENCE_KEYS.tasks, { unexpected: true }), false);
+  assert.equal(setJsonPreference(PREFERENCE_KEYS.soundChoices, []), false);
 });
 
 test('uses fallback for corrupt or null JSON values', () => {
