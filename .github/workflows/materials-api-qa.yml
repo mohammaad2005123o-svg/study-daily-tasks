@@ -1,0 +1,45 @@
+name: Materials API regression
+
+on:
+  push:
+    branches:
+      - qa/materials-api-host-fix-20261204
+    paths:
+      - '.github/workflows/materials-api-qa.yml'
+      - 'src/**'
+      - 'tests/**'
+      - 'api/**'
+      - 'scripts/**'
+      - 'package.json'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
+
+      - name: Run unit and storage tests
+        run: npm test
+
+      - name: Validate question bank and material library
+        run: |
+          node scripts/validate-question-bank.mjs
+          node scripts/validate-material-library.mjs
+
+      - name: Build web application
+        run: npm run build
