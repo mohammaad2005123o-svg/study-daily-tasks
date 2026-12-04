@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'rea
 import { App as CapacitorApp } from '@capacitor/app';
 import { PREFERENCE_KEYS, PREFERENCE_DEFAULTS, getPreference, setPreference, getJsonPreference, setJsonPreference, getBooleanPreference, setBooleanPreference } from './app-preferences.js';
 import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from './data-sync.js';
+import { removeCommittedTimerSegment } from './timer-state.js';
 import AppSettings from './AppSettings.jsx';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification } from './study-notifications.js';
@@ -661,14 +662,13 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     if (capturedSessionVersion === timerSessionVersionRef.current) {
       // Remove only the elapsed segment that was actually committed. Any time
       // accrued while the write was pending remains in the active/paused timer.
-      sessionElapsedSecondsRef.current = Math.max(
-        0,
-        sessionElapsedSecondsRef.current - elapsedSeconds
+      const remainingTimerState = removeCommittedTimerSegment(
+        sessionElapsedSecondsRef.current,
+        timerRunElapsedBaseRef.current,
+        elapsedSeconds
       );
-      timerRunElapsedBaseRef.current = Math.max(
-        0,
-        timerRunElapsedBaseRef.current - elapsedSeconds
-      );
+      sessionElapsedSecondsRef.current = remainingTimerState.elapsedSeconds;
+      timerRunElapsedBaseRef.current = remainingTimerState.elapsedBaseSeconds;
     }
     showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
   };
