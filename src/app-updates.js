@@ -118,7 +118,6 @@ export async function checkLatestApkUpdate() {
     latestVersion: latest,
     apkUrl: asset.browser_download_url,
     releaseUrl: release.html_url,
-    releaseNotes: release.body || '',
     publishedAt: release.published_at || null,
   };
 }
