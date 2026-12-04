@@ -1,0 +1,37 @@
+name: Archive engineering source snapshot
+
+on:
+  push:
+    branches:
+      - engineering/pull-refresh-update-persistence
+    paths:
+      - '**'
+      - '!README.md'
+
+permissions:
+  contents: read
+
+jobs:
+  source-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact engineering commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Create and validate complete source ZIP
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          ARCHIVE="study-pharma-${VERSION}-source.zip"
+          git archive --format=zip --prefix="study-pharma-${VERSION}/" HEAD -o "$ARCHIVE"
+          unzip -t "$ARCHIVE"
+          sha256sum "$ARCHIVE"
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: study-pharma-1.3.15-source
+          path: study-pharma-1.3.15-source.zip
+          if-no-files-found: error
+          retention-days: 90
