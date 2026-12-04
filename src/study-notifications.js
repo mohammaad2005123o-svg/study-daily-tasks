@@ -25,6 +25,10 @@ const TIMER_NOTIFICATION_ID = 9410;
 const DAILY_REMINDER_ID = 9411;
 const PUSH_CHANNEL = { id: 'study_push_v6_signature', name: 'إشعارات التطبيق', sound: 'notification_signature' };
 let pushSetupPromise = null;
+const PUSH_SEEN_KEY = 'sdt_seen_remote_push_ids';
+function hasSeenPush(id) { try { const ids = JSON.parse(localStorage.getItem(PUSH_SEEN_KEY) || '[]'); return Array.isArray(ids) && ids.includes(id); } catch { return false; } }
+function rememberPush(id) { try { const ids = JSON.parse(localStorage.getItem(PUSH_SEEN_KEY) || '[]'); const next = [...new Set([...(Array.isArray(ids) ? ids : []), id])].slice(-500); localStorage.setItem(PUSH_SEEN_KEY, JSON.stringify(next)); } catch {} }
+function stableNotificationId(value) { let hash = 2166136261; for (const char of String(value)) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); } return (hash >>> 0) % 2000000000 || 1; }
 
 // Initialize Firebase Cloud Messaging on Android/iOS. The token is exposed as
 // a same-app event so a future authenticated backend registration can consume it.
@@ -55,19 +59,22 @@ export async function initializeRemotePushNotifications(requestPermission = fals
       console.warn('FCM registration failed:', error);
     });
     await PushNotifications.addListener('pushNotificationReceived', notification => {
-      const title = notification.title || 'study_ByOrabi';
+      const data = notification.data || {};
+      const eventId = String(data.eventId || data.notificationId || data.id || `${notification.title || ''}:${notification.body || ''}`);
+      if (hasSeenPush(eventId)) return;
+      const title = notification.title || 'Study Pharma';
       const body = notification.body || '';
       if (!body && !title) return;
       LocalNotifications.schedule({
         notifications: [{
-          id: Math.floor(Date.now() % 2000000000),
+          id: stableNotificationId(eventId),
           title,
           body,
           schedule: { at: new Date(Date.now() + 250) },
           channelId: PUSH_CHANNEL.id,
           extra: notification.data || {},
         }],
-      }).catch(error => console.warn('Foreground push display failed:', error));
+      }).then(() => rememberPush(eventId)).catch(error => console.warn('Foreground push display failed:', error));
     });
     await PushNotifications.addListener('pushNotificationActionPerformed', action => {
       window.dispatchEvent(new CustomEvent('sdt:push-action', { detail: action.notification?.data || {} }));
