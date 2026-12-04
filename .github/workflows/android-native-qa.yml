@@ -62,7 +62,7 @@ jobs:
           import re
 
           config = Path("capacitor.config.ts").read_text()
-          match = re.search(r"appId\\s*:\\s*['\\"]([^'\\"]+)['\\"]", config)
+          match = re.search(r"appId\s*:\s*['\"]([^'\"]+)['\"]", config)
           if not match:
               raise SystemExit("Could not determine Capacitor appId")
           app_id = match.group(1)
@@ -70,7 +70,7 @@ jobs:
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
           if "minSdkVersion 26" not in source:
-              source += "\\n\\n// Study By Orabi Android 8 minimum SDK\\nandroid {\\n    defaultConfig {\\n        minSdkVersion 26\\n    }\\n}\\n"
+              source += "\n\n// Study By Orabi Android 8 minimum SDK\nandroid {\n    defaultConfig {\n        minSdkVersion 26\n    }\n}\n"
               gradle.write_text(source)
 
           package_path = Path("android/app/src/main/java").joinpath(*app_id.split("."))
@@ -90,15 +90,15 @@ jobs:
               class_line = "public class MainActivity extends BridgeActivity {"
               if source.count(import_line) != 1 or source.count(class_line) != 1:
                   raise SystemExit("Unexpected generated MainActivity structure; refusing unsafe patch")
-              source = source.replace(import_line, "import android.os.Bundle;\\n" + import_line, 1)
+              source = source.replace(import_line, "import android.os.Bundle;\n" + import_line, 1)
               source = source.replace(
                   class_line,
-                  class_line + "\\n"
-                  "    @Override\\n"
-                  "    public void onCreate(Bundle savedInstanceState) {\\n"
-                  "        registerPlugin(NativeDownloadsPlugin.class);\\n"
-                  "        super.onCreate(savedInstanceState);\\n"
-                  "    }\\n",
+                  class_line + "\n"
+                  "    @Override\n"
+                  "    public void onCreate(Bundle savedInstanceState) {\n"
+                  "        registerPlugin(NativeDownloadsPlugin.class);\n"
+                  "        super.onCreate(savedInstanceState);\n"
+                  "    }\n",
                   1
               )
               activity.write_text(source)
@@ -113,7 +113,7 @@ jobs:
               if permission not in xml:
                   if xml.count("<application") != 1:
                       raise SystemExit("Unexpected AndroidManifest application element")
-                  xml = xml.replace("<application", permission + "\\n    <application", 1)
+                  xml = xml.replace("<application", permission + "\n    <application", 1)
           if xml.count("android.permission.SCHEDULE_EXACT_ALARM") != 1:
               raise SystemExit("Expected exactly one exact-alarm permission")
           manifest.write_text(xml)
