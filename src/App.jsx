@@ -677,13 +677,16 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           );
         } catch (err) {
           console.error('Update task error:', err);
+          setSyncError('تعذر حفظ تعديل المهمة في السحابة. تحقق من الاتصال ثم حاول مجدداً.');
+          showToast('فشل حفظ التعديل في Firebase؛ لم نؤكد حفظه.', 'error');
+          return;
         }
       } else {
         setTasks((prev) =>
           prev.map((t) => (t.id === editingTask.id ? { ...t, ...payload } : t))
         );
       }
-      showToast('تم تحديث المهمة بنجاح.', 'success');
+      showToast(user && db ? 'تم حفظ تعديل المهمة في Firebase.' : 'تم تحديث المهمة محلياً.', 'success');
     } else {
       const newTask = {
         ...payload,
@@ -699,13 +702,17 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           );
         } catch (err) {
           console.error('Add task error:', err);
+          setSyncError('تعذر حفظ المهمة في السحابة. تحقق من الاتصال ثم حاول مجدداً.');
+          showToast('فشل حفظ المهمة في Firebase؛ لم نؤكد وصولها.', 'error');
+          return;
         }
       } else {
         setTasks((prev) => [...prev, { id: String(Date.now()), ...newTask }]);
       }
-      showToast('تمت إضافة المهمة إلى جدولك.', 'success');
+      showToast(user && db ? 'تم حفظ المهمة في Firebase.' : 'تمت إضافة المهمة محلياً فقط.', 'success');
     }
 
+    setSyncError(null);
     setIsTaskModalOpen(false);
     setEditingTask(null);
   };
