@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  PREFERENCE_KEYS,
+  getPreference,
+  setPreference,
+  getJsonPreference,
+  setJsonPreference,
+  getBooleanPreference,
+  setBooleanPreference,
+  subscribePreference,
+} from '../src/app-preferences.js';
+
+function installStorage() {
+  const values = new Map();
+  const handlers = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: key => values.has(key) ? values.get(key) : null,
+      setItem: (key, value) => values.set(key, String(value)),
+    },
+    addEventListener: (name, callback) => {
+      if (!handlers.has(name)) handlers.set(name, new Set());
+      handlers.get(name).add(callback);
+    },
+    removeEventListener: (name, callback) => handlers.get(name)?.delete(callback),
+    dispatchEvent: () => true,
+  };
+  return { values, handlers };
+}
+
+test('preserves legacy keys and scalar values', () => {
+  const { values } = installStorage();
+  values.set('sdt_theme', 'dark');
+  assert.equal(getPreference(PREFERENCE_KEYS.theme, 'light'), 'dark');
+  assert.equal(setPreference(PREFERENCE_KEYS.theme, 'light'), true);
+  assert.equal(values.get('sdt_theme'), 'light');
+});
+
+test('rejects unknown keys and invalid typed scalar values', () => {
+  installStorage();
+  assert.equal(setPreference('unregistered_key', 'value'), false);
+  assert.equal(setPreference(PREFERENCE_KEYS.theme, 'blue'), false);
+  assert.equal(setPreference(PREFERENCE_KEYS.reminderTime, '25:90'), false);
+  assert.equal(setBooleanPreference(PREFERENCE_KEYS.soundEnabled, 'true'), false);
+  assert.equal(setBooleanPreference(PREFERENCE_KEYS.soundEnabled, true), true);
+  assert.equal(getBooleanPreference(PREFERENCE_KEYS.soundEnabled, false), true);
+});
+
+test('round-trips JSON without changing the legacy key', () => {
+  const { values } = installStorage();
+  const tasks = [{ id: 'task-1', title: 'Study' }];
+  assert.equal(setJsonPreference(PREFERENCE_KEYS.tasks, tasks), true);
+  assert.deepEqual(getJsonPreference(PREFERENCE_KEYS.tasks, []), tasks);
+  assert.equal(values.has('sdt_tasks'), true);
+  assert.equal(setJsonPreference(PREFERENCE_KEYS.theme, tasks), false);
+});
+
+test('uses fallback for corrupt or null JSON values', () => {
+  const { values } = installStorage();
+  values.set('sdt_tasks', '{invalid');
+  assert.deepEqual(getJsonPreference(PREFERENCE_KEYS.tasks, []), []);
+  values.set('sdt_tasks', 'null');
+  assert.deepEqual(getJsonPreference(PREFERENCE_KEYS.tasks, []), []);
+});
+
+test('notifies same-tab subscribers and unsubscribes cleanly', () => {
+  installStorage();
+  const updates = [];
+  const unsubscribe = subscribePreference(PREFERENCE_KEYS.theme, value => updates.push(value));
+  assert.equal(setPreference(PREFERENCE_KEYS.theme, 'dark'), true);
+  assert.deepEqual(updates, ['dark']);
+  unsubscribe();
+  setPreference(PREFERENCE_KEYS.theme, 'light');
+  assert.deepEqual(updates, ['dark']);
+});
+
+test('receives cross-tab storage events', () => {
+  const { handlers } = installStorage();
+  const updates = [];
+  const unsubscribe = subscribePreference(PREFERENCE_KEYS.theme, value => updates.push(value));
+  for (const callback of handlers.get('storage') || []) {
+    callback({ key: 'sdt_theme', newValue: 'dark' });
+  }
+  assert.deepEqual(updates, ['dark']);
+  unsubscribe();
+});
