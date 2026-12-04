@@ -11,7 +11,7 @@ import {
   subscribePreference,
 } from '../src/app-preferences.js';
 import { mergeRemoteWithLocal, getLocalOnlyRecords, isAnonymousAccountLink, snapshotAuthIdentity } from '../src/data-sync.js';
-import { removeCommittedTimerSegment } from '../src/timer-state.js';
+import { getWholeElapsedMinutes, removeCommittedTimerSegment } from '../src/timer-state.js';
 
 function installStorage() {
   const values = new Map();
@@ -219,4 +219,13 @@ test('timer segment accounting safely clamps invalid and negative values', () =>
     elapsedSeconds: 30,
     elapsedBaseSeconds: 20,
   });
+});
+
+
+test('timer completion records whole minutes without rounding a committed partial remainder upward', () => {
+  assert.equal(getWholeElapsedMinutes(1500), 25);
+  assert.equal(getWholeElapsedMinutes(59), 0);
+  assert.equal(getWholeElapsedMinutes(60), 1);
+  assert.equal(getWholeElapsedMinutes(-10), 0);
+  assert.equal(getWholeElapsedMinutes(Number.NaN), 0);
 });
