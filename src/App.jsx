@@ -262,6 +262,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [linkedTaskId, setLinkedTaskId] = useState('');
+  // Keep the latest task selection without restarting the active countdown.
+  const linkedTaskIdRef = useRef(linkedTaskId);
+  linkedTaskIdRef.current = linkedTaskId;
   const [showTimerSettings, setShowTimerSettings] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.soundEnabled, PREFERENCE_DEFAULTS.soundEnabled));
   const [reminderEnabled, setReminderEnabled] = useState(() => getBooleanPreference(PREFERENCE_KEYS.reminderEnabled, PREFERENCE_DEFAULTS.reminderEnabled));
@@ -567,7 +570,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
     };
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [isTimerRunning, timerMode, focusDuration, breakDuration, linkedTaskId]);
+  }, [isTimerRunning, timerMode, focusDuration, breakDuration]);
 
   const logStudyMinutes = async (minutes, taskId = '') => {
     if (minutes <= 0) return false;
@@ -636,7 +639,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices 
         // the focus deadline is reached. Do not round that remainder up.
         const logged = completedMins === 0
           ? true
-          : await logStudyMinutes(completedMins, linkedTaskId);
+          : await logStudyMinutes(completedMins, linkedTaskIdRef.current);
         if (capturedSessionVersion !== timerSessionVersionRef.current) return;
         if (logged) {
           sessionElapsedSecondsRef.current = 0;
