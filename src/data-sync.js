@@ -12,6 +12,7 @@ export function mergeRemoteWithLocal(remoteItems, localItems) {
     if (!item || typeof item !== 'object') continue;
     if (item.id == null || !remoteIds.has(String(item.id))) {
       merged.push(item);
+      if (item.id != null) remoteIds.add(String(item.id));
     }
   }
   return merged;
