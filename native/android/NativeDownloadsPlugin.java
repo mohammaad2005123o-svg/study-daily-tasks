@@ -211,10 +211,10 @@ public class NativeDownloadsPlugin extends Plugin {
             call.reject("يلزم أولاً السماح لهذا التطبيق بتثبيت التحديثات من إعدادات Android");
             return;
         }
-        enqueueApkDownload(call, uri, requestedName);
+        enqueueApkDownload(call, uri, requestedName, expectedSha256);
     }
 
-    private void enqueueApkDownload(PluginCall call, Uri uri, String requestedName) {
+    private void enqueueApkDownload(PluginCall call, Uri uri, String requestedName, String expectedSha256) {
         try {
             DownloadManager manager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
             if (manager == null) {
