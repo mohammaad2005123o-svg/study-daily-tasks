@@ -95,6 +95,59 @@ let activeAudio = null;
 let activeAudioContext = null;
 let activeOscillators = [];
 let activeSoundTimer = null;
+let clockAudioContext = null;
+let clockNoiseBuffer = null;
+
+export function playClockTick(mode = 'mechanical', volume = 0.35, isTick = true) {
+  if (typeof window === 'undefined') return false;
+  const level = Math.max(0, Math.min(1, Number(volume) || 0));
+  if (level === 0) return false;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return false;
+  try {
+    if (!clockAudioContext || clockAudioContext.state === 'closed') {
+      clockAudioContext = new AudioContextClass();
+      const frames = Math.max(1, Math.floor(clockAudioContext.sampleRate * 0.035));
+      clockNoiseBuffer = clockAudioContext.createBuffer(1, frames, clockAudioContext.sampleRate);
+      const data = clockNoiseBuffer.getChannelData(0);
+      for (let i = 0; i < frames; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / frames);
+    }
+    const context = clockAudioContext;
+    if (context.state === 'suspended') context.resume().catch(() => {});
+    const now = context.currentTime;
+    const gain = context.createGain();
+    const filter = context.createBiquadFilter();
+    const click = context.createBufferSource();
+    const body = context.createOscillator();
+    const bodyGain = context.createGain();
+    const mechanical = mode !== 'digital';
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(mechanical ? (isTick ? 2350 : 1650) : 3100, now);
+    filter.Q.setValueAtTime(mechanical ? 1.25 : 0.8, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(level * (mechanical ? 0.34 : 0.22), now + 0.0015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + (mechanical ? 0.026 : 0.012));
+    click.buffer = clockNoiseBuffer;
+    click.connect(filter);
+    filter.connect(gain);
+    gain.connect(context.destination);
+    body.type = 'sine';
+    body.frequency.setValueAtTime(mechanical ? (isTick ? 980 : 720) : 1450, now);
+    bodyGain.gain.setValueAtTime(level * 0.0001, now);
+    bodyGain.gain.exponentialRampToValueAtTime(level * (mechanical ? 0.12 : 0.06), now + 0.002);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + (mechanical ? 0.045 : 0.018));
+    body.connect(bodyGain);
+    bodyGain.connect(context.destination);
+    click.start(now);
+    body.start(now);
+    click.stop(now + 0.035);
+    body.stop(now + 0.05);
+    return true;
+  } catch (error) {
+    console.debug('Clock sound unavailable:', error);
+    return false;
+  }
+}
 
 export function stopStudySound() {
   if (activeSoundTimer) { clearTimeout(activeSoundTimer); activeSoundTimer = null; }
