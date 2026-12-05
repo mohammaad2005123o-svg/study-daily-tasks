@@ -3,7 +3,7 @@
   inset: 0;
   z-index: 150;
   overflow: hidden;
-  touch-action: none;
+  touch-action: pan-y;
   overscroll-behavior: contain;
 }
 .sdt-drawer-layer .sdt-drawer-backdrop {
