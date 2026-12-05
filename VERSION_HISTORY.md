@@ -439,3 +439,13 @@
 - Version: unchanged at package/Web candidate `0.24.14`; no Android versionName/versionCode or OTA release was created for this CSS/test-only correction.
 - Verification: full local Node suite passed 44/44 against the corrected source snapshot. No new Vite/Android build or APK signature/manifest verification has yet been performed for these commits; no emulator or physical-device test is claimed.
 - CI: no GitHub Actions push or pull_request run was returned for commit `1da8bc5a2ed313f17d7d374cff2bf745c53f687c` when checked. The previously successful APK artifact predates this correction and must not be used as proof of the fix.
+
+
+## 2026-12-05 | Motion for React drawer CSS fix — CI verified (غير منشور)
+- CI run #573 / `47558759371` succeeded on app-code commit `1369f1745bf720cfbc0171541bbe9d8cf5cc9550`.
+- Passed 44/44 Node tests, npm audit, Vite production build, Capacitor sync, signed Gradle APK build, APK archive/DEX/manifest checks, and signature verification.
+- Android APK metadata: versionName `0.24.14`; versionCode `1003254`; Package ID `com.study.dailytasks`; minSdk 26; targetSdk 35.
+- Production signing certificate SHA-256: `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`; APK Signature Scheme v2 verified.
+- APK artifact ID `15948753946`; ZIP artifact digest `0e2e1b0c5c04458dc5274fd87fcf140f74adb4c03b59c0836292bb3f4a55cd01`; extracted APK SHA-256 `1bacaf2f70e97341897d4ceabe15696ec170714a3c88d869175a85d85fcf17a9`.
+- Source artifact ID `15948694017`; artifact digest `89dfbecd1f08d8fb57aa86eddfcc2f015482848f599ac6a8499ac888fb0c8527`; source ZIP SHA-256 `591a2f5a7cbb1642fd55b25364cd0ab3fd924503d46712197d1a0f4022fc3d66`.
+- No Android version increment was made because the correction is CSS/test-only. This is a QA artifact, not an official release; no OTA, GitHub Release, production deployment, or merge occurred. Physical-device/emulator testing remains outstanding.
