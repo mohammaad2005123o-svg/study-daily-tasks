@@ -283,7 +283,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
     gesture.lastX = event.clientX;
     gesture.lastTime = event.timeStamp;
     const width = Math.max(320, document.documentElement?.clientWidth || window.innerWidth || 360);
-    workspaceX.set(Math.max(-width, Math.min(width, dx)));
+    const allowedDirection = tasksViewRef.current === 'tasks' ? -1 : 1;
+    const resistedDx = Math.sign(dx) === allowedDirection ? dx : dx * 0.22;
+    workspaceX.set(Math.max(-width, Math.min(width, resistedDx)));
   };
 
   const finishTasksPointerGesture = (event, cancelled = false) => {
@@ -291,11 +293,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
     if (!gesture || (event?.pointerId != null && gesture.pointerId !== event.pointerId)) return;
     workspaceSwipeRef.current = null;
     event?.currentTarget?.classList.remove('is-workspace-dragging');
-    if (cancelled || !gesture.active) { animate(workspaceX, 0, { type: 'spring', stiffness: 500, damping: 43 }); return; }
+    if (!gesture.active) return;
+    if (cancelled) { animate(workspaceX, 0, { type: 'spring', stiffness: 500, damping: 43 }); return; }
     const dx = (event?.clientX ?? gesture.lastX) - gesture.startX;
     const width = Math.max(320, document.documentElement?.clientWidth || window.innerWidth || 360);
     const projected = dx + gesture.velocityX * 0.16;
-    const direction = dx < 0 ? -1 : 1;
+    const direction = (Math.abs(projected) > Math.abs(dx) ? projected : dx) < 0 ? -1 : 1;
     const nextView = direction < 0 ? 'focus' : 'tasks';
     const shouldCommit = Math.abs(dx) > Math.max(68, width * 0.18) || Math.abs(projected) > width * 0.28;
     if (shouldCommit && nextView !== tasksViewRef.current) switchTasksView(nextView, direction);
