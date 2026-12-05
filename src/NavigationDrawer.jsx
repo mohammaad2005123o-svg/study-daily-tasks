@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen, Bell, CalendarDays, CheckSquare, ChevronLeft, DownloadCloud,
-  Inbox, LayoutDashboard, ListTodo, Settings, Target, Timer, X
+  Inbox, LayoutDashboard, Settings, X
 } from 'lucide-react';
 
 /**
@@ -23,7 +23,7 @@ export default function NavigationDrawer({
   const [edgeDragging, setEdgeDragging] = useState(false);
   const gestureRef = useRef(null);
   const panelRef = useRef(null);
-  const triggerRef = useRef(null);
+  const returnFocusRef = useRef(null);
   const suppressClickRef = useRef(false);
   const widthRef = useRef(360);
 
@@ -112,6 +112,7 @@ export default function NavigationDrawer({
   useEffect(() => {
     if (!open) return undefined;
     const previousOverflow = document.body.style.overflow;
+    returnFocusRef.current = document.activeElement;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (event) => {
       if (event.key === 'Escape') onOpenChange(false);
@@ -121,7 +122,7 @@ export default function NavigationDrawer({
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
-      triggerRef.current?.focus?.();
+      returnFocusRef.current?.focus?.();
     };
   }, [open, onOpenChange]);
 
