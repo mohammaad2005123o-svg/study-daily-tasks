@@ -359,3 +359,11 @@
 - Source artifact ID: `15944058074`; corrected local source archive: `PharmaPlus-0.24.11_FULL_SOURCE.zip`.
 - No official release, OTA, production deployment, merge, Firebase/Supabase data migration, or mass notification was performed.
 - Physical-device/emulator QA remains outstanding.
+
+
+### 0.24.11 — final verified APK artifact
+- Final workflow run #514 / `47548446177` succeeded after the CI-only source archive naming correction.
+- APK artifact ID `15944158581`; ZIP size 8,305,945 bytes; ZIP SHA-256 `05d8c3dfd44e0c4905063e8ee1bd5ac8f5594ab461aaa2577132c24fd0a04435`.
+- Extracted `PharmaPlus-0.24.11.apk`: 8,946,845 bytes; SHA-256 `b724bc3d49cbb220c3d061c6f369aa92e11e9480d21c1a828a4e7620a0a0475a`.
+- Source artifact ID `15944663984`; source archive naming is derived from `package.json` version.
+- No production release/OTA/deployment was performed; device QA remains outstanding.
