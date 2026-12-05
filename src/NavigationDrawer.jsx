@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import './navigation-drawer.css';
 import { shouldCloseRtlDrawer, shouldOpenRtlDrawer } from './drawer-gesture.js';
 import {
@@ -213,16 +214,16 @@ export default function NavigationDrawer({
           </button>
         </header>
         <div className="sdt-drawer-section-label">التنقل والخدمات</div>
-        <nav className="sdt-drawer-nav" aria-label="روابط القائمة الرئيسية">
+        <motion.nav className="sdt-drawer-nav" aria-label="روابط القائمة الرئيسية" initial="hidden" animate="visible" variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.045, delayChildren: 0.06 } } }}>
           {items.map(({ label, description, icon: Icon, action, hasUnread }, index) => (
-            <button key={label} type="button" aria-label={hasUnread ? (label === 'مركز الإشعارات' ? `${label}، ${unreadNotificationCount} إشعار غير مقروء` : `${label}، يتوفر تحديث`) : label} onClick={action} style={{ '--drawer-index': index }} className="sdt-drawer-link">
+            <motion.button key={label} type="button" aria-label={hasUnread ? (label === 'مركز الإشعارات' ? `${label}، ${unreadNotificationCount} إشعار غير مقروء` : `${label}، يتوفر تحديث`) : label} onClick={action} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, delay: index * 0.045, ease: [0.16, 1, 0.3, 1] }} whileTap={{ scale: 0.96 }} style={{ '--drawer-index': index }} className="sdt-drawer-link">
               <span className="sdt-drawer-link-icon"><Icon className="h-5 w-5" /></span>
               <span className="sdt-drawer-link-copy"><strong>{label}</strong><small>{description}</small></span>
               {hasUnread && <span className="sdt-unread-dot" aria-hidden="true" />}
               <ChevronLeft className="sdt-drawer-chevron" aria-hidden="true" />
-            </button>
+            </motion.button>
           ))}
-        </nav>
+        </motion.nav>
         <footer className="sdt-drawer-footer">
           <span className="sdt-drawer-footer-symbol" aria-hidden="true">⚕</span>
           <div>
