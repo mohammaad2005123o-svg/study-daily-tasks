@@ -587,3 +587,10 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - A prior run #574 failed because the newly added test used an incorrectly escaped regular expression; the test was corrected to count occurrences using string splitting. No application build was performed in that failed run.
 - No versionName/versionCode, Package ID, Firebase/Supabase services, identities, user data, backup schemas, secrets or production settings were changed. No OTA, Release, merge or production deployment.
 - No physical-device/emulator test or measured FPS/frame-time profile has been completed. Full-app smoothness remains unproven until real-device QA; this branch is a performance correction candidate, not an official release.
+
+## Home pull-to-refresh touch-path follow-up (2026-12-05)
+- Additional jank source found: the home-screen `touchmove` handler called `setPullDistance` for every finger movement, rerendering the App tree while pulling down.
+- Replaced per-frame React updates with direct CSS custom-property writes on the pull indicator; React state changes only when the indicator first appears or crosses the ready-to-release threshold. Touch-axis lock, 78px refresh threshold, 4-second minimum progress display and real refresh callback are preserved.
+- Removed backdrop blur from the pull indicator on touch/coarse-pointer devices.
+- Local full Node suite after adding regression coverage: 45/45 passed.
+- CI run #580 succeeded on the first performance batch. Run #583 / `47560766465` validates this additional home pull-to-refresh change on app-code SHA `09bfd4495d086f97ee9f8e6bc95d9b23f7edb324`; result and APK remain pending.
