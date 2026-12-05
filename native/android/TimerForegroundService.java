@@ -129,7 +129,7 @@ public class TimerForegroundService extends Service {
             .setSmallIcon(getApplicationInfo().icon)
             .setContentTitle(title)
             .setContentText("الوقت المتبقي")
-            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
