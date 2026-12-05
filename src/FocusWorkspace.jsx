@@ -1,5 +1,5 @@
 import React from 'react';
-import { Timer, Settings2, Flame, Coffee, Play, Pause, RotateCcw, Volume2, VolumeX, Bell, CalendarClock, Target, Clock3, CheckCircle2, Headphones, Sparkles } from 'lucide-react';
+import { AlarmClock, SlidersHorizontal, Flame, Coffee, Play, Pause, RotateCcw, Volume2, VolumeX, BellRing, CalendarClock, Crosshair, Clock, BadgeCheck, AudioLines, Sparkles } from 'lucide-react';
 
 export default function FocusWorkspace({
   darkMode, studyLogs, tasks, formatDateKey, timerMode, secondsLeft, handleSwitchTimerMode,
@@ -25,18 +25,18 @@ export default function FocusWorkspace({
           <h2>ادخل في إيقاعك.</h2>
           <p>جلسة واضحة، مهمة واحدة، ووقت تستثمره بوعي.</p>
         </div>
-        <button type="button" className="sdt-focus-settings-trigger" onClick={() => setShowTimerSettings((value) => !value)} aria-label="إعدادات المؤقت" aria-expanded={showTimerSettings}><Settings2 size={19}/></button>
+        <button type="button" className="sdt-focus-settings-trigger" onClick={() => setShowTimerSettings((value) => !value)} aria-label="إعدادات المؤقت" aria-expanded={showTimerSettings}><SlidersHorizontal size={19}/></button>
       </header>
 
       <div className="sdt-focus-stats">
-        <div><span className="sdt-focus-stat-icon mint"><Clock3 size={16}/></span><small>دراسة اليوم</small><strong>{todayMinutes.toLocaleString('en-US')} <em>دقيقة</em></strong></div>
-        <div><span className="sdt-focus-stat-icon amber"><CheckCircle2 size={16}/></span><small>إنجازات اليوم</small><strong>{completedToday.toLocaleString('en-US')} <em>مهمة</em></strong></div>
-        <div><span className="sdt-focus-stat-icon violet"><Target size={16}/></span><small>مهام متبقية</small><strong>{pendingTasks.length.toLocaleString('en-US')} <em>مهمة</em></strong></div>
+        <div><span className="sdt-focus-stat-icon mint"><Clock size={16}/></span><small>دراسة اليوم</small><strong>{todayMinutes.toLocaleString('en-US')} <em>دقيقة</em></strong></div>
+        <div><span className="sdt-focus-stat-icon amber"><BadgeCheck size={16}/></span><small>إنجازات اليوم</small><strong>{completedToday.toLocaleString('en-US')} <em>مهمة</em></strong></div>
+        <div><span className="sdt-focus-stat-icon violet"><Crosshair size={16}/></span><small>مهام متبقية</small><strong>{pendingTasks.length.toLocaleString('en-US')} <em>مهمة</em></strong></div>
       </div>
 
       {showTimerSettings && (
         <div className="sdt-focus-settings-panel">
-          <TimerSettingsPanel darkMode={darkMode} focusDuration={focusDuration} breakDuration={breakDuration} onApply={handleApplyTimerSettings} onCancel={() => setShowTimerSettings(false)} />
+          <AlarmClockSettingsPanel darkMode={darkMode} focusDuration={focusDuration} breakDuration={breakDuration} onApply={handleApplyTimerSettings} onCancel={() => setShowTimerSettings(false)} />
         </div>
       )}
 
@@ -64,7 +64,7 @@ export default function FocusWorkspace({
         <div className="sdt-focus-linked-task">
           <label htmlFor="sdt-focus-task">المهمة التي تعمل عليها</label>
           <div className="sdt-focus-select-wrap">
-            <Target size={17}/>
+            <Crosshair size={17}/>
             <select id="sdt-focus-task" value={linkedTaskId} onChange={(event) => setLinkedTaskId(event.target.value)}>
               <option value="">جلسة عامة بدون مهمة محددة</option>
               {pendingTasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
@@ -83,17 +83,17 @@ export default function FocusWorkspace({
 
       <div className="sdt-focus-tools">
         <section className="sdt-focus-tool-card">
-          <div className="sdt-focus-tool-heading"><span className="sdt-focus-tool-icon sound"><Headphones size={17}/></span><div><h3>الصوت والإيقاع</h3><p>تحكم في التنبيهات الصوتية أثناء الجلسة</p></div></div>
+          <div className="sdt-focus-tool-heading"><span className="sdt-focus-tool-icon sound"><AudioLines size={17}/></span><div><h3>الصوت والإيقاع</h3><p>تحكم في التنبيهات الصوتية أثناء الجلسة</p></div></div>
           <button type="button" role="switch" aria-checked={soundEnabled} onClick={() => setSoundEnabled((value) => !value)} className={`sdt-focus-sound-switch ${soundEnabled ? 'enabled' : ''}`}><span/>{soundEnabled ? <><Volume2 size={15}/> الصوت مفعّل</> : <><VolumeX size={15}/> الصوت متوقف</>}</button>
           <div className="sdt-focus-preview-row">
             <button type="button" onClick={() => playStudySound('focus')}><Play size={13}/> معاينة صوت التركيز</button>
-            <button type="button" onClick={() => playStudySound('task')}><CheckCircle2 size={13}/> صوت الإنجاز</button>
+            <button type="button" onClick={() => playStudySound('task')}><BadgeCheck size={13}/> صوت الإنجاز</button>
           </div>
         </section>
 
         <section className="sdt-focus-tool-card">
-          <div className="sdt-focus-tool-heading"><span className="sdt-focus-tool-icon notice"><Bell size={17}/></span><div><h3>تنبيهات الجهاز</h3><p>{notificationPermission === 'granted' ? 'إذن الإشعارات مفعّل' : 'فعّل الإشعارات لعرض تنبيهات الجلسة'}</p></div></div>
-          <button type="button" onClick={enableStudyNotifications} className="sdt-focus-notification-button"><Bell size={15}/> تفعيل إشعارات الجهاز</button>
+          <div className="sdt-focus-tool-heading"><span className="sdt-focus-tool-icon notice"><BellRing size={17}/></span><div><h3>تنبيهات الجهاز</h3><p>{notificationPermission === 'granted' ? 'إذن الإشعارات مفعّل' : 'فعّل الإشعارات لعرض تنبيهات الجلسة'}</p></div></div>
+          <button type="button" onClick={enableStudyNotifications} className="sdt-focus-notification-button"><BellRing size={15}/> تفعيل إشعارات الجهاز</button>
         </section>
 
         <section className="sdt-focus-tool-card sdt-focus-reminder">
