@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const css = readFileSync(new URL('../src/motion-system.css', import.meta.url), 'utf8');
 const motion = readFileSync(new URL('../src/ui-motion.js', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8');
+const editor = readFileSync(new URL('../src/TaskEditor.jsx', import.meta.url), 'utf8');
 const drawer = readFileSync(new URL('../src/NavigationDrawer.jsx', import.meta.url), 'utf8');
 
 test('global motion timing tokens are centralized and match the product motion spec', () => {
@@ -30,6 +31,13 @@ test('reduced motion preference is respected by CSS and Web Animations API', () 
 test('motion runtime is installed once from the app entry point', () => {
   assert.match(main, /installUiMotion\(\)/);
   assert.match(main, /motion-system\.css/);
+});
+
+test('task editor remains mounted for the 200ms exit transition', () => {
+  assert.match(editor, /setTimeout\(\(\) => setIsMounted\(false\)/);
+  assert.match(editor, /isClosing \? "is-closing"/);
+  assert.match(css, /\.sdt-task-editor\.is-closing/);
+  assert.match(css, /pharma-modal-out var\(--motion-modal-exit-duration\)/);
 });
 
 test('navigation drawer uses the specified asymmetric open and close timing', () => {
