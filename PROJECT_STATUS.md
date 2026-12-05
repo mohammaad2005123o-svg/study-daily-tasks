@@ -48,3 +48,11 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 5. Design a separately authenticated, narrowly scoped archive purge and verify it against the Vercel Blob object before executing it.
 6. Build and test a new APK only after native source and version integrity are verified.
 7. Obtain explicit approval before official production deployment or merging to release branches.
+
+## Final verification update (2026-12-05)
+- Latest branch commit: `8ce919bce44149d44911a78dfff1e4d91e949018`.
+- The existing READY Vercel preview is tied to earlier commit `2ddbcacfea879d93b922e273d59c185bc3389f87`, not the latest branch head. Its build succeeded, but its served HTML still has the previous document title.
+- A fresh deployment for the latest commit was blocked by Vercel API quota response `402 payment_required` (`api-deployments-free-per-day`, retry window 24 hours). No billing or deployment settings were changed.
+- GitHub Actions query for the new commit returned no workflow runs.
+- Do not describe the latest branch head as built or deployed. It still needs a fresh build when the Vercel deployment quota is available.
+- The app version source discrepancy between package.json `0.24.2` and the historical record `0.24.0` remains unresolved. No versionCode or official version was assigned.
