@@ -1431,16 +1431,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                       : 'bg-white border-slate-300'
                   }`}
                 >
-                  <div
-                    className={`w-14 h-14 mx-auto mb-3 rounded-2xl flex items-center justify-center ${
-                      darkMode
-                        ? 'bg-slate-800 text-indigo-400'
-                        : 'bg-indigo-50 text-indigo-600'
-                    }`}
-                  >
-                    <Sparkles className="w-7 h-7" />
-                  </div>
-                  <h3 className="text-base font-bold mb-1">
+
+                  <h3 className="text-base font-bold mb-2">
                     {tasksForSelectedDate.length === 0
                       ? 'لا توجد مهام دراسية لهذا اليوم'
                       : 'لا توجد مهام مطابقة للبحث أو الفلتر'}
@@ -2659,32 +2651,20 @@ function App() {
             </div>
           </div>
 
-          <div className="mx-auto mt-7 grid w-full max-w-6xl gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(270px,.8fr)]">
+          <div className="mx-auto mt-7 w-full max-w-6xl">
             <section className={`sdt-home-hero relative isolate overflow-hidden rounded-[30px] border p-6 sm:p-9 ${darkMode ? 'border-indigo-400/15 bg-slate-900' : 'border-indigo-100 bg-white'}`}>
               <div className="pointer-events-none absolute -left-16 -top-20 -z-10 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl"/>
               <div className="pointer-events-none absolute -bottom-24 right-1/3 -z-10 h-56 w-56 rounded-full bg-cyan-400/10 blur-3xl"/>
-              <div className="flex items-center gap-2 text-[11px] font-extrabold text-indigo-500"><Sparkles className="h-4 w-4"/> مركزك اليومي للتعلّم</div>
+              <div className="flex items-center gap-2 text-[11px] font-extrabold text-indigo-500">مركزك اليومي للتعلّم</div>
               <p className={`mt-5 text-xs font-semibold ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{new Date().toLocaleDateString('ar-EG', { weekday:'long', day:'numeric', month:'long' })}</p>
               <h2 className="mt-2 max-w-xl text-3xl font-black leading-[1.45] tracking-tight sm:text-4xl">كل ما تحتاجه لدراستك، <span className="text-indigo-500">في مكان واحد.</span></h2>
               <p className={`mt-3 max-w-lg text-sm leading-7 ${darkMode ? 'text-slate-300' : 'text-slate-600'}`}>انتقل بين تنظيم المهام وجلسات التركيز ومراجع الصيدلة من مساحة واحدة واضحة وسهلة الاستخدام.</p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <button onClick={() => navigate('tasks')} className="inline-flex min-h-12 items-center gap-3 rounded-2xl bg-indigo-600 px-5 text-sm font-black text-white shadow-lg shadow-indigo-600/20"><Target className="h-5 w-5"/> ابدأ تنظيم يومك <ChevronLeft className="h-4 w-4"/></button>
-                <span className={`text-[11px] font-semibold ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>واجهة عربية مصممة لتبقى واضحة</span>
+                
               </div>
             </section>
 
-            <section className={`rounded-[30px] border p-5 sm:p-6 ${darkMode ? 'border-slate-800 bg-slate-900/75' : 'border-slate-200 bg-white'}`}>
-              <div className="flex items-center justify-between">
-                <div><p className="text-[10px] font-black tracking-[.18em] text-indigo-500">QUICK ACCESS</p><h2 className="mt-1 text-lg font-black">الوصول السريع</h2></div>
-                <div className="grid h-10 w-10 place-items-center rounded-2xl bg-indigo-500/10 text-indigo-500"><Sparkles className="h-5 w-5"/></div>
-              </div>
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <button onClick={() => navigate('tasks')} className={`sdt-quick-action ${darkMode ? 'sdt-quick-action-dark' : 'sdt-quick-action-light'}`}><span className="sdt-quick-icon bg-indigo-500/10 text-indigo-500"><Target className="h-5 w-5"/></span><span className="text-sm font-extrabold">المهام</span><span className="text-[10px] opacity-55">التنظيم والتركيز</span></button>
-                <button onClick={() => navigate('pharmacy')} className={`sdt-quick-action ${darkMode ? 'sdt-quick-action-dark' : 'sdt-quick-action-light'}`}><span className="sdt-quick-icon bg-emerald-500/10 text-emerald-500"><BookOpen className="h-5 w-5"/></span><span className="text-sm font-extrabold">المكتبة</span><span className="text-[10px] opacity-55">المقررات والمراجع</span></button>
-                <button onClick={() => setShowNotificationCenter(true)} className={`sdt-quick-action ${darkMode ? 'sdt-quick-action-dark' : 'sdt-quick-action-light'}`}><span className="sdt-quick-icon bg-amber-500/10 text-amber-500"><Bell className="h-5 w-5"/></span><span className="text-sm font-extrabold">الإشعارات</span><span className="text-[10px] opacity-55">التنبيهات والأرشيف</span></button>
-                <button onClick={() => { setAppSettingsMode('all'); setShowAppSettings(true); }} className={`sdt-quick-action ${darkMode ? 'sdt-quick-action-dark' : 'sdt-quick-action-light'}`}><span className="sdt-quick-icon bg-sky-500/10 text-sky-500"><Settings className="h-5 w-5"/></span><span className="text-sm font-extrabold">التخصيص</span><span className="text-[10px] opacity-55">إعدادات التطبيق</span></button>
-              </div>
-            </section>
           </div>
 
           <section className="mx-auto mt-7 w-full max-w-6xl">
@@ -2705,7 +2685,7 @@ function App() {
 
           <footer className="mx-auto mt-8 flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-current/10 pt-5">
             <div><p className="text-xs font-black tracking-[.16em] text-indigo-500">STADY PHARMA</p><p className={`mt-1 text-[10px] ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>مساحتك الذكية للدراسة والإنجاز</p></div>
-            <p className={`text-[10px] ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>التطبيق مطوّر لخدمة رحلتك الدراسية</p>
+            
           </footer>
 
           {!showHomeDrawer && <button type="button" className="sdt-edge-drawer-trigger" onClick={() => setShowHomeDrawer(true)} aria-label="افتح القائمة الجانبية" title="اسحب أو اضغط لفتح القائمة"><span className="sdt-edge-grip"/><Menu className="h-4 w-4"/><span className="sdt-edge-label">القائمة</span></button>}
@@ -2728,7 +2708,7 @@ function App() {
                   <button type="button" onClick={() => { setShowHomeDrawer(false); setAppSettingsMode('update'); setShowAppSettings(true); }} className="sdt-drawer-link"><span className="sdt-drawer-link-icon"><DownloadCloud className="h-5 w-5"/></span><span className="flex-1">التحديثات</span>{(apkUpdateInfo?.available || updateInfo?.available) && <span className="h-2 w-2 rounded-full bg-rose-500"/>}<ChevronLeft className="h-4 w-4 opacity-45"/></button>
                   <button type="button" onClick={() => { setShowHomeDrawer(false); setAppSettingsMode('all'); setShowAppSettings(true); }} className="sdt-drawer-link"><span className="sdt-drawer-link-icon"><Settings className="h-5 w-5"/></span><span className="flex-1">الإعدادات والتخصيص</span><ChevronLeft className="h-4 w-4 opacity-45"/></button>
                 </div>
-                <div className="mt-auto rounded-2xl border border-indigo-500/15 bg-indigo-500/5 p-4"><p className="text-xs font-black">STADY PHARMA</p><p className="mt-1 text-[11px] leading-6 opacity-65">مساحتك الذكية للدراسة والإنجاز</p><p className="mt-3 text-[10px] opacity-45">تنظيم · تركيز · تعلّم</p></div>
+                <div className="mt-auto rounded-2xl border border-indigo-500/15 bg-indigo-500/5 p-4"><p className="text-xs font-black">STADY PHARMA</p><p className="mt-1 text-[11px] leading-6 opacity-65">مساحتك الذكية للدراسة والإنجاز</p></div>
               </aside>
             </div>
           )}

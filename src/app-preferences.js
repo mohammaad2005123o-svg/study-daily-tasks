@@ -5,8 +5,7 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export function normalizeAppPreferences(value = {}) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) value = {};
   const themeMode = ['light', 'dark', 'system'].includes(value.themeMode) ? value.themeMode : 'light';
-  const parsedScale = Number(value.fontScale);
-  const fontScale = Number.isFinite(parsedScale) ? Math.round(clamp(parsedScale, 0.9, 1.15) * 100) / 100 : 1;
+  const fontScale = 1;
   return { themeMode, fontScale, reducedMotion: value.reducedMotion === true, soundEnabled: value.soundEnabled !== false, focusDuration: Math.round(clamp(Number(value.focusDuration) || 25, 1, 120)), breakDuration: Math.round(clamp(Number(value.breakDuration) || 5, 1, 60)) };
 }
 export function readAppPreferences(storage = globalThis.localStorage) {
