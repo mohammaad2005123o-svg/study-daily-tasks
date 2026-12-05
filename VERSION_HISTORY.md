@@ -397,3 +397,16 @@
 - احترام prefers-reduced-motion في CSS وJavaScript. لم تُنفذ بعد اختبارات البناء أو Android أو الجهاز الفعلي عند تسجيل هذا التغيير.
 - لا تغييرات على بيانات Firebase/Supabase أو Package ID أو مفاتيح الإنتاج أو إعدادات الخدمات.
 - لا OTA أو نشر رسمي أو دمج إلى main/release.
+
+
+## 0.24.14 — نظام الحركة الشامل | تحقق Android مكتمل — 2026-12-05
+- الفرع: `feature/global-motion-system-2026-12`؛ commit المبني: `0d573ddf2032d69076c9d036618e122ba2d98982`؛ PR #10 ما زال Draft ومفتوحاً وغير مدموج.
+- GitHub Actions run #559 / ID `47555420505`: نجاح كامل؛ الاختبارات الكاملة، تدقيق الاعتماديات، Vite build، Capacitor sync، Gradle release build، التحقق من APK، ورفع APK وأرشيف المصدر جميعها نجحت.
+- Web/package version وAndroid versionName: `0.24.14`؛ Android versionCode: `1003254`؛ Package ID: `com.study.dailytasks`؛ minSdk 26 وtargetSdk 35 وفق فحوص سير العمل.
+- APK Artifact ID `15947329135`؛ الحجم المضغوط 8,308,751 bytes؛ SHA-256 للأرشيف `cbf3162a3d05d383a7561f82e74385c576fc1c93a3ac4b65a9cf622fccf045fc`.
+- APK المستخرج `app-release.apk`: 8,949,257 bytes؛ SHA-256 `44ed83c9fda029256fd1ef2f3cc97595443aacea91d45394be690eb3e0551364`.
+- توقيع APK Signature Scheme v2 ناجح، ومطابقة بصمة شهادة التوقيع الإنتاجية المثبتة `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`. تحقق CI من Package ID وversionName وversionCode وDEX وSDK range وسلامة الأرشيف.
+- Source Artifact ID `15947428358`؛ ZIP الخارجي SHA-256 `721326e5745637908c7c55933fa7e0c615fc39c7b299773d196b767be9d0b97`; يحتوي أرشيف المصدر الداخلي 92 ملفاً.
+- لا يوجد نشر OTA أو GitHub Release أو Vercel production أو دمج إلى main/release. خطوة النشر المباشر تخطّيت على فرع التطوير. لم تتغير بيانات Firebase/Supabase أو Package ID أو مفاتيح الإنتاج.
+- لم يتم تثبيت APK على محاكي أو هاتف فعلي؛ لا يمكن تأكيد سلاسة 60fps أو الأداء اللمسي ميدانياً حتى إجراء اختبار جهاز.
+- CI: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47555420505
