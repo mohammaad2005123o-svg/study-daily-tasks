@@ -7,6 +7,7 @@ import { DownloadCloud, RefreshCw, Menu } from 'lucide-react';
 import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import NavigationDrawer from './NavigationDrawer.jsx';
+import { getTasksForView } from './task-view.js';
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
@@ -913,12 +914,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     return { total, completed, remaining, progress, loggedToday, estimatedToday };
   }, [tasksForSelectedDate, studyLogs, selectedDate]);
 
-  const tasksForListMode = useMemo(() => {
-    const todayKey = formatDateKey(new Date());
-    if (taskListMode === 'all') return tasks;
-    if (taskListMode === 'upcoming') return tasks.filter((task) => task.date && task.date > todayKey);
-    return tasksForSelectedDate;
-  }, [tasks, taskListMode, tasksForSelectedDate]);
+  const tasksForListMode = useMemo(
+    () => getTasksForView(tasks, taskListMode, selectedDate, formatDateKey(new Date())),
+    [tasks, taskListMode, selectedDate]
+  );
 
   const filteredTasks = useMemo(() => {
     return tasksForListMode
