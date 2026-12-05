@@ -502,3 +502,12 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - بقي backdrop شفافاً تماماً بلا تعتيم أو blur، واقتصر الزجاج على حاويات الأيقونات.
 - إصدار المرشح: `0.24.13`؛ versionCode المتوقع `1003253`، بانتظار إثبات CI وAPK.
 - لا تغييرات في Firebase أو Supabase أو البيانات أو Package ID. لا نشر OTA أو دمج أو نشر رسمي.
+
+
+## Global UI motion system — 0.24.14 candidate
+- Branch: `feature/global-motion-system-2026-12`; based on verified drawer candidate commit `e9e241b314434505794f7feece0fb85115f4d39e`.
+- Added centralized motion tokens and a dependency-free Web Animations API observer for page, list/card, and popup entrances.
+- CSS micro-interactions use 180ms ease-out and scale(.96); drawer timing is 350ms open / 250ms close; page transitions 300ms; list/card entrance 300ms with 45ms stagger.
+- CSS and WAAPI both respect `prefers-reduced-motion`; animated properties are restricted to transform and opacity in the new motion layer.
+- Candidate package version: 0.24.14. Build and test evidence pending.
+- No OTA, production deployment, merge, Firebase/Supabase data change, or native package identity change.

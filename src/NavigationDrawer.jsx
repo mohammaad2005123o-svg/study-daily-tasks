@@ -197,7 +197,7 @@ export default function NavigationDrawer({
         aria-modal="true"
         aria-label="القائمة الرئيسية"
         className={`sdt-home-drawer ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'}`}
-        style={{ width: `min(88vw, 370px)`, transform: panelTransform, opacity: open || edgeDragging ? 1 : 0, transition: gestureRef.current?.axis === 'horizontal' ? 'none' : 'transform 420ms cubic-bezier(.22,1,.36,1), opacity 280ms ease' }}
+        style={{ width: `min(88vw, 370px)`, transform: panelTransform, opacity: open || edgeDragging ? 1 : 0, transition: gestureRef.current?.axis === 'horizontal' ? 'none' : `transform ${open ? 350 : 250}ms cubic-bezier(.22,1,.36,1), opacity ${open ? 300 : 200}ms ${open ? 'cubic-bezier(.22,1,.36,1)' : 'ease-in'}` }}
       >
         <header className="sdt-drawer-header">
           <div className="sdt-drawer-brand">
