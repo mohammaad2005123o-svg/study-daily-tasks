@@ -299,8 +299,8 @@ jobs:
           else
             VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
           fi
-          # 0.24.3 mapped to 1003243 and collided with an existing APK; require a strictly newer code.
-          test "$VERSION_CODE" -gt 1003243
+          # 0.24.4 mapped to 1003244; require a strictly newer code for the redesigned preview.
+          test "$VERSION_CODE" -gt 1003244
           DISPLAY_VERSION="$VERSION"
           if (( MAJOR == 0 && PATCH == 0 )); then
             DISPLAY_VERSION="0.$MINOR"
