@@ -17,33 +17,33 @@ test('Motion for React is pinned and compatible with the existing React 18 app',
 });
 
 test('React lifecycle transitions replace the global MutationObserver runtime', () => {
-  assert.match(app, /AnimatePresence mode="wait"/);
-  assert.match(app, /<motion\\.div key=\\{tasksView\\}/);
-  assert.match(app, /MotionConfig reducedMotion=\\{appPreferences\\.reducedMotion \\? 'always' : 'user'\\}/);
-  assert.doesNotMatch(main, /installUiMotion/);
+  assert.ok(app.includes('AnimatePresence mode="wait"'));
+  assert.ok(app.includes('<motion.div key={tasksView}'));
+  assert.ok(app.includes("MotionConfig reducedMotion={appPreferences.reducedMotion ? 'always' : 'user'}"));
+  assert.ok(!main.includes('installUiMotion'));
 });
 
 test('task cards use layout-aware entrance motion without changing task identity', () => {
-  assert.match(tasks, /<motion\\.article key=\\{task\\.id\\} layout/);
-  assert.match(tasks, /delay: index \\* 0\\.045/);
+  assert.ok(tasks.includes('<motion.article key={task.id} layout'));
+  assert.ok(tasks.includes('delay: index * 0.045'));
 });
 
 test('drawer keeps its existing RTL pointer gestures and adds staggered React motion', () => {
-  assert.match(drawer, /shouldOpenRtlDrawer/);
-  assert.match(drawer, /shouldCloseRtlDrawer/);
-  assert.match(drawer, /<motion\\.nav/);
-  assert.match(drawer, /whileTap=\\{\\{ scale: 0\\.96 \\}\\}/);
+  assert.ok(drawer.includes('shouldOpenRtlDrawer'));
+  assert.ok(drawer.includes('shouldCloseRtlDrawer'));
+  assert.ok(drawer.includes('<motion.nav'));
+  assert.ok(drawer.includes('whileTap={{ scale: 0.96 }}'));
 });
 
 test('task editor uses React-driven enter and exit states while retaining close lifecycle', () => {
-  assert.match(editor, /setTimeout\\(\\(\\) => setIsMounted\\(false\\)/);
-  assert.match(editor, /animate=\\{isClosing \\? \\{ opacity: 0, y: 6, scale: 0\\.97 \\}/);
-  assert.match(editor, /<motion\\.div/);
+  assert.ok(editor.includes('setTimeout(() => setIsMounted(false)'));
+  assert.ok(editor.includes('animate={isClosing ? { opacity: 0, y: 6, scale: 0.97 }'));
+  assert.ok(editor.includes('<motion.div'));
 });
 
 test('shared motion tokens and OS reduced-motion CSS remain available to legacy surfaces', () => {
   for (const token of ['--motion-micro-duration: 180ms', '--motion-modal-enter-duration: 250ms', '--motion-modal-exit-duration: 200ms', '--motion-drawer-enter-duration: 350ms', '--motion-drawer-exit-duration: 250ms', '--motion-page-duration: 300ms', '--motion-list-duration: 300ms']) {
     assert.ok(css.includes(token), `Missing motion token: ${token}`);
   }
-  assert.match(css, /prefers-reduced-motion:\\s*reduce/);
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 });
