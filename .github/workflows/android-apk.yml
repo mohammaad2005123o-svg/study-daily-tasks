@@ -3,7 +3,7 @@ name: Build study_ByOrabi Android APK
 
 on:
   push:
-    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1, feature/app-preferences-v1-3-4, engineering/notification-ota-hardening, release/history-reindex-0.24-final, feature/supabase-firebase-backups, redesign/stady-pharma-premium-ui-2026-12, redesign/pharma-plus-product-rebuild-2026-12, redesign/holistic-ui-motion-audio-2026-12]
+    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1, feature/app-preferences-v1-3-4, engineering/notification-ota-hardening, release/history-reindex-0.24-final, feature/supabase-firebase-backups, redesign/stady-pharma-premium-ui-2026-12, redesign/pharma-plus-product-rebuild-2026-12, redesign/holistic-ui-motion-audio-2026-12, redesign/drawer-focus-ux-2026-12]
     paths:
       - 'src/**'
       - 'docs/REDESIGN_RESEARCH_AR.md'
