@@ -1772,9 +1772,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             reminderTime={reminderTime}
             setReminderTime={setReminderTime}
             saveDailyReminder={saveDailyReminder}
-          />   </section>
-            </div>
-          </aside>
+          />
         </div>
         <div className="sdt-swipe-rail" aria-hidden="true"><span className={tasksView === 'tasks' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/><span className={tasksView === 'focus' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/></div>
       </main>
