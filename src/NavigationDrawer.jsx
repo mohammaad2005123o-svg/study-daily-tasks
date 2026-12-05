@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import './navigation-drawer.css';
 import { shouldCloseRtlDrawer, shouldOpenRtlDrawer } from './drawer-gesture.js';
 import {
-  BookOpen, Bell, CalendarDays, CheckSquare, ChevronLeft, DownloadCloud,
-  Inbox, LayoutDashboard, Settings, X
+  BookOpen, Bell, CheckSquare, ChevronLeft, DownloadCloud,
+  LayoutDashboard, Settings, X
 } from 'lucide-react';
 
 /**
@@ -203,8 +203,8 @@ export default function NavigationDrawer({
           </button>
         </div>
         <div className="mt-7 space-y-2">
-          {items.map(({ label, icon: Icon, action }) => (
-            <button key={label} type="button" onClick={action} className="sdt-drawer-link">
+          {items.map(({ label, icon: Icon, action }, index) => (
+            <button key={label} type="button" onClick={action} style={{ '--drawer-index': index }} className="sdt-drawer-link">
               <Icon className="h-5 w-5" />
               <span>{label}</span>
               <ChevronLeft className="mr-auto h-4 w-4 opacity-50" />
