@@ -269,3 +269,5 @@
 - خطوة `Publish direct APK download` تم تخطيها من Workflow؛ لم يتم إنشاء GitHub Release أو نشر OTA. لا دمج إلى فروع الإنتاج.
 - لم يتم تثبيت APK أو تشغيله على هاتف فعلي أو محاكي؛ فحوص CI ليست بديلاً عن اختبار الجهاز.
 - رابط CI: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47498801340
+
+- بعد تنزيل Artifact ZIP واستخراج APK في بيئة الفحص: اسم الملف `app-release.apk`، حجم APK `8,944,661` bytes، SHA-256 لملف APK نفسه: `938bf5362c4594282a40fd57f226f7e6cd1a081fc7170661a54646f80c67d9e1`. احتوى الأرشيف على `AndroidManifest.xml` وملفات DEX؛ فحص التوقيع والتوافق النهائي موثق بنتيجة CI الناجحة.
