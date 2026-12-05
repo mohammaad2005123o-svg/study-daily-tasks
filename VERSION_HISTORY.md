@@ -376,3 +376,12 @@
 - Added regression tests for home-only visibility/gesture scope, the single home trigger, destination actions, and the transparent no-blur backdrop.
 - Web/package version: `0.24.12`; Android versionName: `0.24.12`; expected versionCode under the workflow mapping: `1003252`.
 - Automated validation and signed APK build are pending. No merge, production release, OTA publication, or deployment performed.
+
+
+## 0.24.13 — تحسين الهوية البصرية والحركة للقائمة الجانبية | 2026-12-05
+- مرشح Web/Capacitor/Android: `0.24.13`؛ Android versionCode المتوقع وفق تسلسل Workflow: `1003253`، ويظل غير مثبت حتى نجاح بناء APK وفحصه.
+- تحديث القائمة إلى لوحة ألوان عاجي/بيج دافئ وذهبي شامبانيا وبنفسجي متناسق مع هوية الواجهة.
+- تطبيق تأثير زجاجي متعدد الطبقات على حاويات الأيقونات: شفافية متدرجة، لمعان داخلي، حدود عاكسة، ظلال ناعمة وbackdrop-filter على الأيقونات فقط؛ بقيت طبقة الخلفية الخارجية شفافة بلا تعتيم أو Blur.
+- تحسين حركة الدخول والخروج: إبقاء اللوحة مركبة خلال مدة الخروج، انتقال GPU عبر translate3d وopacity وscale بمنحنى easing ناعم، مع تأخير متدرج لعناصر القائمة ودعم prefers-reduced-motion.
+- لم تتغير وظائف عناصر القائمة أو نطاق السحب أو خدمات Firebase/Supabase أو بيانات المستخدمين.
+- الاختبارات والبناء الجديد قيد CI؛ لا APK جديد معتمد حتى نجاح التحقق. لا OTA أو GitHub Release أو دمج/نشر رسمي.
