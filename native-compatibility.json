@@ -1,0 +1,5 @@
+{
+  "compatibilityVersion": "1.0.0",
+  "policy": "Bump only when native Android plugins, permissions, Java/Kotlin bridges, native resources, or Capacitor native configuration changes.",
+  "established": "2026-12-05"
+}
