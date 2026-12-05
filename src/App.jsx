@@ -965,7 +965,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   return (
     <div
       dir="rtl"
-      className={`min-h-screen transition-colors duration-300 ${
+      className={`sdt-task-shell min-h-screen transition-colors duration-300 ${
         darkMode
           ? 'bg-slate-950 text-slate-100'
           : 'bg-slate-50 text-slate-900'
@@ -983,7 +983,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
       {/* الشريط العلوي (Header) */}
       <header
-        className={`sticky top-0 z-30 border-b backdrop-blur-md transition-colors ${
+        className={`sdt-task-header sticky top-0 z-30 border-b backdrop-blur-md transition-colors ${
           darkMode
             ? 'bg-slate-900/85 border-slate-800'
             : 'bg-white/85 border-slate-200'
@@ -999,7 +999,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             </div>
             <div>
               <h1 className="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
-                Pharma Plus
+                STADY PHARMA
               </h1>
               <p
                 className={`text-xs hidden sm:block ${
@@ -1078,7 +1078,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       )}
 
       {/* المحتوى الرئيسي */}
-      <main onTouchStart={handleTasksTouchStart} onTouchEnd={handleTasksTouchEnd} className="sdt-workspace max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main onTouchStart={handleTasksTouchStart} onTouchEnd={handleTasksTouchEnd} className="sdt-task-workspace sdt-workspace max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <section className={`sdt-workspace-switch ${darkMode ? 'sdt-workspace-switch-dark' : 'sdt-workspace-switch-light'}`} aria-label="التنقل بين المهام والتركيز">
           <button type="button" onClick={() => setTasksView('tasks')} aria-pressed={tasksView === 'tasks'} className={tasksView === 'tasks' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><CheckCircle2 className="h-4 w-4"/> المهام</button>
           <button type="button" onClick={() => setTasksView('focus')} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><Timer className="h-4 w-4"/> التركيز</button>
@@ -1086,7 +1086,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         </section>
         {/* شريط التاريخ والتنقل بين الأيام */}
         <section
-          className={`p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+          className={`sdt-task-datebar p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${
             darkMode
               ? 'bg-slate-900 border-slate-800'
               : 'bg-white border-slate-200 shadow-sm'
@@ -1177,7 +1177,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         </section>
 
         {/* بطاقات الإحصائيات وشريط التقدم */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <section className="sdt-task-stats grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* نسبة الإنجاز */}
           <div
             className={`p-5 rounded-2xl border ${
@@ -1310,9 +1310,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         </section>
 
         {/* الشبكة الرئيسية: قائمة المهام (يمين) + مؤقت بومودورو (يسار) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="sdt-task-content-grid grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* عمود المهام والفلاتر */}
-          <div className={`lg:col-span-8 space-y-4 sdt-workspace-pane ${tasksView === 'tasks' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'tasks'}>
+          <div className={`lg:col-span-8 space-y-4 sdt-task-list-pane sdt-workspace-pane ${tasksView === 'tasks' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'tasks'}>
             {/* شريط البحث والفلاتر */}
             <div
               className={`p-4 rounded-2xl border space-y-3 ${
@@ -1422,7 +1422,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             </div>
 
             {/* قائمة المهام */}
-            <div className="space-y-3">
+            <div className="sdt-task-list-scroll space-y-3">
               {filteredTasks.length === 0 ? (
                 <div
                   className={`p-10 rounded-2xl border border-dashed text-center ${
@@ -1640,7 +1640,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           </div>
 
           {/* عمود مؤقت بومودورو (التركيز) */}
-          <aside className={`lg:col-span-4 space-y-4 lg:sticky lg:top-24 sdt-workspace-pane ${tasksView === 'focus' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'focus'}>
+          <aside className={`lg:col-span-4 space-y-4 lg:sticky lg:top-24 sdt-focus-pane sdt-workspace-pane ${tasksView === 'focus' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'focus'}>
             <div
               className={`p-5 rounded-2xl border ${
                 darkMode
@@ -1920,7 +1920,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             </div>
           </aside>
         </div>
-        <div className="sdt-swipe-rail" aria-hidden="true"><span className={tasksView === 'tasks' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/><span className={tasksView === 'focus' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/></div>
+        <div className="sdt-task-swipe-rail sdt-swipe-rail" aria-hidden="true"><span className={tasksView === 'tasks' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/><span className={tasksView === 'focus' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/></div>
       </main>
 
       {/* ==========================================
