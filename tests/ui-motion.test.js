@@ -15,7 +15,7 @@ const workspaceCss = readFileSync(new URL('../src/workspace-v2.css', import.meta
 test('Motion for React is pinned and compatible with the existing React 18 app', () => {
   assert.equal(pkg.dependencies.react, '^18.3.1');
   assert.equal(pkg.dependencies['react-dom'], '^18.3.1');
-  assert.equal(pkg.dependencies.motion, '14.14.0');
+  assert.equal(pkg.dependencies.motion, '15.0.1');
 });
 
 test('React lifecycle transitions replace the global MutationObserver runtime', () => {
@@ -24,6 +24,24 @@ test('React lifecycle transitions replace the global MutationObserver runtime', 
   assert.ok(app.includes('<motion.div key={tasksView}'));
   assert.ok(app.includes("MotionConfig reducedMotion={appPreferences.reducedMotion ? 'always' : 'user'}"));
   assert.ok(!main.includes('installUiMotion'));
+});
+
+test('workspace swipe follows the pointer with a shared MotionValue and spring settle', () => {
+  assert.ok(app.includes('useMotionValue(0)'));
+  assert.ok(app.includes('onPointerMove={handleTasksPointerMove}'));
+  assert.ok(app.includes('workspaceX.set('));
+  assert.ok(app.includes('velocityX * 0.16'));
+  assert.ok(app.includes('stiffness: 430'));
+  assert.ok(!app.includes('handleTasksTouchStart'));
+  assert.ok(!app.includes('handleTasksTouchEnd'));
+  const moveHandler = app.split('const handleTasksPointerMove = event => {')[1]?.split('const finishTasksPointerGesture =')[0] ?? '';
+  assert.ok(moveHandler.includes('workspaceX.set('));
+  assert.ok(!moveHandler.includes('setTasksView('), 'pointermove must not rerender React');
+});
+
+test('timer clock does not rerender the task workspace while the task view is active', () => {
+  assert.ok(app.includes("if (tasksViewRef.current === 'focus') setSecondsLeft(remaining)"));
+  assert.ok(app.includes('setInterval(tick, 1000)'));
 });
 
 test('task cards avoid layout measurement and stagger delays on the interaction path', () => {
