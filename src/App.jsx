@@ -12,6 +12,7 @@ import FocusWorkspace from './FocusWorkspace.jsx';
 import TaskBoard from './TaskBoard.jsx';
 import { getTasksForView } from './task-view.js';
 import { getElapsedSeconds } from './timer-utils.js';
+import { readLockScreenTimerState, startLockScreenTimer, stopLockScreenTimer } from './timer-lockscreen.js';
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
@@ -304,9 +305,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   // حالة مؤقت بومودورو
   const [focusDuration, setFocusDuration] = useState(() => readAppPreferences().focusDuration);
   const [breakDuration, setBreakDuration] = useState(() => readAppPreferences().breakDuration);
-  const [timerMode, setTimerMode] = useState('focus'); // focus | break
-  const [secondsLeft, setSecondsLeft] = useState(() => readAppPreferences().focusDuration * 60);
-  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [timerMode, setTimerMode] = useState(() => readLockScreenTimerState()?.mode || 'focus'); // focus | break
+  const [secondsLeft, setSecondsLeft] = useState(() => readLockScreenTimerState()?.remainingSeconds ?? readAppPreferences().focusDuration * 60);
+  const [isTimerRunning, setIsTimerRunning] = useState(() => Boolean(readLockScreenTimerState()?.running));
   const [linkedTaskId, setLinkedTaskId] = useState('');
   const [showTimerSettings, setShowTimerSettings] = useState(false);
   useEffect(() => {
@@ -336,16 +337,18 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
   useEffect(() => {
     if (!isTimerRunning) {
+      stopLockScreenTimer().catch((error) => console.warn('Native timer stop:', error));
       cancelTimerNotification().catch((error) => console.warn('Timer notification cancel:', error));
       return;
     }
     scheduleTimerNotification(secondsLeft, timerMode).catch((error) => console.warn('Timer notification schedule:', error));
+    startLockScreenTimer(secondsLeft, timerMode, soundEnabled).catch((error) => console.warn('Native lock-screen timer start:', error));
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, soundChoices.focus, soundChoices.reminder]);
 
   // Foreground tick feedback. Android lock-screen playback needs a native
   // foreground service and is intentionally not simulated by this web timer.
   useEffect(() => {
-    if (!isTimerRunning || !soundEnabled) return undefined;
+    if (!isTimerRunning || !soundEnabled || Capacitor.isNativePlatform()) return undefined;
     const tickSound = window.setInterval(() => {
       playStudySound('tap', 'digital-tick');
     }, 1000);
