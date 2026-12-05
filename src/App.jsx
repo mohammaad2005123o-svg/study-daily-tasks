@@ -1124,6 +1124,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenMenu, soundChoices, sou
               {authLoading ? 'جاري الاتصال...' : user ? 'محفوظ سحابياً' : 'وضع محلي'}
             </div>
 
+            <button type="button" onClick={onBack} aria-label="العودة إلى الشاشة الرئيسية" title="رجوع" className={`sdt-glass-control sdt-back-control ${darkMode ? "sdt-glass-control-dark" : "sdt-glass-control-light"}`}><ChevronRight className="h-5 w-5" /></button>
             <button type="button" onClick={onOpenMenu} aria-label="فتح القائمة الجانبية" title="القائمة الرئيسية" className={`sdt-glass-control sdt-menu-trigger ${darkMode ? "sdt-glass-control-dark" : "sdt-glass-control-light"}`}><Menu className="h-5 w-5" /></button>
 
             {/* زر تبديل الوضع الفاتح / الداكن */}
