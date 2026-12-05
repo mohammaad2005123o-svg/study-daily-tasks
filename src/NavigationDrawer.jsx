@@ -157,10 +157,6 @@ export default function NavigationDrawer({
 
   const width = widthRef.current;
   const panelTransform = open ? `translate3d(${dragX}px,0,0)` : `translate3d(calc(100% + ${dragX}px),0,0)`;
-  const backdropOpacity = open
-    ? Math.max(0.12, 0.58 * (1 - dragX / Math.max(width, 1)))
-    : Math.max(0, Math.min(0.58, Math.abs(dragX) / Math.max(width, 1) * 0.58));
-
   const close = () => {
     if (suppressClickRef.current) return;
     onOpenChange(false);
