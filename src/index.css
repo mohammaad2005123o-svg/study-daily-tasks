@@ -577,3 +577,17 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 @media(prefers-reduced-motion:reduce){
  .sdt-focus-clock,.sdt-board-progress-ring{transition:none!important}
 }
+
+.sdt-task-hub.is-dark{border-color:#294656;background:linear-gradient(135deg,#142f42,#102838);box-shadow:0 12px 35px #020c1433}
+.sdt-task-hub.is-dark h2{color:#e7f1f3}
+.sdt-task-hub.is-dark p:not(.sdt-eyebrow){color:#9bb2bc}
+.sdt-task-hub.is-dark .sdt-task-scopes button{border-color:#2b4a59;background:#193648;color:#b4c8cf}
+.sdt-task-hub.is-dark .sdt-task-scopes button.active{border-color:#24998f;background:#187d79;color:#fff}
+.sdt-task-hub.is-dark .sdt-task-presentations{border-color:#31505e;background:#102a3b}
+.sdt-task-hub.is-dark .sdt-task-presentations button.active{background:#dcefeb;color:#17444a}
+.sdt-task-card.is-dark{border-color:#2a4657!important;background:#142f42!important;box-shadow:0 5px 22px #020c142e!important}
+.sdt-task-card.is-dark:hover{border-color:#39736f!important;box-shadow:0 12px 28px #020c143f!important}
+.sdt-task-card.is-dark>div>div:last-child button{background:#203e50;color:#c1d1d6}
+.sdt-task-card.is-dark>div>div:last-child button:first-child{background:#174b4b;color:#72d7c5}
+.sdt-task-card.is-dark>div>div:last-child button:last-child{color:#e59a9c}
+.sdt-task-card.is-dark h3{color:#e8f1f3}
