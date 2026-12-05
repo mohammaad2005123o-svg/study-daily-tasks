@@ -363,9 +363,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenMenu, soundChoices, sou
     if (!isTimerRunning || !soundEnabled || !clockSoundEnabled) return undefined;
     let beat = 0;
     const tickSound = window.setInterval(() => {
-      const choice = clockSoundMode === 'digital' ? 'digital-tick' : (beat % 2 === 0 ? 'mechanical-tick' : 'mechanical-tock');
+      const isTick = beat % 2 === 0;
       beat += 1;
-      playClockTick(clockSoundMode, clockSoundVolume, beat % 2 === 0);
+      playClockTick(clockSoundMode, clockSoundVolume, isTick);
     }, 1000);
     return () => window.clearInterval(tickSound);
   }, [isTimerRunning, soundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode]);
