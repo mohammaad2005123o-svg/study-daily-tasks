@@ -11,6 +11,7 @@ test('home navigation has no duplicate quick-access panel', () => {
   assert.doesNotMatch(app, /QUICK ACCESS|الوصول السريع/);
   assert.match(app, /المهام والتركيز/);
   assert.match(app, /المكتبة الصيدلانية/);
+  assert.doesNotMatch(app, /Pharma Plus/);
 });
 
 test('RTL drawer and edge trigger are anchored to the physical right edge', () => {
