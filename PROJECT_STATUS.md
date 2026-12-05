@@ -620,3 +620,6 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Version source bumped to 0.24.16; Motion dependency 15.0.1. Android versionCode expected from workflow mapping; must verify actual APK metadata after CI.
 - CI run #590 / 47563049446 was queued/running on commit d7a98cb284a055d4e7dd57d1b56f23d648a393c3 at documentation time. No test/build/APK success claimed until final result.
 - No real device/emulator test or FPS/frame-time profile yet. No Package ID, Firebase/Supabase, user data, signing key, permissions or production configuration changes. No OTA/Release/production deployment or merge.
+
+- Additional gesture path audited in PharmacyHub: PDF pinch-zoom previously called `setZoom` at up to ~60 updates/second, causing every PDFPage to rerender/repaint its canvas. Pinch now updates a compositor preview transform directly and commits the zoom state once when the gesture ends; PDF canvas rendering occurs once per completed pinch. Regression test added.
+- Latest full validation run #592 / 47563242956 is queued/pending on source commit d4e00f59e673c0daa3a2d439925c72f49709b227; previous run #590 was interrupted by subsequent source updates. Await final test/build/APK checks.
