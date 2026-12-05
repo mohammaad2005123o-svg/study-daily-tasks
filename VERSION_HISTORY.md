@@ -69,3 +69,12 @@
 - رُبط إصدار Web بقراءة `package.json` عبر Vite، وقراءة إصدار Android المثبت عبر Capacitor App.
 - **تعارض يحتاج حسم قبل الإصدار:** يسجل هذا الملف `package.json = 0.24.0` بينما قيمة `package.json` في فرع التطوير الأساسي `feature/supabase-firebase-backups` هي `0.24.2`. لم أغيّر تاريخ الإصدارات أو أرقام Android لتجنب اختلاق إصدار؛ يجب حسم مصدر الإصدار والـversionCode بعد فحص ملفات Android الفعلية.
 - آخر build preview متاح كان لالتزام أسبق من تغييرات الصوت والإصدار، لذلك لا يُعد إثباتاً لبناء أحدث commit.
+
+
+## إعادة تسمية التطبيق | 2026-12-05
+- الاسم الداخلي الظاهر في واجهات التطبيق وشاشات البداية والإعدادات: Pharma Plus.
+- اسم التطبيق المثبت/المشغّل على Android: نبض الصيدلة، مضبوط في `capacitor.config.ts` عبر `appName` ليتم توليده في موارد Android عند تنفيذ `npx cap sync android`.
+- اسم PWA المثبت: نبض الصيدلة عبر `public/manifest.webmanifest`.
+- عنوان صفحة الويب: Pharma Plus.
+- لم يتم تغيير `appId` أو Package ID أو Firebase أو Supabase أو أرقام الإصدارات.
+- لم يتم بناء APK جديد بعد؛ يلزم تنفيذ Capacitor sync ثم Android build للتحقق من الاسم في Android launcher فعلياً.
