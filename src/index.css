@@ -656,4 +656,4 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 .sdt-board-task h4,.sdt-task-card h3{font-size:14px!important;line-height:1.75!important;}
 .sdt-board-task-meta>span,.sdt-task-card .text-xs{font-size:11px!important;}
 @media(max-width:680px){.sdt-board-columns{grid-template-columns:1fr!important}.sdt-focus-tools{grid-template-columns:1fr!important}.sdt-focus-reminder{grid-column:auto!important}.sdt-board-overview,.sdt-focus-studio-head{border-radius:20px!important;}}
-@media(prefers-reduced-motion:reduce){.sdt-board-task,.sdt-task-card{transition:none!important;}
+@media(prefers-reduced-motion:reduce){.sdt-board-task,.sdt-task-card{transition:none!important;}}
