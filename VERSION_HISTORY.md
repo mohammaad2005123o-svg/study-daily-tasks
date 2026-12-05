@@ -458,3 +458,9 @@
 - Android versionName remains `0.24.14`, versionCode `1003254`, Package ID `com.study.dailytasks`; no Native/API change.
 - Local complete unit suite: 44/44 passed. GitHub Actions run #580 / `47560359997` is the current CI candidate on app-code SHA `f61c6d4d8baeaf6510781dcdac3abca1d4b90514`; APK build and verification not yet confirmed at documentation time.
 - No physical-device test, emulator test or FPS measurement is claimed. No official APK/OTA/Release/production deployment or data/service change.
+
+## 2026-12-05 | Home pull-to-refresh rendering optimization
+- Home-screen touchmove no longer updates React state every frame. Indicator position/opacity now use CSS custom properties updated directly; state changes only at appearance and threshold transitions.
+- Preserved gesture axis arbitration, refresh threshold, real refresh callback and minimum progress display. Reduced pull-indicator backdrop blur on touch devices.
+- Local full suite: 45/45. CI run #583 `47560766465` pending for latest source commit `09bfd4495d086f97ee9f8e6bc95d9b23f7edb324`.
+- No version, Android package, data/service, release or production deployment changes.
