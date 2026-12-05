@@ -449,3 +449,12 @@
 - APK artifact ID `15948753946`; ZIP artifact digest `0e2e1b0c5c04458dc5274fd87fcf140f74adb4c03b59c0836292bb3f4a55cd01`; extracted APK SHA-256 `1bacaf2f70e97341897d4ceabe15696ec170714a3c88d869175a85d85fcf17a9`.
 - Source artifact ID `15948694017`; artifact digest `89dfbecd1f08d8fb57aa86eddfcc2f015482848f599ac6a8499ac888fb0c8527`; source ZIP SHA-256 `591a2f5a7cbb1642fd55b25364cd0ab3fd924503d46712197d1a0f4022fc3d66`.
 - No Android version increment was made because the correction is CSS/test-only. This is a QA artifact, not an official release; no OTA, GitHub Release, production deployment, or merge occurred. Physical-device/emulator testing remains outstanding.
+
+
+## 2026-12-05 | App-wide touch responsiveness optimization candidate (غير منشور)
+- Branch: `feature/app-wide-performance-optimization-2026-12`; Draft PR #12; no merge/release.
+- Drawer swipe now uses MotionValues instead of React state on every pointermove. Horizontal gesture activation toggles React state once; subsequent pointer frames update MotionValues only.
+- Reduced drawer-link stagger and expensive blur; removed global transform/icon pulse animations and changed generic touch feedback to opacity; removed task-card layout animation/stagger; Tasks/Focus transition no longer waits for the outgoing screen.
+- Android versionName remains `0.24.14`, versionCode `1003254`, Package ID `com.study.dailytasks`; no Native/API change.
+- Local complete unit suite: 44/44 passed. GitHub Actions run #580 / `47560359997` is the current CI candidate on app-code SHA `f61c6d4d8baeaf6510781dcdac3abca1d4b90514`; APK build and verification not yet confirmed at documentation time.
+- No physical-device test, emulator test or FPS measurement is claimed. No official APK/OTA/Release/production deployment or data/service change.
