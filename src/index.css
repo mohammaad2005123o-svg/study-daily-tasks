@@ -248,3 +248,31 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
   .sdt-pull-progress i { animation-duration: .01ms !important; }
   :where(main, [role="dialog"], [class*="overflow-y-auto"], [class*="overflow-auto"]) { scroll-behavior: auto; }
 }
+
+
+/* STADY PHARMA premium workspace and navigation */
+.sdt-workspace-switch{position:relative;display:flex;align-items:center;gap:7px;padding:7px;border:1px solid rgba(129,140,248,.2);border-radius:20px;backdrop-filter:blur(18px);box-shadow:0 12px 34px rgba(15,23,42,.06)}
+.sdt-workspace-switch-light{background:rgba(255,255,255,.82)}
+.sdt-workspace-switch-dark{background:rgba(15,23,42,.82);border-color:rgba(129,140,248,.18)}
+.sdt-workspace-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:108px;padding:0 18px;border-radius:14px;font-size:13px;font-weight:800;color:inherit;opacity:.66;transition:all .24s cubic-bezier(.2,.8,.2,1)}
+.sdt-workspace-tab-active{opacity:1;color:white;background:linear-gradient(125deg,#4f46e5,#7c3aed);box-shadow:0 8px 20px rgba(79,70,229,.25)}
+.sdt-workspace-hint{margin-inline-start:auto;display:flex;align-items:center;gap:7px;padding-inline:8px;font-size:10px;opacity:.55;white-space:nowrap}
+.sdt-swipe-glyph{font-size:22px;letter-spacing:3px;line-height:1}
+.sdt-swipe-rail{display:flex;justify-content:center;align-items:center;gap:7px;padding:2px 0 12px}
+.sdt-swipe-dot{width:6px;height:6px;border-radius:99px;background:currentColor;opacity:.22;transition:all .25s}
+.sdt-swipe-dot-active{width:22px;opacity:1;background:#6366f1}
+.sdt-workspace-pane-active{animation:sdt-pane-enter .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sdt-pane-enter{from{opacity:.35;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.sdt-drawer-backdrop{position:fixed;inset:0;z-index:150;background:rgba(2,6,23,.58);backdrop-filter:blur(7px);animation:sdt-drawer-fade .2s ease both}
+.sdt-home-drawer{position:absolute;inset-block:0;inset-inline-start:0;width:min(88vw,370px);display:flex;flex-direction:column;padding:26px 22px max(24px,env(safe-area-inset-bottom));border-inline-end:1px solid rgba(148,163,184,.18);border-radius:0 28px 28px 0;box-shadow:24px 0 70px rgba(2,6,23,.25);animation:sdt-drawer-in .32s cubic-bezier(.2,.8,.2,1) both}
+.sdt-home-drawer-light{background:rgba(255,255,255,.97);color:#0f172a}
+.sdt-home-drawer-dark{background:rgba(15,23,42,.98);color:#f8fafc}
+.sdt-drawer-link{width:100%;display:flex;align-items:center;gap:13px;min-height:54px;padding:0 14px;border:1px solid rgba(129,140,248,.12);border-radius:15px;text-align:right;font-size:13px;font-weight:750;transition:background .2s,border-color .2s,transform .2s}
+.sdt-drawer-link:active{transform:scale(.98)}
+.sdt-home-drawer-light .sdt-drawer-link{background:#f8fafc}
+.sdt-home-drawer-dark .sdt-drawer-link{background:rgba(30,41,59,.72)}
+.sdt-drawer-link svg:first-child{color:#818cf8}
+@keyframes sdt-drawer-fade{from{opacity:0}to{opacity:1}}
+@keyframes sdt-drawer-in{from{opacity:.7;transform:translate3d(-22px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@media(max-width:560px){.sdt-workspace-hint{font-size:9px;gap:4px}.sdt-workspace-tab{min-width:94px;padding-inline:13px}.sdt-home-drawer{width:min(90vw,360px)}}
+@media(prefers-reduced-motion:reduce){.sdt-workspace-pane-active,.sdt-home-drawer,.sdt-drawer-backdrop{animation:none!important}}
