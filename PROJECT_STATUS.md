@@ -278,3 +278,13 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - آخر commit للواجهة والأيقونات: `689164ced598d616dea26ef894f0dd613466d284`. آخر commit للأصوات: `7828f7822b6e734c6d049c100d90fbb3175a6991`. الفرع: `redesign/pharma-plus-product-rebuild-2026-12`.
 - GitHub Actions run #425 / ID `47485840085` ظهر بحالة pending عند آخر تحقق؛ لا توجد نتيجة build نهائية مؤكدة حتى الآن.
 - لم يتم نشر OTA أو دمج أو إصدار APK جديد مؤكد، ولم يتم اختبار الصوت أو الواجهة على هاتف حقيقي.
+
+
+## تحقق CI لإصلاح CSS وبناء Android | 2026-12-05
+- تم تحديد سبب فشل run #425 بدقة في commit `689164ced598d616dea26ef894f0dd613466d284`: قوس إغلاق مفقود في كتلة `@media(prefers-reduced-motion:reduce)` بالسطر 659 من `src/index.css`.
+- الملف الحالي على فرع التطوير يحتوي إغلاق الكتلة الصحيح. تم التحقق من البناء اللاحق عبر GitHub Actions run #428 / ID `47486036658` على commit `7c5e735739043e8f803d2360dde0c70d46aa0e95`، والنتيجة Success.
+- نجحت اختبارات Firestore UID ownership wiring وPush API syntax وversioned preferences migration وdependency audit، كما نجح Vite build وCapacitor/Android generation وnative sound resources وFirebase Android configuration وCapacitor Sync وبناء APK والتحقق من التوقيع والـmanifest ورفع artifact.
+- Artifact: `study_ByOrabi-APK`, ID `15918423343`, ZIP SHA-256 `2b2c2ed800a902c5c4cec261c85357b07829a7aa4adb6bb582da4948bcafe12f`, الاحتفاظ حتى 2027-01-04. APK SHA-256 `49adf331baa5f2215311263ede859bb07ec3cceb0d7cacc51f904a46544acae2`.
+- تحقق APK: Package ID `com.study.dailytasks`; Version Name `0.24.3`; Version Code `1003243`; targetSdk `35`; minSdk `26`; توقيع APK v2 صالح وبصمة شهادة الإنتاج المثبتة مطابقة. فُحص ZIP وDEX وAndroidManifest بنجاح.
+- **مانع إصدار:** هذه القيم `0.24.3 / 1003243` مطابقة للإصدار السابق الموثق في run #413، لذلك لا يجوز اعتماد هذا artifact كتحديث قابل للتثبيت فوق النسخة السابقة أو اعتباره إصداراً جديداً. يجب رفع مصدر الإصدار المركزي وversionCode إلى قيمة جديدة غير مستخدمة، ثم إعادة البناء والتحقق.
+- لم يتم تثبيت APK على هاتف أو محاكي، ولم يتم اختبار بيانات المستخدم الفعلية أو المزامنة أو الإشعارات ميدانياً. خطوة نشر GitHub Release تخطيت، ولا OTA أو دمج أو نشر رسمي.
