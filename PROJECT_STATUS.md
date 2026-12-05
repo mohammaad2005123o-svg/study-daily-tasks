@@ -5,10 +5,10 @@ Updated: 2026-12-05
 ## Working state
 
 - Repository: `mohammaad2005123o-svg/study-daily-tasks`
-- Active work branch: `redesign/holistic-ui-motion-audio-2026-12`
-- Base: `redesign/pharma-plus-product-rebuild-2026-12` at `ddb950fb6782d8e5afda83f9a22e017e2dfa6864`
-- Package version observed on base: `0.24.2`
-- Android package ID known from existing settings/push registration: `com.study.dailytasks` (must still be verified from APK manifest before release).
+- Active work branch: `redesign/drawer-focus-ux-2026-12`
+- App-code build commit: `f1852985172ac571a22236e4ce6b48d3b79d25d2`; CI-only follow-up: `f5fdefce1e5204f5fefeb4e1a5d6684e9e41b5f5`.
+- Current Web/Package/Capacitor updater version: `0.24.11`.
+- Android Package ID verified from APK: `com.study.dailytasks`; launcher name: `نبض الصيدلة`. Draft QA PR #8 is open and has not been merged.
 
 ## Implemented on the redesign branch
 
