@@ -111,7 +111,7 @@ jobs:
           done
           if (( ${#missing[@]} )); then
             echo "::warning::Firebase Web config is incomplete for this APK build; the app will use local-only mode. Configure the missing GitHub repository Actions variables."
-            printf 'Missing variable: %s\\n' "${missing[@]}"
+            printf 'Missing variable: %s\n' "${missing[@]}"
           else
             echo "Firebase Web configuration is present for this APK build."
           fi
@@ -251,7 +251,7 @@ jobs:
               marker = "registerPlugin(NativeDownloadsPlugin.class);"
               if marker not in source:
                   raise SystemExit("NativeDownloadsPlugin registration was not found")
-              source = source.replace(marker, marker + "\\n        registerPlugin(TimerLockScreenPlugin.class);", 1)
+              source = source.replace(marker, marker + "\n        registerPlugin(TimerLockScreenPlugin.class);", 1)
               activity.write_text(source)
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           xml = manifest.read_text()
@@ -261,12 +261,12 @@ jobs:
           ]
           for permission in permissions:
               if permission not in xml:
-                  xml = xml.replace("<application", permission + "\\n    <application", 1)
+                  xml = xml.replace("<application", permission + "\n    <application", 1)
           service = '''    <service android:name=".TimerForegroundService" android:enabled="true" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
               <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started study countdown with a public lock-screen chronometer notification." />
           </service>'''
           if 'android:name=".TimerForegroundService"' not in xml:
-              xml = xml.replace("</application>", service + "\\n</application>", 1)
+              xml = xml.replace("</application>", service + "\n</application>", 1)
           manifest.write_text(xml)
           if "registerPlugin(TimerLockScreenPlugin.class)" not in activity.read_text():
               raise SystemExit("Native timer plugin registration failed")
