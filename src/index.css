@@ -313,3 +313,39 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 @media(prefers-reduced-motion:reduce){
   .sdt-focus-card svg circle{transition:none}
 }
+
+
+/* Product rebuild: task editor, scope navigation, and focus dashboard */
+.sdt-task-scopes{display:flex;flex-wrap:wrap;gap:6px;padding:5px;border:1px solid rgba(148,163,184,.18);border-radius:15px;background:rgba(148,163,184,.08)}
+.sdt-task-scopes button{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border-radius:11px;font-size:12px;font-weight:800;opacity:.72;white-space:nowrap}
+.sdt-task-scopes button.active{background:#4f46e5;color:#fff;opacity:1;box-shadow:0 5px 16px rgba(79,70,229,.22)}
+.sdt-scope-count{display:inline-grid;min-width:20px;height:20px;place-items:center;padding:0 5px;border-radius:7px;background:rgba(148,163,184,.16);font-size:10px;font-weight:900;font-variant-numeric:tabular-nums}
+.sdt-task-scopes button.active .sdt-scope-count{background:rgba(255,255,255,.2)}
+.sdt-task-editor-overlay{z-index:160;overscroll-behavior:contain}
+.sdt-task-editor{border-radius:26px!important;scrollbar-width:thin}
+.sdt-task-editor>div:first-child{position:sticky;top:-24px;z-index:5;margin:-2px -2px 18px;padding:5px 2px 14px;background:inherit;border-bottom:1px solid rgba(148,163,184,.18)}
+.sdt-task-form>div{padding:13px 14px;border:1px solid rgba(148,163,184,.14);border-radius:17px;background:rgba(148,163,184,.035)}
+.sdt-task-form label{display:block;line-height:1.7}
+.sdt-task-form input:not([type=checkbox]),.sdt-task-form select,.sdt-task-form textarea{min-height:44px;border-radius:12px}
+.sdt-task-form textarea{min-height:90px}
+.sdt-task-form>div:last-child{display:flex;justify-content:flex-end;gap:9px;padding:0;border:0;background:transparent}
+.sdt-focus-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sdt-focus-metrics>div{display:flex;flex-direction:column;gap:7px;min-width:0;padding:15px 17px;border:1px solid rgba(129,140,248,.17);border-radius:18px;background:rgba(99,102,241,.045)}
+.sdt-focus-metrics span{font-size:11px;opacity:.62}
+.sdt-focus-metrics strong{font-size:clamp(17px,2.5vw,23px);font-weight:950;line-height:1.2;font-variant-numeric:tabular-nums}
+.sdt-focus-metrics small{font-size:10px;font-weight:600;opacity:.6}
+.sdt-focus-card{max-width:780px;margin-inline:auto}
+.sdt-focus-card .relative.w-56{margin:18px auto 22px}
+.sdt-focus-card select{min-height:46px;border-radius:13px}
+.sdt-focus-card>div.flex.items-center.gap-2 button:first-child{min-height:52px}
+@media(max-width:640px){
+ .sdt-task-scopes{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+ .sdt-task-scopes::-webkit-scrollbar{display:none}
+ .sdt-task-scopes button{flex:0 0 auto;min-height:39px;padding-inline:11px}
+ .sdt-focus-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sdt-focus-metrics>div:last-child{grid-column:1/-1}
+ .sdt-focus-metrics>div{padding:13px;border-radius:15px}
+ .sdt-task-editor-overlay{align-items:flex-end;padding:0}
+ .sdt-task-editor{width:100%;max-width:none;max-height:94dvh!important;padding:20px 16px max(22px,env(safe-area-inset-bottom))!important;border-radius:25px 25px 0 0!important}
+ .sdt-task-editor>div:first-child{top:-18px}
+}
