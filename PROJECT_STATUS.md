@@ -668,3 +668,13 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - GitHub Actions run #612 exposed a faulty static test anchor for the empty-backup guard (69/70 tests passed); the assertion was corrected in the next commit. An earlier run also failed the PDF HEAD probe. Neither run is reported as a successful build.
 - Desktop Commander reports no connected devices. Therefore no physical Android device, emulator, real touch gesture, accessibility tree, background/closed-app notification, or frame-rate test has been performed.
 - No production Supabase function deployment, database write, Firebase change, Vercel deployment, OTA publication, update announcement, official GitHub release, merge to `main`, or user-data migration was performed.
+
+
+## Latest CI checkpoint — 2026-12-05 20:49 UTC
+
+- Run #615 verified 70/70 unit tests, dependency audit, question bank, PDF library, generated sound assets, and web build. It then exposed a Capacitor config-loader incompatibility caused by a runtime ESM import in `capacitor.config.ts`; no APK was produced in that run.
+- Replaced the runtime import with a loader-compatible constant mirrored from `native-compatibility.json`; the native compatibility test now asserts the values match.
+- Run #617 / ID `47567515015` has passed: dependency installation, Firestore ownership checks, serverless push syntax, preference migration tests, all 70 unit tests, `npm audit` (0 vulnerabilities), 100-question bank validation, six-PDF library validation, sound generation, Vite build, Android project generation, Firebase Android configuration, Android minimum compatibility, download/lock-screen native resources, Capacitor sync, and signing-key configuration.
+- Run #617 is currently building the signed release APK. APK signature/versionCode verification and artifact upload have not yet completed; no APK is claimed or linked until those steps pass.
+- The PDF storage 403 was intermittent: run #615's full six-file bounded-range validation passed. Continue monitoring this check in subsequent runs rather than suppressing it.
+- Operational incident disclosure: one QA helper file was briefly created on `main` due an omitted branch argument, then immediately deleted. The file is absent from the current `main` tree; `main` now points to cleanup commit `92f9b2c362ad36fd0890d6b35ccc8de08635dd50`, so its history contains the temporary add/remove pair. No application source, release, secret, or production data was changed by that incident. All subsequent work is confined to the engineering QA branch.
