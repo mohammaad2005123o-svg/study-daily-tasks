@@ -17,7 +17,6 @@ import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
 import '@fontsource/ibm-plex-sans-arabic/latin-700.css';
 import './index.css';
 import './motion-system.css';
-import { installUiMotion } from './ui-motion.js';
 
 // Render a readable recovery screen instead of leaving the WebView completely blank
 // if a future runtime error occurs inside the application tree.
@@ -80,7 +79,6 @@ class AppErrorBoundary extends React.Component {
 }
 
 const rootElement = document.getElementById('root');
-if (typeof window !== 'undefined' && typeof document !== 'undefined') installUiMotion();
 if (rootElement) {
   createRoot(rootElement).render(
     <React.StrictMode>

@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 const AppSettings = lazy(() => import('./AppSettings.jsx'));
@@ -1177,7 +1178,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
           <button type="button" onClick={() => setTasksView('tasks')} aria-pressed={tasksView === 'tasks'} className={tasksView === 'tasks' ? 'active' : ''}><CheckCircle2 size={16}/> المهام</button>
           <button type="button" onClick={() => setTasksView('focus')} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'active' : ''}><Timer size={16}/> التركيز</button>
         </nav>
-        <div className={`sdt-v2-page-transition ${tasksView === 'tasks' ? 'show-tasks' : 'show-focus'}`} key={tasksView}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={tasksView} className={`sdt-v2-page-transition ${tasksView === 'tasks' ? 'show-tasks' : 'show-focus'}`} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.3, ease: 'easeInOut' }}>
           {tasksView === 'tasks' ? (
             <TaskScreen
               darkMode={darkMode}
@@ -1244,7 +1246,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
               saveDailyReminder={saveDailyReminder}
             />
           )}
-        </div>
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* ==========================================
@@ -1748,6 +1751,7 @@ function App() {
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
   const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; await initializeRemotePushNotifications(true); } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
   return (
+    <MotionConfig reducedMotion={appPreferences.reducedMotion ? 'always' : 'user'} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
     <div dir="rtl" data-drawer-swipe-root className={`min-h-screen sdt-drawer-gesture-root ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
       {showSplash && <div className={`sdt-splash ${darkMode ? "sdt-splash-dark" : "sdt-splash-light"} ${splashExiting ? "sdt-splash-exit" : ""}`} onAnimationEnd={event => { if (event.target === event.currentTarget && splashExiting) setShowSplash(false); }} role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">Pharma Plus</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
       {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">عند تشغيل التطبيق سيطلب Android إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات. عند اختيار ملف PDF أو صورة، سيعرض Android منتقي الملفات الآمن دون منح التطبيق صلاحية الوصول الشامل إلى ذاكرة الهاتف. وسيُطلب إذن تثبيت التطبيقات فقط عند تنفيذ تحديث APK.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
@@ -1798,6 +1802,7 @@ function App() {
       {showAppSettings && <Suspense fallback={<div className="fixed inset-0 z-[200] grid place-items-center bg-slate-950/35" role="status"><div className="rounded-2xl bg-white px-5 py-4 text-sm font-bold text-slate-800 shadow-xl">جارٍ فتح الإعدادات...</div></div>}><AppSettings darkMode={darkMode} mode={appSettingsMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} updateInfo={updateInfo} onUpdateInfo={setUpdateInfo} onApkUpdateInfo={setApkUpdateInfo} themeMode={appPreferences.themeMode} onThemeModeChange={themeMode => updateAppPreferences({ themeMode })} appPreferences={appPreferences} onUpdatePreferences={updateAppPreferences} /></Suspense>}
       {showInstallConsent && setupDone && <div className="fixed inset-0 z-[180] grid place-items-center bg-slate-950/75 p-5 backdrop-blur-sm"><section dir="rtl" role="dialog" aria-modal="true" aria-labelledby="apk-consent-title" className={`w-full max-w-md rounded-3xl border p-6 shadow-2xl ${darkMode ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`}><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-600"><DownloadCloud className="h-7 w-7"/></div><h2 id="apk-consent-title" className="mt-4 text-center text-lg font-black">السماح بتحديث التطبيق</h2><p className="mt-3 text-center text-xs leading-7 opacity-75">يمكن للتطبيق تنزيل تحديثات APK الرسمية. لتشغيل مُثبّت Android بعد التنزيل، يحتاج النظام إلى إذنك للسماح بتثبيت التطبيقات من هذا المصدر. لن يتم التثبيت دون تأكيدك داخل Android.</p><div className="mt-5 grid grid-cols-2 gap-2"><button type="button" disabled={installConsentBusy} onClick={acceptInstallConsent} className="min-h-12 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white disabled:opacity-50">{installConsentBusy ? 'جارٍ فتح الإعداد...' : 'قبول وفتح الإعداد'}</button><button type="button" onClick={declineInstallConsent} className={`min-h-12 rounded-xl border px-3 text-xs font-bold ${darkMode ? 'border-slate-600' : 'border-slate-300'}`}>رفض الآن</button></div><p className="mt-3 text-center text-[10px] leading-5 opacity-50">يمكنك تغيير القرار لاحقاً من شاشة تحديث التطبيق. رفض الإذن لا يوقف استخدام التطبيق أو تحديثات OTA.</p></section></div>}
     </div>
+    </MotionConfig>
   );
 }
 

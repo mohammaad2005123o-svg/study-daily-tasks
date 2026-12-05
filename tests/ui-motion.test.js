@@ -2,49 +2,59 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync(new URL('../src/motion-system.css', import.meta.url), 'utf8');
-const motion = readFileSync(new URL('../src/ui-motion.js', import.meta.url), 'utf8');
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const main = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8');
-const editor = readFileSync(new URL('../src/TaskEditor.jsx', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const tasks = readFileSync(new URL('../src/TaskScreen.jsx', import.meta.url), 'utf8');
 const drawer = readFileSync(new URL('../src/NavigationDrawer.jsx', import.meta.url), 'utf8');
+const editor = readFileSync(new URL('../src/TaskEditor.jsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/motion-system.css', import.meta.url), 'utf8');
 const drawerCss = readFileSync(new URL('../src/navigation-drawer.css', import.meta.url), 'utf8');
 
-test('global motion timing tokens are centralized and match the product motion spec', () => {
-  for (const token of ['--motion-micro-duration: 180ms', '--motion-modal-enter-duration: 250ms', '--motion-modal-exit-duration: 200ms', '--motion-drawer-enter-duration: 350ms', '--motion-drawer-exit-duration: 250ms', '--motion-drawer-opacity-enter-duration: 300ms', '--motion-drawer-opacity-exit-duration: 200ms', '--motion-page-duration: 300ms', '--motion-list-duration: 300ms', '--motion-list-stagger: 45ms']) {
+test('Motion for React is pinned and compatible with the existing React 18 app', () => {
+  assert.equal(pkg.dependencies.react, '^18.3.1');
+  assert.equal(pkg.dependencies['react-dom'], '^18.3.1');
+  assert.equal(pkg.dependencies.motion, '14.14.0');
+});
+
+test('React lifecycle transitions replace the global MutationObserver runtime', () => {
+  assert.ok(app.includes('AnimatePresence mode="wait"'));
+  assert.ok(app.includes('<motion.div key={tasksView}'));
+  assert.ok(app.includes("MotionConfig reducedMotion={appPreferences.reducedMotion ? 'always' : 'user'}"));
+  assert.ok(!main.includes('installUiMotion'));
+});
+
+test('task cards use layout-aware entrance motion without changing task identity', () => {
+  assert.ok(tasks.includes('<motion.article key={task.id} layout'));
+  assert.ok(tasks.includes('delay: index * 0.045'));
+});
+
+test('drawer keeps its existing RTL pointer gestures and adds staggered React motion', () => {
+  assert.ok(drawer.includes('shouldOpenRtlDrawer'));
+  assert.ok(drawer.includes('shouldCloseRtlDrawer'));
+  assert.ok(drawer.includes('<motion.nav'));
+  assert.ok(drawer.includes('<motion.aside'));
+  assert.ok(drawer.includes('gestureRef.current?.axis === \'horizontal\' ? 0'));
+  assert.ok(drawer.includes('whileTap={{ scale: 0.96 }}'));
+  assert.ok(drawerCss.includes('.sdt-drawer-layer .sdt-home-drawer {'));
+  assert.ok(drawerCss.includes('.sdt-drawer-link {'));
+  assert.equal((drawerCss.match(/animation: none !important;/g) || []).length >= 2, true);
+  const linkStart = drawerCss.indexOf('.sdt-drawer-link {');
+  const linkEnd = drawerCss.indexOf('\n}', linkStart);
+  const linkRule = drawerCss.slice(linkStart, linkEnd);
+  assert.ok(linkRule.includes('animation: none !important;'));
+  assert.equal((linkRule.match(/animation\s*:/g) || []).length, 1, 'Motion must be the only owner of drawer item animation');
+});
+
+test('task editor uses React-driven enter and exit states while retaining close lifecycle', () => {
+  assert.ok(editor.includes('setTimeout(() => setIsMounted(false)'));
+  assert.ok(editor.includes('animate={isClosing ? { opacity: 0, y: 6, scale: 0.97 }'));
+  assert.ok(editor.includes('<motion.div'));
+});
+
+test('shared motion tokens and OS reduced-motion CSS remain available to legacy surfaces', () => {
+  for (const token of ['--motion-micro-duration: 180ms', '--motion-modal-enter-duration: 250ms', '--motion-modal-exit-duration: 200ms', '--motion-drawer-enter-duration: 350ms', '--motion-drawer-exit-duration: 250ms', '--motion-page-duration: 300ms', '--motion-list-duration: 300ms']) {
     assert.ok(css.includes(token), `Missing motion token: ${token}`);
   }
-});
-
-test('motion animations use compositor-friendly transform and opacity only', () => {
-  assert.match(css, /transition-property: transform, opacity/);
-  assert.match(motion, /element\.animate\(frames, options\)/);
-  assert.match(motion, /transform: 'translate3d/);
-  assert.match(motion, /opacity: 0/);
-  assert.doesNotMatch(motion, /\b(?:width|height|top|left|margin)\s*:/);
-});
-
-test('reduced motion preference is respected by CSS and Web Animations API', () => {
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.match(motion, /prefersReducedMotion\(\)/);
-  assert.match(motion, /element\.dataset\.motionAnimated = 'true'/);
-});
-
-test('motion runtime is installed once from the app entry point', () => {
-  assert.match(main, /installUiMotion\(\)/);
-  assert.match(main, /motion-system\.css/);
-});
-
-test('task editor remains mounted for the 200ms exit transition', () => {
-  assert.match(editor, /setTimeout\(\(\) => setIsMounted\(false\)/);
-  assert.match(editor, /isClosing \? "is-closing"/);
-  assert.match(css, /\.sdt-task-editor\.is-closing/);
-  assert.match(css, /pharma-modal-out var\(--motion-modal-exit-duration\)/);
-  assert.doesNotMatch(motion, /const POPUP_SELECTOR = .*sdt-task-editor/);
-});
-
-test('navigation drawer uses the specified asymmetric open and close timing', () => {
-  assert.match(drawer, /var\(--motion-drawer-enter-duration\)/);
-  assert.match(drawer, /var\(--motion-drawer-exit-duration\)/);
-  assert.match(drawer, /var\(--motion-drawer-opacity-enter-duration\)/);
-  assert.match(css, /--motion-drawer-ease: cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 });

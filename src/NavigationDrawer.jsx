@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import './navigation-drawer.css';
 import { shouldCloseRtlDrawer, shouldOpenRtlDrawer } from './drawer-gesture.js';
 import {
@@ -168,7 +169,6 @@ export default function NavigationDrawer({
   if (!visible) return null;
 
   const width = widthRef.current;
-  const panelTransform = open || edgeDragging ? `translate3d(${dragX}px,0,0) scale(1)` : `translate3d(calc(100% + ${dragX}px),0,0) scale(.985)`;
   const close = () => {
     if (suppressClickRef.current) return;
     onOpenChange(false);
@@ -189,7 +189,7 @@ export default function NavigationDrawer({
   return (
     <div className="sdt-drawer-layer" dir="rtl" data-no-pull-refresh>
       <button type="button" className="sdt-drawer-backdrop" aria-label="إغلاق القائمة الجانبية" onClick={close} />
-      <aside
+      <motion.aside
         ref={panelRef}
         tabIndex={-1}
         data-drawer-panel
@@ -197,7 +197,17 @@ export default function NavigationDrawer({
         aria-modal="true"
         aria-label="القائمة الرئيسية"
         className={`sdt-home-drawer ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'}`}
-        style={{ width: `min(88vw, 370px)`, transform: panelTransform, opacity: open || edgeDragging ? 1 : 0, transition: gestureRef.current?.axis === 'horizontal' ? 'none' : `transform ${open ? 'var(--motion-drawer-enter-duration)' : 'var(--motion-drawer-exit-duration)'} var(--motion-drawer-ease), opacity ${open ? 'var(--motion-drawer-opacity-enter-duration)' : 'var(--motion-drawer-opacity-exit-duration)'} ${open ? 'var(--motion-drawer-ease)' : 'var(--motion-modal-exit-ease)'}` }}
+        initial={{ x: '100%', opacity: 0 }}
+        animate={{
+          x: open ? dragX : edgeDragging ? `calc(100% - ${Math.abs(Math.min(0, dragX))}px)` : '100%',
+          opacity: open || edgeDragging ? 1 : 0,
+        }}
+        transition={{
+          type: 'tween',
+          duration: gestureRef.current?.axis === 'horizontal' ? 0 : open ? 0.35 : 0.25,
+          ease: open ? [0.22, 1, 0.36, 1] : 'easeIn',
+        }}
+        style={{ width: 'min(88vw, 370px)' }}
       >
         <header className="sdt-drawer-header">
           <div className="sdt-drawer-brand">
@@ -213,16 +223,16 @@ export default function NavigationDrawer({
           </button>
         </header>
         <div className="sdt-drawer-section-label">التنقل والخدمات</div>
-        <nav className="sdt-drawer-nav" aria-label="روابط القائمة الرئيسية">
+        <motion.nav className="sdt-drawer-nav" aria-label="روابط القائمة الرئيسية" initial="hidden" animate="visible" variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.045, delayChildren: 0.06 } } }}>
           {items.map(({ label, description, icon: Icon, action, hasUnread }, index) => (
-            <button key={label} type="button" aria-label={hasUnread ? (label === 'مركز الإشعارات' ? `${label}، ${unreadNotificationCount} إشعار غير مقروء` : `${label}، يتوفر تحديث`) : label} onClick={action} style={{ '--drawer-index': index }} className="sdt-drawer-link">
+            <motion.button key={label} type="button" aria-label={hasUnread ? (label === 'مركز الإشعارات' ? `${label}، ${unreadNotificationCount} إشعار غير مقروء` : `${label}، يتوفر تحديث`) : label} onClick={action} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, delay: index * 0.045, ease: [0.16, 1, 0.3, 1] }} whileTap={{ scale: 0.96 }} style={{ '--drawer-index': index }} className="sdt-drawer-link">
               <span className="sdt-drawer-link-icon"><Icon className="h-5 w-5" /></span>
               <span className="sdt-drawer-link-copy"><strong>{label}</strong><small>{description}</small></span>
               {hasUnread && <span className="sdt-unread-dot" aria-hidden="true" />}
               <ChevronLeft className="sdt-drawer-chevron" aria-hidden="true" />
-            </button>
+            </motion.button>
           ))}
-        </nav>
+        </motion.nav>
         <footer className="sdt-drawer-footer">
           <span className="sdt-drawer-footer-symbol" aria-hidden="true">⚕</span>
           <div>
@@ -230,7 +240,7 @@ export default function NavigationDrawer({
             <p>اسحب القائمة إلى اليمين لإغلاقها</p>
           </div>
         </footer>
-      </aside>
+      </motion.aside>
     </div>
   );
 }

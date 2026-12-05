@@ -523,3 +523,55 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - لم يتم نشر OTA أو GitHub Release أو Vercel production أو إشعارات FCM. لم تتغير خدمات Firebase/Supabase أو بيانات المستخدمين أو Package ID.
 - المتبقي: اختبار تثبيت وتشغيل على هاتف Android فعلي، والتحقق من التفاعلات والحركة عملياً. لا يوجد قياس FPS فعلي ولا ادعاء بتحقيق 60fps.
 - ملاحظة مراجعة: motion runtime يستهدف عناصر الصفحات والبطاقات والـtooltips/listboxes عبر selectors موجودة في المصدر؛ التغطية البصرية والسلوكية لكل شاشة تحتاج QA يدوي قبل إعلان اكتمال جميع الانتقالات.
+
+
+## Motion for React integration — active development (2026-12-05)
+- Branch: `feature/motion-react-integration-2026-12`, based on verified motion-system source commit `bc0882d93669824482cfea21ea995976d3491674`.
+- Added the MIT-licensed `motion` package pinned to `14.14.0`; the application remains on React `18.3.1`.
+- Replaced the global MutationObserver/WAAPI runtime with React-owned transitions for Tasks/Focus page changes, task-card layout/entrance, drawer-link stagger and task-editor enter/exit. Existing RTL drawer pointer gesture handlers and close/focus management remain intact.
+- `MotionConfig` follows the OS reduced-motion preference and the app's own reduced-motion setting. Shared CSS timing tokens remain for the drawer and legacy surfaces.
+- No Firebase, Firestore, Supabase, user data, Package ID, Android version, OTA manifest, or production settings were changed.
+- GitHub Actions run #567 / `47557397758` على commit `5bada0b1220760ded4f8ad4d0df6cbd79c3c7d70`: اكتمل بنجاح؛ الاختبارات، تدقيق الاعتماديات، Vite build، Capacitor sync، Gradle signed release APK، فحص APK والتوقيع، ورفع APK وأرشيف المصدر نجحت.
+- APK artifact ID `15948556850` (archive SHA-256 `d11635296095ee5ec272bf1988e546ec5b94222d46dc4ad4be753737482056b9`); source artifact ID `15948751359` (archive SHA-256 `d3207d8dee868173a975145c8cd792f34fbc1efb2df2f1ebda2d8e9160a96b43`). APK SHA-256: `96e112d257261011ebe60fc3f3b932b9f28ee323cecc04503538ab35384ea6c7`.
+- تحقق CI من APK Signature Scheme v2 وبصمة شهادة الإنتاج، Package ID `com.study.dailytasks`، versionName `0.24.14`، versionCode `1003254`، وSDK target 35. لم يتم اختبار التثبيت أو التشغيل على هاتف/محاكي فعلي.
+- فحص Vercel ما زال يعرض build-rate-limit؛ لم يُنشر أي تحديث عبر Vercel. لا OTA أو GitHub Release أو دمج أو نشر رسمي. PR #11 ما زال Draft ومفتوحاً.
+
+
+## CI follow-up — Motion for React integration
+- PR #11: https://github.com/mohammaad2005123o-svg/study-daily-tasks/pull/11 (Draft; base is the existing motion-system development branch).
+- Run #564 / `47557041233` reached the existing drawer-scope test and failed because that test required a literal `<button>` tag. The implementation changed the element to `motion.button` while preserving its button semantics and callback; the stale test assertion was updated in commit `64129dfd582e4751d215d9a8343b7b53e5aa6c79`.
+- Run #565 / `47557170020` أُلغي قبل اكتمال التحقق، ولا يُستخدم كدليل نجاح. التشغيل النهائي Run #567 / `47557397758` اكتمل بنجاح كما هو موثق أعلاه.
+- Vercel check currently reports the project's deployment build-rate limit; no Vercel deployment was attempted or published from this branch.
+- No APK, OTA, GitHub Release, production deployment, or merge has been made from this branch.
+
+
+## Motion drawer follow-up — CSS animation ownership fix (2026-12-05)
+- أثناء مراجعة CSS بعد نجاح APK، ظهر تعارض وراثي: قواعد keyframes القديمة في `index.css` كانت ما تزال تستهدف `.sdt-home-drawer` و`.sdt-drawer-link`، وقد تتغلب على transform/opacity التي يديرها Motion.
+- عولج السبب في `src/navigation-drawer.css` بتعطيل keyframes القديمة داخل طبقة القائمة فقط، لتصبح حركات اللوحة والروابط مملوكة لـ Motion for React.
+- أضيفت assertions تمنع عودة التعارض في `tests/ui-motion.test.js`.
+- commits: `1035fc21a25d08842f5484e851b4174e0091e70a` (CSS) ثم `3603f37621420ae3ecfa825de1d8224d255f3e79` و`dd67e86664785ba308cd0140133cd7f9c0104117` (tests).
+- تحقق محلي من ملفات المصدر المحدثة: 10/10 اختبارات مستهدفة للقائمة والحركة نجحت باستخدام Node 22. لم يُنفذ Vite build أو Android build بعد هذا التصحيح؛ APK السابق مبني من commit أقدم ولا يحتوي إصلاح CSS هذا.
+- يجب إعادة تشغيل CI وبناء APK جديد قبل استخدامه للاختبار على الهاتف. لم يتغير إصدار Android أو Package ID، ولا توجد تغييرات بيانات أو خدمات أو نشر.
+
+
+## Motion drawer regression follow-up (2026-12-05)
+- Follow-up commits: `7fccd870add45402c0a97f1ffd8a5e59cce49247` removes the legacy `animation` and `animation-delay` declarations from the drawer-link rule; `1da8bc5a2ed313f17d7d374cff2bf745c53f687c` strengthens the regression test so the drawer-link rule cannot override Motion for React.
+- Root cause: the previous `animation: none !important` declaration was followed by a second `animation: sdt-drawer-item-in ...` declaration in the same CSS rule. The latter re-enabled the legacy keyframes and could compete with Motion transforms/opacity. The conflicting declarations are now removed.
+- Local verification against the updated source snapshot: `node --test tests/*.test.js` passed 44/44. This is a Node unit-test result only; it is not a Vite build, Android build, APK verification, emulator test, or physical-device test.
+- Latest branch head: `1da8bc5a2ed313f17d7d374cff2bf745c53f687c`. GitHub Actions returned no push or pull_request run for this SHA at the time of inspection. No new APK exists for this fix.
+- No Firebase/Supabase production data, schemas, identities, secrets, Android package ID, or release versions were changed. PR #11 remains draft and unmerged.
+
+
+## CI regression-test correction (2026-12-05)
+- Android workflow run #572 (`47558599924`) checked out commit `1da8bc5a2ed313f17d7d374cff2bf745c53f687c` and failed at the new drawer CSS assertion: the test's regular expression was over-escaped and therefore did not capture the CSS rule. All 43 other tests passed; the failure was in the assertion implementation, not an application runtime failure.
+- Corrected the test to locate the `.sdt-drawer-link` block by string boundaries and assert exactly one `animation` declaration (the intentional `animation: none !important`). Commit: `1369f1745bf720cfbc0171541bbe9d8cf5cc9550`.
+- Local complete Node suite after correction: 44/44 passed. GitHub Actions run #573 (`47558759371`) is now building this exact commit; final outcome and APK artifacts remain pending until the workflow completes.
+
+
+## Android CI and APK verification completed (2026-12-05)
+- GitHub Actions run #573 / `47558759371` succeeded on app-code commit `1369f1745bf720cfbc0171541bbe9d8cf5cc9550`. Passed: dependency install, Firestore/UID wiring checks, push API syntax, preferences tests, full Node suite (44/44), npm audit, content validators, sound generation, Vite production build, Capacitor Android generation/sync, and Gradle signed release APK build.
+- APK verification passed: ZIP integrity, DEX and manifest presence, Package ID `com.study.dailytasks`, versionName `0.24.14`, versionCode `1003254`, minSdk 26, targetSdk 35, APK Signature Scheme v2, and production certificate SHA-256 `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- APK artifact ID `15948753946`, workflow artifact digest SHA-256 `0e2e1b0c5c04458dc5274fd87fcf140f74adb4c03b59c0836292bb3f4a55cd01`; extracted APK SHA-256 `1bacaf2f70e97341897d4ceabe15696ec170714a3c88d869175a85d85fcf17a9`.
+- Source artifact ID `15948694017`; artifact digest SHA-256 `89dfbecd1f08d8fb57aa86eddfcc2f015482848f599ac6a8499ac888fb0c8527`; inner source ZIP SHA-256 `591a2f5a7cbb1642fd55b25364cd0ab3fd924503d46712197d1a0f4022fc3d66`.
+- Artifacts were downloaded and ZIP integrity checked locally. This confirms CI APK packaging/signature checks, not installation or interaction on a physical device/emulator. No FPS claim is made.
+- Run #573 did not publish a GitHub Release/OTA: the workflow's release step was skipped on this development branch. PR #11 remains Draft/unmerged. The run's app code is commit `1369f174...`; subsequent branch commits only update project documentation/PR description.

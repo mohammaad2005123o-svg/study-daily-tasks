@@ -410,3 +410,42 @@
 - لا يوجد نشر OTA أو GitHub Release أو Vercel production أو دمج إلى main/release. خطوة النشر المباشر تخطّيت على فرع التطوير. لم تتغير بيانات Firebase/Supabase أو Package ID أو مفاتيح الإنتاج.
 - لم يتم تثبيت APK على محاكي أو هاتف فعلي؛ لا يمكن تأكيد سلاسة 60fps أو الأداء اللمسي ميدانياً حتى إجراء اختبار جهاز.
 - CI: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47555420505
+
+
+## 2026-12-05 | Motion for React migration (غير منشور)
+- فرع التطوير: `feature/motion-react-integration-2026-12`، مبني على مصدر الحركة الموثق `0.24.14` دون تغيير أرقام الإصدار.
+- تثبيت مكتبة `motion@14.14.0` (MIT) مع React 18.3.1؛ استبدال runtime العام المعتمد على MutationObserver بانتقالات React في تبديل المهام/التركيز وبطاقات المهام والقائمة الجانبية ومحرر المهمة.
+- الحفاظ على منطق السحب RTL وإدارة التركيز وإغلاق القائمة، مع احترام إعداد تقليل الحركة داخل التطبيق وتفضيل النظام.
+- لا تغييرات على Package ID أو Firebase/Supabase أو بيانات المستخدمين أو إصدار Android أو OTA. لا يوجد APK جديد أو نشر أو دمج.
+- GitHub Actions run #567 / `47557397758` اكتمل بنجاح على commit `5bada0b1220760ded4f8ad4d0df6cbd79c3c7d70`: اختبارات Node، تدقيق الاعتماديات، Vite build، Capacitor sync، Gradle release build، فحص سلامة APK والتوقيع، ورفع الأرشيفين.
+- Android: versionName `0.24.14`، versionCode `1003254`، Package ID `com.study.dailytasks`، targetSdk 35. بصمة شهادة الإنتاج مطابقة، وAPK Signature Scheme v2 verified.
+- APK artifact ID `15948556850`؛ SHA-256 للأرشيف `d11635296095ee5ec272bf1988e546ec5b94222d46dc4ad4be753737482056b9`؛ SHA-256 للـAPK `96e112d257261011ebe60fc3f3b932b9f28ee323cecc04503538ab35384ea6c7`.
+- Source artifact ID `15948751359`؛ SHA-256 `d3207d8dee868173a975145c8cd792f34fbc1efb2df2f1ebda2d8e9160a96b43`.
+- لم يتم اختبار التثبيت والتشغيل على هاتف أو محاكي فعلي، ولا توجد قياسات FPS. PR #11 ما زال Draft وغير مدموج؛ لا OTA أو GitHub Release أو نشر رسمي.
+
+
+## Motion drawer follow-up — CSS animation ownership fix (2026-12-05)
+- أثناء مراجعة CSS بعد نجاح APK، ظهر تعارض وراثي: قواعد keyframes القديمة في `index.css` كانت ما تزال تستهدف `.sdt-home-drawer` و`.sdt-drawer-link`، وقد تتغلب على transform/opacity التي يديرها Motion.
+- عولج السبب في `src/navigation-drawer.css` بتعطيل keyframes القديمة داخل طبقة القائمة فقط، لتصبح حركات اللوحة والروابط مملوكة لـ Motion for React.
+- أضيفت assertions تمنع عودة التعارض في `tests/ui-motion.test.js`.
+- commits: `1035fc21a25d08842f5484e851b4174e0091e70a` (CSS) ثم `3603f37621420ae3ecfa825de1d8224d255f3e79` و`dd67e86664785ba308cd0140133cd7f9c0104117` (tests).
+- تحقق محلي من ملفات المصدر المحدثة: 10/10 اختبارات مستهدفة للقائمة والحركة نجحت باستخدام Node 22. لم يُنفذ Vite build أو Android build بعد هذا التصحيح؛ APK السابق مبني من commit أقدم ولا يحتوي إصلاح CSS هذا.
+- يجب إعادة تشغيل CI وبناء APK جديد قبل استخدامه للاختبار على الهاتف. لم يتغير إصدار Android أو Package ID، ولا توجد تغييرات بيانات أو خدمات أو نشر.
+
+
+## 2026-12-05 | Motion for React drawer animation regression fix (QA branch only)
+- Branch: `feature/motion-react-integration-2026-12`; PR #11 remains Draft and unmerged.
+- Commits: `7fccd870add45402c0a97f1ffd8a5e59cce49247` removes conflicting legacy drawer-item keyframes; `1da8bc5a2ed313f17d7d374cff2bf745c53f687c` adds a regression assertion that Motion is the sole owner of drawer-item animation.
+- Version: unchanged at package/Web candidate `0.24.14`; no Android versionName/versionCode or OTA release was created for this CSS/test-only correction.
+- Verification: full local Node suite passed 44/44 against the corrected source snapshot. No new Vite/Android build or APK signature/manifest verification has yet been performed for these commits; no emulator or physical-device test is claimed.
+- CI: no GitHub Actions push or pull_request run was returned for commit `1da8bc5a2ed313f17d7d374cff2bf745c53f687c` when checked. The previously successful APK artifact predates this correction and must not be used as proof of the fix.
+
+
+## 2026-12-05 | Motion for React drawer CSS fix — CI verified (غير منشور)
+- CI run #573 / `47558759371` succeeded on app-code commit `1369f1745bf720cfbc0171541bbe9d8cf5cc9550`.
+- Passed 44/44 Node tests, npm audit, Vite production build, Capacitor sync, signed Gradle APK build, APK archive/DEX/manifest checks, and signature verification.
+- Android APK metadata: versionName `0.24.14`; versionCode `1003254`; Package ID `com.study.dailytasks`; minSdk 26; targetSdk 35.
+- Production signing certificate SHA-256: `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`; APK Signature Scheme v2 verified.
+- APK artifact ID `15948753946`; ZIP artifact digest `0e2e1b0c5c04458dc5274fd87fcf140f74adb4c03b59c0836292bb3f4a55cd01`; extracted APK SHA-256 `1bacaf2f70e97341897d4ceabe15696ec170714a3c88d869175a85d85fcf17a9`.
+- Source artifact ID `15948694017`; artifact digest `89dfbecd1f08d8fb57aa86eddfcc2f015482848f599ac6a8499ac888fb0c8527`; source ZIP SHA-256 `591a2f5a7cbb1642fd55b25364cd0ab3fd924503d46712197d1a0f4022fc3d66`.
+- No Android version increment was made because the correction is CSS/test-only. This is a QA artifact, not an official release; no OTA, GitHub Release, production deployment, or merge occurred. Physical-device/emulator testing remains outstanding.
