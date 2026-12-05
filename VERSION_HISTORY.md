@@ -56,7 +56,7 @@
 ## إعداد البناء الحالي
 - package.json version: `0.24.0` (رقم المشروع المعروض: `0.24`).
 - Capacitor OTA version: `0.24.0`.
-- Android versionCode للنسخة الجديدة: `1003240`، أعلى من قيمة النسخة السابقة `1.3.14` وهي `1003014`.
+- يرد في السجل التاريخي رقم Android versionCode `1003240` للنسخة الجديدة، لكنه غير مثبت بسجل بناء متاح. سجل GitHub Actions المرجعي الموثق للنسخة `1.3.14` أثبت `versionCode 1003014`. لذلك يُعامل `1003240` كقيمة غير متحققة ولا يُستخدم قبل فحص APK/Gradle المقابل.
 - Android applicationId: `com.study.dailytasks`.
 - مصدر النسخة المرجعية: `e8b46a07b1db097796d8a31afc88ba3df15da4eb`.
 - بناء APK الأصلي الناجح: GitHub Actions run `47339076373`.
