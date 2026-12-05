@@ -250,11 +250,12 @@
   outline-offset: 2px;
 }
 .sdt-drawer-layer .sdt-home-drawer {
-  animation: sdt-drawer-panel-arrive 280ms cubic-bezier(.18,.82,.24,1) both !important;
+  /* Animate opacity only: transform is owned by the live drag gesture. */
+  animation: sdt-drawer-panel-fade 180ms ease-out both !important;
 }
-@keyframes sdt-drawer-panel-arrive {
-  from { opacity: .72; transform: translate3d(18px,0,0) scale(.985); }
-  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+@keyframes sdt-drawer-panel-fade {
+  from { opacity: .72; }
+  to { opacity: 1; }
 }
 .sdt-drawer-layer .sdt-drawer-backdrop {
   transition: opacity 220ms ease, backdrop-filter 220ms ease;
@@ -262,4 +263,19 @@
 @media (prefers-reduced-motion: reduce) {
   .sdt-drawer-layer .sdt-home-drawer { animation: none !important; }
   .sdt-drawer-layer .sdt-drawer-backdrop { transition: none; }
+}
+
+
+/* Compact back control mirrors the navigation direction in RTL. */
+.sdt-back-control {
+  color: #7047b8;
+  border-color: rgba(201,154,50,.32);
+}
+.sdt-back-control:active {
+  transform: translateX(2px) scale(.94);
+}
+.sdt-glass-control svg {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
 }
