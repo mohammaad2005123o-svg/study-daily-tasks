@@ -165,10 +165,8 @@ export default function NavigationDrawer({
   };
 
   const items = [
-    { label: 'نظرة عامة', icon: LayoutDashboard, action: () => navigate('home') },
+    { label: 'الرئيسية', icon: LayoutDashboard, action: () => navigate('home') },
     { label: 'المهام والتركيز', icon: CheckSquare, action: () => navigate('tasks') },
-    { label: 'صندوق الوارد', icon: Inbox, action: () => navigate('tasks') },
-    { label: 'التقويم والجدول', icon: CalendarDays, action: () => navigate('tasks') },
     { label: 'المكتبة الصيدلانية', icon: BookOpen, action: () => navigate('pharmacy') },
     { label: 'مركز الإشعارات', icon: Bell, action: () => { onOpenChange(false); onNotifications?.(); } },
     { label: 'التحديثات', icon: DownloadCloud, action: () => { onOpenChange(false); onUpdates?.(); } },
@@ -197,8 +195,8 @@ export default function NavigationDrawer({
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold tracking-[.22em] text-indigo-500">PHARMA PLUS</p>
-            <h2 className="mt-1 text-xl font-black">مساحة دراستك</h2>
-            <p className="mt-1 text-xs opacity-60">كل يوم أوضح، وكل خطوة محسوبة</p>
+            <h2 className="mt-1 text-xl font-black">لوحة التحكم</h2>
+            <p className="mt-1 text-xs opacity-65">وصول منظم إلى أدواتك الأساسية</p>
           </div>
           <button type="button" onClick={() => onOpenChange(false)} className="grid h-10 w-10 place-items-center rounded-xl border border-current/10" aria-label="إغلاق القائمة">
             <X className="h-5 w-5" />
