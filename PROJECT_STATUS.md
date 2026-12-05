@@ -5,8 +5,8 @@ Updated: 2026-12-05
 ## Working state
 
 - Repository: `mohammaad2005123o-svg/study-daily-tasks`
-- Active work branch: `redesign/pharma-plus-product-rebuild-2026-12`
-- Base: `feature/supabase-firebase-backups`
+- Active work branch: `redesign/holistic-ui-motion-audio-2026-12`
+- Base: `redesign/pharma-plus-product-rebuild-2026-12` at `ddb950fb6782d8e5afda83f9a22e017e2dfa6864`
 - Package version observed on base: `0.24.2`
 - Android package ID known from existing settings/push registration: `com.study.dailytasks` (must still be verified from APK manifest before release).
 
@@ -319,3 +319,20 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - تمت مراجعة مسار صوت المؤقت: نبضة `digital-tick` كل ثانية تعمل في الواجهة غير الأصلية عندما يكون الصوت مفعلاً، بينما لا يتم تقليدها داخل Android Native؛ أصوات الخلفية/الشاشة المقفلة تبقى ضمن خدمة Android الأصلية ولا نثبت نجاحها دون اختبار جهاز.
 - تم تأكيد أن معادلة Android لهذه النسخة تعطي Version Code مستهدفاً `1003245` لـ `0.24.5`.
 - لا يزال سجل CI لنسخة 0.24.5 غير متاح في التحقق الحالي؛ أحدث بناء موثق هو 0.24.4، لذلك لا يوجد APK 0.24.5 مؤكد للتسليم بعد.
+
+
+## إعادة الهندسة الشاملة — تحديث 2026-12-05
+- فرع العمل الحالي: `redesign/holistic-ui-motion-audio-2026-12`، أُنشئ من رأس فرع إعادة التصميم السابق `ddb950fb6782d8e5afda83f9a22e017e2dfa6864`.
+- تمت مراجعة آخر 10 commits للفرع الأساسي، وهي تشمل معالجة ارتفاع الشاشات الصغيرة ومراجعة صوت المؤقت وتوثيق QA.
+- تم تنفيذ الدفعة الأولى في الشاشة الرئيسية والقائمة الجانبية:
+  - نقل روابط الإشعارات والتحديثات والإعدادات إلى القائمة الجانبية، وإزالة أزرارها من الشريط العلوي.
+  - وضع زر التواصل بجانب تبديل الثيم، وتحديث زر الدخول للمهام إلى «ابدأ بتنظيم وقتك».
+  - حذف اختصارات صندوق الوارد والتقويم التي لم تكن تفتح وجهات مستقلة.
+  - إضافة زر زجاجي للشريط العلوي، وخلفية ضبابية للقائمة، ولوحة خضراء/ذهبية، وحركة دخول متتابعة.
+- الملفات المعدلة: `src/App.jsx`, `src/NavigationDrawer.jsx`, `src/navigation-drawer.css`, `package.json`, `capacitor.config.ts`, `.github/workflows/android-apk.yml`.
+- لم تتغير Firebase أو Firestore أو Supabase أو RLS أو UID أو Package ID أو مفاتيح الإنتاج.
+- تمت مراجعة سجل البناء السابق: GitHub Actions run `47488283323` نجح على الفرع الأساسي لإصدار `0.24.5`، وArtifact ID `15919278480`. هذا الدليل يخص النسخة الأساسية قبل تعديلات هذا الفرع، وليس بناء هذه التعديلات.
+- الإصدار التالي المخصص للمعاينة: Web `0.24.6`، OTA config `0.24.6`، وAndroid versionCode المستهدف وفق معادلة workflow هو `1003246`. لم يُثبت بعد داخل APK.
+- حالة بناء هذا الفرع: لم يتم تشغيل/إتمام CI لهذا الفرع حتى تحديث هذا السجل. لم يتم اختبار الواجهة على محاكي أو هاتف حقيقي.
+- لم يتم نشر OTA أو GitHub Release أو نشر Vercel إنتاجي أو دمج إلى `main`/فروع الإصدار.
+- المتبقي: بناء 0.24.6 والتحقق من APK والتوقيع وPackage ID وVersion Name/Code، ثم اختبار القائمة والثيم واللمس والتمرير على أجهزة فعلية، وبعدها مواصلة هندسة المهام والتركيز والصوت والتحديثات.
