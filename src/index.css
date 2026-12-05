@@ -321,3 +321,58 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 @media(prefers-reduced-motion:reduce) {
   .sdt-home-hero,.sdt-quick-action,.sdt-module-card,.sdt-home-drawer-redesign { animation:none!important; transition:none!important; }
 }
+
+
+/* STABILITY HOTFIX — avoid scroll-linked animation and layout transforms on Android WebView. */
+@supports (animation-timeline: view()) {
+  :where(main, [role="dialog"], [class*="overflow-y-auto"], [class*="overflow-auto"]) :where(article, li, [role="listitem"]) {
+    animation: none !important;
+    animation-timeline: auto !important;
+    translate: none !important;
+    opacity: 1 !important;
+  }
+}
+:where(main, [role="dialog"], [class*="overflow-y-auto"], [class*="overflow-auto"]) {
+  scroll-behavior: auto !important;
+  scrollbar-gutter: auto;
+}
+:where(main, [role="dialog"], [class*="overflow-y-auto"], [class*="overflow-auto"]) :where(article, li, [role="listitem"]) {
+  animation: none !important;
+  translate: none !important;
+  transform: none;
+}
+button, a, [role="button"] {
+  transition: background-color .14s ease, border-color .14s ease, color .14s ease !important;
+  transform: none;
+}
+button:active, a:active, [role="button"]:active {
+  transform: none !important;
+}
+button:active svg, a:active svg, [role="button"]:active svg,
+button:active .sdt-icon-motion {
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+svg { transition: none !important; }
+.sdt-workspace-pane-active, .sdt-page-enter, .sdt-home-reveal,
+.sdt-home-content, .sdt-home-card-one, .sdt-home-card-two {
+  animation: none !important;
+  will-change: auto !important;
+}
+.sdt-drawer-backdrop, .sdt-home-drawer-redesign {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+@media (max-width: 768px) {
+  html, body, #root { scroll-behavior: auto !important; }
+  button, a, [role="button"] { transition: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
