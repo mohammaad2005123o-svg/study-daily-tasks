@@ -211,3 +211,14 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - نجحت: تثبيت الاعتماديات، قواعد Firestore/UID، صياغة Push APIs، جميع اختبارات Node، npm audit، التحقق من مكتبة الأسئلة والمواد، توليد الأصوات، Vite build، توليد مشروع Android، إعداد موارد الصوت، إعداد Firebase Android، فرض minSdk 26، تثبيت Native Downloads bridge، ضبط إصدار Android، فحص وجود release، Capacitor sync، وتجهيز مفتاح التوقيع الأصلي.
 - المرحلة الحالية: `Build signed release APK` قيد التنفيذ. لم تبدأ بعد مراحل التحقق من manifest/signature ورفع artifact.
 - لا يوجد APK مثبت أو artifact متحقق منه حتى الآن. لا OTA ولا نشر رسمي.
+
+
+## Verified Android APK artifact | 2026-12-05
+- GitHub Actions run #396 / `47482382663` اكتمل بنجاح، وجميع خطوات البناء والتحقق والرفع انتهت بنجاح.
+- APK: `study_ByOrabi-APK`, artifact ID `15917375212`, الحجم المضغوط 8,293,637 bytes، مدة الاحتفاظ حتى 2027-01-04.
+- مصدر APK: commit `903d5e889c6e24bdc3d35c54aefa5dc15874ceb5` على فرع `redesign/pharma-plus-product-rebuild-2026-12`.
+- SHA-256 للملف APK نفسه: `03badc1d080cf4e6e6173ad3c993b0e43e33ab4c01c314406081bede0a600355`.
+- SHA-256 لأرشيف artifact ZIP: `fbf786b1b38db1a26a5c2fdc7e446796202a3cbcce6f882b2db1a53109c2cde7`.
+- تحقق workflow من APK archive وDEX وPackage ID ومدى SDK والحجم والتوقيع المثبت production signer. Package ID: `com.study.dailytasks`; versionName: `0.24.2`; versionCode: `1003242`; targetSdk: `35`; minSdk enforced at `26`. اسم التطبيق في manifest: `نبض الصيدلة`.
+- خطوة Publish direct APK download تم تخطيها؛ المتاح حالياً هو artifact عبر صفحة GitHub Actions، وليس GitHub Release عاماً.
+- لم يتم تثبيت APK على هاتف أو محاكي، ولم يتم اختبار التحديث فوق بيانات مستخدم فعلية. لا OTA ولا نشر رسمي.
