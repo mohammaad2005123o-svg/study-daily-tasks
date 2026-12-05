@@ -10,7 +10,7 @@ export default function FocusWorkspace({
   focusDuration, breakDuration, showTimerSettings, setShowTimerSettings, TimerSettingsPanel,
   handleApplyTimerSettings, timerProgressPercent, formattedTimer, linkedTaskId, setLinkedTaskId,
   isTimerRunning, handleToggleTimerRunning, handleResetTimer, handleManualLogTimer,
-  soundEnabled, setSoundEnabled, playStudySound, notificationPermission,
+  soundEnabled, setSoundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode, playStudySound, notificationPermission,
   enableStudyNotifications, reminderEnabled, setReminderEnabled, reminderTime,
   setReminderTime, saveDailyReminder
 }) {
@@ -83,6 +83,8 @@ export default function FocusWorkspace({
       {toolsOpen && <div className="sdt-v2-tools-overlay" role="dialog" aria-label="أدوات التركيز">
         <div className="sdt-v2-tools-card"><div className="sdt-v2-settings-heading"><strong>إعدادات التجربة</strong><button type="button" onClick={() => setToolsOpen(false)} aria-label="إغلاق"><X size={18}/></button></div>
           <div className="sdt-v2-tool-row"><span><AudioLines size={17}/> صوت النبض والتنبيهات</span><button type="button" role="switch" aria-checked={soundEnabled} onClick={() => setSoundEnabled(value => !value)}>{soundEnabled ? <Volume2 size={16}/> : <VolumeX size={16}/>} {soundEnabled ? 'مفعّل' : 'مكتوم'}</button></div>
+          <div className="sdt-v2-tool-row"><span><Clock3 size={17}/> ساعة Tick-Tock</span><span className={clockSoundEnabled && soundEnabled ? 'text-emerald-500' : 'opacity-55'}>{clockSoundEnabled && soundEnabled ? (clockSoundMode === 'mechanical' ? 'ميكانيكية' : 'رقمية') : 'متوقفة'}</span></div>
+          <p className="text-[10px] leading-5 opacity-60">تعمل الساعة أثناء بقاء التطبيق مفتوحاً والمؤقت نشطاً فقط.</p>
           <div className="sdt-v2-tool-row"><span><BellRing size={17}/> إشعارات نهاية الجلسة</span><button type="button" onClick={enableStudyNotifications}>{notificationPermission === 'granted' ? <Check size={16}/> : <BellRing size={16}/>} {notificationPermission === 'granted' ? 'مفعّلة' : 'تفعيل'}</button></div>
           <div className="sdt-v2-reminder"><div><CalendarClock size={17}/><span>تذكير يومي</span></div><label><input type="checkbox" checked={reminderEnabled} onChange={event => setReminderEnabled(event.target.checked)}/> تفعيل</label><input aria-label="وقت التذكير اليومي" type="time" value={reminderTime} onChange={event => setReminderTime(event.target.value)}/><button type="button" onClick={saveDailyReminder}>حفظ</button></div>
           <div className="sdt-v2-sound-preview"><button type="button" onClick={() => playStudySound('focus')}><Play size={14}/> معاينة صوت التركيز</button><button type="button" onClick={() => playStudySound('task')}><BadgeCheck size={14}/> معاينة الإنجاز</button></div>
