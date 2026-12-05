@@ -101,3 +101,16 @@
 - بدأ GitHub Actions run رقم `47480051968` (run #362). لا يُسجل هذا كإصدار ناجح حتى يكتمل بناء APK والتحقق من التوقيع والبيانات ورفع artifact.
 - يظل النشر المباشر إلى GitHub Releases مقصوراً على `main` و`stady_by_orabi_0.1`; فرع إعادة التصميم لا ينشر إصداراً رسمياً.
 - لم يتم تغيير مفتاح التوقيع أو أسرار GitHub أو Package ID أو Firebase أو Supabase، ولم يتم إرسال إشعارات أو نشر OTA.
+
+
+## 2026-12-05 | Android APK 0.24.2 (بناء فرع تطوير، غير منشور رسمياً)
+- الفرع: `redesign/stady-pharma-premium-ui-2026-12`.
+- Commit SHA: `d30e1609cb8ccacc58ab618797cfb8709fc6d92d`.
+- GitHub Actions workflow run #362 / ID `47480051968`: نجاح كامل لخطوات البناء والتحقق ورفع artifact.
+- Native Android: versionName `0.24.2`، versionCode `1003242`، Package ID `com.study.dailytasks`، اسم التطبيق المثبت `نبض الصيدلة`، min SDK 26، target SDK 35، compile SDK 35.
+- Artifact `study_ByOrabi-APK`، ID `15915389524`، الحجم 8,286,835 bytes، انتهاء الاحتفاظ 2027-01-04. SHA-256 للأرشيف `cdbcf42d8214f15fe024e8e8eef5161677d6b4366b9dbbfded1137231491f3bd`.
+- ملف APK داخل الأرشيف: `app-release.apk`، الحجم 8,926,001 bytes، SHA-256 `ed678c1c3795a003022014079f5d312411d5fe8f28c8956c1338ef3dec0f1456`، واختبار سلامة ZIP نجح.
+- التوقيع: APK Signature Scheme v2 صالح؛ بصمة شهادة SHA-256 `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5` مطابقة للبصمة المثبتة في workflow.
+- فحوص CI نجحت: Firestore UID ownership/rules wiring، Push API syntax، preferences/migration tests، dependency audit، مكتبات المحتوى، Web build، Android generation، Firebase Android wiring، Capacitor sync، APK signing/manifest/SDK/archive verification.
+- لم يتم اختبار التثبيت أو التشغيل على جهاز حقيقي أو محاكي. لم يتم التحقق عملياً من الأذونات بعد التثبيت أو الخدمات الحية.
+- النشر المباشر تم تخطيه على فرع التطوير؛ لا OTA ولا FCM ولا GitHub Release ولا merge إلى main/release.
