@@ -204,3 +204,10 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - الإصلاح commit: `903d5e889c6e24bdc3d35c54aefa5dc15874ceb5`.
 - GitHub Actions run #396 (ID `47482382663`) بدأ على commit الإصلاح. حالته عند التوثيق: تثبيت الاعتماديات قيد التنفيذ. لا نعلن نجاح Vite أو APK حتى انتهاء هذا التشغيل.
 - اختبارات الوحدة المنفصلة محلياً: 10/10 ناجحة. لا يوجد اختبار Android على جهاز حقيقي.
+
+
+## Latest CI checkpoint | 2026-12-05
+- Run #396 / ID `47482382663` على إصلاح JSX الحالي.
+- نجحت: تثبيت الاعتماديات، قواعد Firestore/UID، صياغة Push APIs، جميع اختبارات Node، npm audit، التحقق من مكتبة الأسئلة والمواد، توليد الأصوات، Vite build، توليد مشروع Android، إعداد موارد الصوت، إعداد Firebase Android، فرض minSdk 26، تثبيت Native Downloads bridge، ضبط إصدار Android، فحص وجود release، Capacitor sync، وتجهيز مفتاح التوقيع الأصلي.
+- المرحلة الحالية: `Build signed release APK` قيد التنفيذ. لم تبدأ بعد مراحل التحقق من manifest/signature ورفع artifact.
+- لا يوجد APK مثبت أو artifact متحقق منه حتى الآن. لا OTA ولا نشر رسمي.
