@@ -139,3 +139,8 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Current `package.json` and Capacitor OTA version are both `0.24.2`. The workflow formula deterministically calculates Android `versionName 0.24.2` and `versionCode 1003242`. This is the intended CI input, not a claim that an APK has already been built or installed.
 - The OTA publisher explicitly skips GitHub Actions refs other than `main` and `stady_by_orabi_0.1`; therefore this development-branch build does not publish OTA or invoke the announcements/FCM fanout. No production services, data, or release tags were changed.
 - The two uploaded APKs remain historical binaries with old embedded appName `Study Pharma`; one embeds OTA version `0.24.2`, the other `1.3.12`. ZIP integrity was readable, but their Android signing certificates and manifest metadata were not verified in this environment.
+
+
+### CI progress update
+- Run `47480051968`: dependency installation, Firestore ownership/rules wiring checks, push API syntax checks, preferences tests, dependency audit, question-bank validation, material-library validation, web build, Android project generation, Firebase Android wiring, Android 8 minimum SDK enforcement, native download bridge installation, version calculation, Capacitor sync, and original keystore/alias validation all completed successfully.
+- The workflow reached `Build signed release APK` and was still running at the latest status check. Signature verification, artifact upload, and APK metadata verification remain pending. No APK is claimed as complete yet.
