@@ -3,19 +3,17 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { zipSync } from 'fflate';
 import { list, put } from '@vercel/blob';
+import { shouldPublishOta, shouldSendUpdateAnnouncement } from './ota-policy.js';
 
-if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') {
-  console.log('Skipping OTA publication for non-production Vercel deployment.');
+if (!shouldPublishOta({
+  explicitOptIn: process.env.PUBLISH_OTA,
+  vercelEnv: process.env.VERCEL_ENV,
+  githubActions: process.env.GITHUB_ACTIONS,
+  githubRef: process.env.GITHUB_REF,
+})) {
+  console.log('Skipping OTA publication: set PUBLISH_OTA=true in an approved production context to publish intentionally.');
   process.exit(0);
 }
-if (
-  process.env.GITHUB_ACTIONS === 'true' &&
-  !['refs/heads/main', 'refs/heads/stady_by_orabi_0.1'].includes(process.env.GITHUB_REF)
-) {
-  console.log('Skipping OTA publication from non-production GitHub Actions ref.');
-  process.exit(0);
-}
-
 const token = process.env.BLOB_READ_WRITE_TOKEN;
 if (!token) { console.log('Skipping OTA publication: BLOB_READ_WRITE_TOKEN is not configured in this environment.'); process.exit(0); }
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
@@ -43,7 +41,7 @@ const bundle = await put('ota/' + version + '.zip', archive, {
 });
 const manifest = {
   version, url: bundle.url, sha256: checksum, nativeVersion: pkg.version, nativeMinVersion: '1.3.3',
-  releaseNotes: 'إضافة ست مذاكرات جديدة إلى قسم المذاكرات في القسم العملي.', publishedAt: new Date().toISOString(),
+  releaseNotes: process.env.OTA_RELEASE_NOTES?.trim() || 'تحسينات في الأداء والاستقرار وتجربة الاستخدام.', publishedAt: new Date().toISOString(),
 };
 await put('ota/latest.json', JSON.stringify(manifest), {
   access: 'public', addRandomSuffix: false, allowOverwrite: true,
@@ -52,7 +50,7 @@ await put('ota/latest.json', JSON.stringify(manifest), {
 
 const announcementId = 'study-pharma-' + version.replace(/[^A-Za-z0-9_-]/g, '-');
 const adminToken = process.env.ANNOUNCEMENTS_ADMIN_TOKEN;
-if (adminToken) {
+if (shouldSendUpdateAnnouncement({ explicitOptIn: process.env.SEND_UPDATE_ANNOUNCEMENT, adminToken })) {
   try {
     // The announcements endpoint atomically claims this ID, writes the in-app
     // announcement, and fans out to both per-device and legacy FCM registrations.
@@ -85,7 +83,7 @@ if (adminToken) {
     console.error('OTA is published, but update notification delivery failed:', error);
   }
 } else {
-  console.warn('OTA bundle is published; ANNOUNCEMENTS_ADMIN_TOKEN is unavailable, so no push notification was sent.');
+  console.log('OTA bundle published without an update announcement; SEND_UPDATE_ANNOUNCEMENT=true and an admin token are both required.');
 }
 
 console.log('Published OTA bundle ' + version + ' with SHA-256 ' + checksum);
