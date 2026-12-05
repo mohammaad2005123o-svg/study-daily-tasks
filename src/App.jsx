@@ -8,6 +8,7 @@ import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRe
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import NavigationDrawer from './NavigationDrawer.jsx';
 import { getTasksForView } from './task-view.js';
+import { getElapsedSeconds } from './timer-utils.js';
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
@@ -316,6 +317,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   const [reminderTime, setReminderTime] = useState(() => localStorage.getItem('sdt_reminder_time') || '19:00');
   const [notificationPermission, setNotificationPermission] = useState('default');
   const sessionElapsedSecondsRef = useRef(0);
+  const sessionRunBaseSecondsRef = useRef(0);
+  const sessionRunStartedAtRef = useRef(0);
   const timerDeadlineRef = useRef(null);
 
   useEffect(() => { localStorage.setItem('sdt_sound_profile', soundProfile); }, [soundProfile]);
@@ -542,13 +545,21 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     }
     // Use a wall-clock deadline so Android can throttle the WebView in background
     // without making the visible countdown lose elapsed time.
-    timerDeadlineRef.current = Date.now() + Math.max(1, secondsLeft) * 1000;
+    const runStartedAt = Date.now();
+    const elapsedBeforeRun = sessionElapsedSecondsRef.current;
+    sessionRunBaseSecondsRef.current = elapsedBeforeRun;
+    sessionRunStartedAtRef.current = runStartedAt;
+    timerDeadlineRef.current = runStartedAt + Math.max(1, secondsLeft) * 1000;
     let completed = false;
     const tick = () => {
-      const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000));
+      const now = Date.now();
+      const elapsedThisRun = Math.max(0, Math.floor((now - runStartedAt) / 1000));
+      sessionElapsedSecondsRef.current = elapsedBeforeRun + elapsedThisRun;
+      const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - now) / 1000));
       setSecondsLeft(remaining);
       if (remaining === 0 && !completed) {
         completed = true;
+        sessionElapsedSecondsRef.current = elapsedBeforeRun + Math.max(0, Math.floor((timerDeadlineRef.current - runStartedAt) / 1000));
         setIsTimerRunning(false);
         handleTimerComplete();
       }
@@ -559,7 +570,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
   const logStudyMinutes = async (minutes, taskId = '') => {
     if (minutes <= 0) return false;
-    const todayKey = selectedDate;
+    const todayKey = formatDateKey(new Date());
     const logEntry = {
       date: todayKey,
       minutes,
@@ -641,6 +652,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     const saved = await logStudyMinutes(elapsedMins, linkedTaskId);
     if (!saved) return;
     sessionElapsedSecondsRef.current = 0;
+    sessionRunBaseSecondsRef.current = 0;
+    if (isTimerRunning) sessionRunStartedAtRef.current = Date.now();
     showToast(user && db
       ? `تم حفظ ${elapsedMins} دقيقة دراسة في Firebase.`
       : `تم تسجيل ${elapsedMins} دقيقة دراسة محلياً فقط.`, 'success');
@@ -649,12 +662,29 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   const handleResetTimer = () => {
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
+    sessionRunBaseSecondsRef.current = 0;
+    sessionRunStartedAtRef.current = 0;
     setSecondsLeft((timerMode === 'focus' ? focusDuration : breakDuration) * 60);
+  };
+
+  const handleToggleTimerRunning = () => {
+    if (isTimerRunning) {
+      sessionElapsedSecondsRef.current = getElapsedSeconds(
+        sessionRunBaseSecondsRef.current,
+        sessionRunStartedAtRef.current,
+        Date.now()
+      );
+      setIsTimerRunning(false);
+    } else {
+      setIsTimerRunning(true);
+    }
   };
 
   const handleSwitchTimerMode = (mode) => {
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
+    sessionRunBaseSecondsRef.current = 0;
+    sessionRunStartedAtRef.current = 0;
     setTimerMode(mode);
     setSecondsLeft((mode === 'focus' ? focusDuration : breakDuration) * 60);
   };
@@ -666,6 +696,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     setBreakDuration(b);
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
+    sessionRunBaseSecondsRef.current = 0;
+    sessionRunStartedAtRef.current = 0;
     setSecondsLeft((timerMode === 'focus' ? f : b) * 60);
     setShowTimerSettings(false);
     showToast('تم تحديث إعدادات المؤقت.', 'success');
@@ -1847,7 +1879,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
               {/* أزرار التحكم بالمؤقت */}
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setIsTimerRunning((prev) => !prev)}
+                  onClick={handleToggleTimerRunning}
                   className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm text-white shadow-md transition-all active:scale-95 cursor-pointer ${
                     isTimerRunning
                       ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20'
