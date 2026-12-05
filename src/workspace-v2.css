@@ -158,3 +158,28 @@
     border-radius: 13px;
   }
 }
+
+/* 0.24.10 premium task/focus visual pass. */
+.sdt-v2-screen{--v2-indigo:#4f46e5;--v2-violet:#7860bd;--v2-amber:#c99a32;--v2-emerald:#21845c;border:1px solid rgba(112,71,184,.12);border-radius:22px;box-shadow:0 14px 38px rgba(31,24,55,.075)}
+.sdt-v2-screen.is-light{--v2-panel:#fff;--v2-panel-soft:#f7f5fb;--v2-line:#e8e3f0;--v2-text:#29243a;--v2-muted:#777184}
+.sdt-v2-screen.is-dark{--v2-panel:#1c2030;--v2-panel-soft:#24283a;--v2-line:#34394d;--v2-text:#f2effa;--v2-muted:#aaa6bb}
+.sdt-v2-topbar{min-height:48px}.sdt-v2-brandline h1{font-size:clamp(16px,2.1vw,20px);letter-spacing:-.02em}.sdt-v2-mark{width:42px;height:42px;border-radius:14px}
+.sdt-v2-date-context,.sdt-v2-progress,.sdt-v2-mini-stat,.sdt-v2-filter-tray,.sdt-v2-task-row,.sdt-v2-focus-task{border-radius:17px;box-shadow:0 4px 14px rgba(31,24,55,.035)}
+.sdt-v2-scope-rail button{min-height:40px;padding-inline:15px;border-radius:13px;font-size:12px;transition:background-color .18s ease,color .18s ease,transform .18s ease}
+.sdt-v2-scope-rail button:active,.sdt-v2-top-actions>button:active,.sdt-v2-task-actions button:active{transform:scale(.96)}
+.sdt-v2-task-row{min-height:58px;padding:9px 13px;box-shadow:0 3px 12px rgba(31,24,55,.035);animation-duration:.2s}
+.sdt-v2-task-copy>strong{font-size:13px;line-height:1.45}.sdt-v2-task-meta{font-size:10px}
+.sdt-v2-complete{width:38px;height:38px;border-radius:13px}.sdt-v2-task-actions button{width:38px;height:38px;border-radius:11px}
+.sdt-v2-top-actions>button{min-width:42px;min-height:42px;border-radius:14px}.sdt-v2-top-actions>button.sdt-v2-add{min-height:44px;border-radius:14px}
+.sdt-v2-mode-selector{height:43px;padding:5px;border-radius:15px}.sdt-v2-mode-selector button{min-height:33px;border-radius:11px;font-size:12px}
+.sdt-v2-timer-orbit{filter:drop-shadow(0 8px 18px rgba(79,70,229,.08))}.sdt-v2-timer-progress{transition:stroke-dashoffset .65s linear}
+.sdt-v2-focus-task{min-height:56px;height:auto;padding:8px 13px}.sdt-v2-reset-button,.sdt-v2-sound-button{width:46px;height:46px;border-radius:15px}
+.sdt-v2-main-control{min-height:52px;border-radius:17px;background:linear-gradient(115deg,#3f46c8,#6554d9);box-shadow:0 9px 22px rgba(79,70,229,.2)}
+.sdt-v2-settings-overlay,.sdt-v2-tools-overlay{background:rgba(16,20,34,.24);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.sdt-v2-settings-card,.sdt-v2-tools-card{border-radius:21px;box-shadow:0 18px 48px rgba(12,15,28,.18)}
+.sdt-v2-tool-row{min-height:48px}.sdt-v2-tool-row>button,.sdt-v2-reminder>button,.sdt-v2-sound-preview button{min-height:40px;border-radius:12px}
+.sdt-v2-task-viewport{gap:9px}.sdt-v2-page-transition{animation-duration:.22s}
+.sdt-drawer-gesture-root{touch-action:pan-y}
+.sdt-welcome-entry{min-height:112px;border-radius:22px!important;box-shadow:0 14px 30px rgba(37,99,235,.2)!important}.sdt-welcome-entry:active{transform:scale(.985)}
+@media(max-width:560px){.sdt-v2-screen{border-radius:18px}.sdt-v2-task-row{min-height:56px;padding:7px 9px}.sdt-v2-complete{width:35px;height:35px}.sdt-v2-task-actions button{width:34px;height:34px}.sdt-v2-main-control{min-height:48px}}
+@media(prefers-reduced-motion:reduce){.sdt-v2-task-row,.sdt-v2-page-transition,.sdt-v2-scope-rail button,.sdt-v2-timer-progress,.sdt-v2-main-control{animation:none!important;transition:none!important}}
