@@ -16,9 +16,18 @@ for (const file of payload.files) {
   if (file.contentType !== 'application/pdf' || url.protocol !== 'https:' || url.hostname !== allowedHost || !Number(file.size)) {
     throw new Error(`Unsafe or invalid PDF metadata: ${name}`);
   }
-  const head = await fetch(url, { method: 'HEAD' });
-  if (!head.ok || !String(head.headers.get('content-type') || '').toLowerCase().includes('application/pdf')) {
-    throw new Error(`PDF storage check failed for: ${name} (HTTP ${head.status})`);
+  // Some object stores deny HEAD while allowing public GET. Probe only the
+  // first five bytes so CI verifies real readability without downloading PDFs.
+  const probe = await fetch(url, { headers: { Range: 'bytes=0-4' } });
+  const contentType = String(probe.headers.get('content-type') || '').toLowerCase();
+  if (!probe.ok || !contentType.includes('application/pdf')) {
+    throw new Error(`PDF storage check failed for: ${name} (HTTP ${probe.status})`);
   }
+  const reader = probe.body?.getReader();
+  if (!reader) throw new Error(`PDF storage returned no readable body for: ${name}`);
+  const { value } = await reader.read();
+  await reader.cancel();
+  const signature = new TextDecoder().decode((value || new Uint8Array()).slice(0, 5));
+  if (signature !== '%PDF-') throw new Error(`PDF storage returned an invalid PDF signature for: ${name}`);
 }
 console.log('Verified six HTTPS microbiology-only PDF files and their remote PDF content types.');
