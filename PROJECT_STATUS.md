@@ -107,3 +107,16 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - The same workflow run did not produce a new release because tag `v1.3.14` already existed; the APK was made available as a workflow artifact.
 - The current redesign HEAD still has no associated GitHub Actions push run. The current branch's native build and its next versionCode remain unverified. Do not reuse or increment the historical versionCode by guesswork.
 - No Firebase, Firestore, Supabase, Blob, FCM, production release, signing secret, or user data was changed. No APK was built or published by this correction.
+
+
+## نتيجة إصلاح مقارنة APK/OTA (2026-12-05)
+- تغييرات الإصلاح على فرع التطوير فقط:
+  - `c0e3d46f023eb25649e5d6dae86f668b3e93454c`: استخدام Android native `versionName` في فحص APK.
+  - `e97556ba7af4ac21096ec9584ae23d3acef7f92c`: إضافة أداة مقارنة إصدارات أصلية صارمة.
+  - `bc6d813738c5659fe35be938988aeecc3e55ce2b`: إضافة اختبارات المقارنة.
+  - `2205a1bf9b625db0ed77e0463cfc5bf1edafc7dc` و`204fed6e44cede5c2d36c2da26e32a97b8faa17a`: توسيع أوامر الاختبار لتشمل كل ملفات الاختبار.
+  - `f7792b5a9e181a0c3ab4e7968117a2f20f9dd273` و`76124b1738f011004535cade3caaf196613206a6`: توثيق النتائج والحدود.
+- تحقق منفصل بمنفذ Node المحلي من حالات المقارنة الثلاث: ترتيب الإصدارات، تساوي الإصدار، ورفض الصيغ غير الصالحة؛ **3 اختبارات نجحت**. هذا تحقق لوحدة المقارنة في عزل، وليس تشغيل `npm test` على نسخة المستودع.
+- آخر commit للفرع: `76124b1738f011004535cade3caaf196613206a6`. الفرع متقدم 36 commit عن `feature/supabase-firebase-backups` ومتأخر 0، ولم يحدث دمج.
+- استعلام GitHub Actions عن آخر commit لم يُظهر تشغيل push workflow. لذلك لا يوجد build أو APK جديد أو تحقق native لهذه التغييرات حتى الآن.
+- لم يتم تشغيل `npm run build` أو `npm test` في المستودع، تجنباً لتشغيل lifecycle/نشر OTA أو الادعاء باختبار غير منفذ. لا يوجد نشر Vercel جديد أو OTA أو FCM.
