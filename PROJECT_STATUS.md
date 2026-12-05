@@ -75,3 +75,15 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - The current development branch has `capacitor.config.ts` set to `appName: 'نبض الصيدلة'`, while the Android native project directory/resources are not tracked in the branch. Capacitor must generate/sync the Android project before a native build.
 - No APK was rebuilt. No signing key or certificate was changed. A compatible update APK must be signed with the same release key as the installed production app; a debug-signed build is not a safe replacement.
 - Next required checks: establish the existing release-signing configuration without exposing private key material, generate/sync Android native resources, build, then verify APK manifest label, package ID, versionName/versionCode and signing-certificate continuity before distribution.
+
+
+## OTA safety and build-path review (2026-12-05)
+- Confirmed `package.json` defines `postbuild: node scripts/publish-ota.mjs`. Therefore `npm run build` automatically runs the OTA publishing lifecycle hook; it is not a safe command for a local/preview-only verification build.
+- Changed `android:sync` to run `vite build && cap sync android` directly, avoiding the `npm run build` lifecycle and preventing an unintended OTA publish during Android preparation.
+- This is a script-level safety correction only; no build or OTA publication was executed.
+- The Vercel preview currently available for this branch is READY but is tied to older commit `2ddbcacfea879d93b922e273d59c185bc3389f87`, not the current branch head. It cannot validate the latest changes.
+- The latest branch head after this correction is `091fe3380e58ac0c4c9ccec1ba414e3292bc3195`. The branch remains separate from `main` and the release branches.
+- The available GitHub connector does not expose Actions secrets inventory, so the existence of a release-signing secret cannot be confirmed from this session. Secret values must never be displayed or copied into chat.
+- APK inspection tools available in this runtime do not include `apksigner`, `aapt`, `aapt2`, or `apktool`; certificate continuity and Android manifest/version fields remain unverified.
+- Version integrity remains blocked by conflicting historical records: `package.json` and Capacitor OTA config on this branch are `0.24.2`, while an older section of `VERSION_HISTORY.md` records `0.24.0` and a historical Android versionCode. Do not assign a new Android versionCode until the actual native build configuration and release artifact are inspected.
+- No APK was built, no OTA bundle was published, no data/services were modified, and no production deployment or merge occurred.
