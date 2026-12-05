@@ -1,5 +1,5 @@
 /* STADY PHARMA | Workspace V2 */
-.sdt-v2-app-shell{--v2-bg:#f5f6fb;--v2-panel:#fff;--v2-panel-soft:#f8f9ff;--v2-line:#e5e7f0;--v2-text:#172033;--v2-muted:#778197;--v2-indigo:#7047b8;--v2-violet:#9a76d6;--v2-emerald:#18865b;--v2-amber:#c99a32;display:flex;flex-direction:column;gap:10px;width:100%;height:calc(100dvh - 108px);min-height:500px;max-height:900px;overflow:hidden;padding:10px 16px 14px;box-sizing:border-box;color:var(--v2-text);background:var(--v2-bg);border-radius:24px}
+.sdt-v2-app-shell{touch-action:pan-y;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent;--v2-bg:#f5f6fb;--v2-panel:#fff;--v2-panel-soft:#f8f9ff;--v2-line:#e5e7f0;--v2-text:#172033;--v2-muted:#778197;--v2-indigo:#7047b8;--v2-violet:#9a76d6;--v2-emerald:#18865b;--v2-amber:#c99a32;display:flex;flex-direction:column;gap:10px;width:100%;height:calc(100dvh - 108px);min-height:500px;max-height:900px;overflow:hidden;padding:10px 16px 14px;box-sizing:border-box;color:var(--v2-text);background:var(--v2-bg);border-radius:24px}
 .sdt-v2-app-shell.is-dark{--v2-bg:#0b1020;--v2-panel:#121a2d;--v2-panel-soft:#182238;--v2-line:#26324a;--v2-text:#edf1fb;--v2-muted:#99a5bb}
 .sdt-v2-workspace-switch{height:42px;flex:0 0 42px;align-self:center;display:flex;gap:5px;padding:4px;border:1px solid var(--v2-line);border-radius:15px;background:var(--v2-panel);box-shadow:0 4px 18px #1118270a}
 .sdt-v2-workspace-switch button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:112px;padding:0 17px;border:0;border-radius:11px;background:transparent;color:var(--v2-muted);font-size:13px;font-weight:800;transition:background .2s,color .2s,transform .2s}
@@ -132,3 +132,29 @@
 @media(prefers-reduced-motion:reduce){.sdt-v2-page-transition,.sdt-v2-task-row,.sdt-v2-live-dot.is-running,.sdt-v2-orbit-dot{animation:none!important}.sdt-v2-progress-track i,.sdt-v2-timer-progress,.sdt-v2-workspace-switch button{transition:none!important}}
 
 @media(max-height:560px){.sdt-v2-app-shell{height:calc(100dvh - 76px);min-height:0;max-height:none;padding:5px;gap:4px}.sdt-v2-screen{min-height:0;gap:4px;padding:5px}.sdt-v2-timer-orbit{width:140px;height:140px;min-width:140px;min-height:140px}.sdt-v2-focus-stage{gap:4px}.sdt-v2-context{min-height:48px;flex-basis:48px}.sdt-v2-topbar{flex-basis:36px;height:36px}.sdt-v2-scope-rail{flex-basis:32px;height:32px}.sdt-v2-list-heading{flex-basis:29px;height:29px}.sdt-v2-task-row{padding-top:3px;padding-bottom:3px}.sdt-v2-bottomrail{flex-basis:27px;height:27px}}
+
+/* Preserve native vertical scrolling while the workspace owns horizontal swipes. */
+.sdt-v2-app-shell,
+.sdt-v2-page-transition {
+  touch-action: pan-y;
+}
+.sdt-v2-screen button,
+.sdt-v2-screen select,
+.sdt-v2-screen input {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.sdt-v2-screen button:focus-visible,
+.sdt-v2-screen select:focus-visible,
+.sdt-v2-screen input:focus-visible {
+  outline: 2px solid var(--v2-amber);
+  outline-offset: 2px;
+}
+@media (max-width: 380px) {
+  .sdt-v2-app-shell .sdt-glass-control {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+    border-radius: 13px;
+  }
+}
