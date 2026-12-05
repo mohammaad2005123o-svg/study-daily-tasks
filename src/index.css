@@ -684,3 +684,9 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 .sdt-task-editor.is-dark .sdt-task-form [role=listbox]{border-color:#454b6a;background:#1d213b}
 @media(max-width:560px){.sdt-task-editor{max-height:92dvh!important;padding:16px!important;border-radius:21px!important}.sdt-task-editor .sdt-task-form>div:has(#sdt-task-priority){grid-template-columns:1fr 1fr}.sdt-task-editor .sdt-task-form>div:has(#sdt-task-priority)>div:first-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.sdt-task-editor .sdt-task-form input,.sdt-task-editor .sdt-task-form select,.sdt-task-editor .sdt-task-form textarea{transition:none}}
+
+
+.sdt-task-editor.bg-slate-900 .sdt-task-form>div{border-color:#3b405e;background:#252945}
+.sdt-task-editor.bg-slate-900 .sdt-task-form label{color:#d7daf0}
+.sdt-task-editor.bg-slate-900 .sdt-task-form input:not([type=checkbox]),.sdt-task-editor.bg-slate-900 .sdt-task-form select,.sdt-task-editor.bg-slate-900 .sdt-task-form textarea{border-color:#454b6a;background:#1d213b;color:#f1f2ff}
+.sdt-task-editor.bg-slate-900 .sdt-task-form [role=listbox]{border-color:#454b6a;background:#1d213b}
