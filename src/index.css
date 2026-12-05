@@ -278,3 +278,38 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 @media(prefers-reduced-motion:reduce){.sdt-workspace-pane-active,.sdt-home-drawer,.sdt-drawer-backdrop{animation:none!important}}
 
 .sdt-workspace{touch-action:pan-y;}
+
+
+/* Pharma Plus task and focus product surfaces */
+.sdt-eyebrow{margin:0 0 7px;color:#818cf8;font-size:10px;font-weight:900;letter-spacing:.14em}
+.sdt-task-hub{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:24px 26px;border:1px solid rgba(129,140,248,.18);border-radius:26px;background:linear-gradient(125deg,rgba(99,102,241,.10),rgba(139,92,246,.055) 54%,rgba(16,185,129,.055));}
+.sdt-task-hub h2{font-size:clamp(20px,3vw,28px);font-weight:950;letter-spacing:-.035em;line-height:1.2}
+.sdt-task-hub p:not(.sdt-eyebrow){margin-top:7px;font-size:12px;opacity:.66}
+.sdt-task-scopes{display:flex;flex-wrap:wrap;gap:6px;padding:5px;border:1px solid rgba(148,163,184,.18);border-radius:15px;background:rgba(148,163,184,.08)}
+.sdt-task-scopes button{min-height:38px;padding:0 15px;border-radius:11px;font-size:12px;font-weight:800;opacity:.7}
+.sdt-task-scopes button.active{background:#4f46e5;color:#fff;opacity:1;box-shadow:0 5px 16px rgba(79,70,229,.22)}
+.sdt-focus-page{width:100%;max-width:920px}
+.sdt-focus-intro{display:flex;align-items:center;gap:16px;padding:22px 24px;border:1px solid rgba(129,140,248,.2);border-radius:26px;background:linear-gradient(115deg,rgba(79,70,229,.13),rgba(124,58,237,.07),rgba(15,23,42,.015))}
+.sdt-focus-intro h2{font-size:clamp(19px,3vw,27px);font-weight:950;letter-spacing:-.035em;line-height:1.25}
+.sdt-focus-intro p:not(.sdt-eyebrow){margin-top:7px;font-size:12px;opacity:.66}
+.sdt-focus-orb{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border:1px solid rgba(129,140,248,.25);border-radius:19px;background:linear-gradient(145deg,#4f46e5,#7c3aed);color:white;box-shadow:0 12px 28px rgba(79,70,229,.22)}
+.sdt-focus-card{position:relative;overflow:hidden;border-radius:30px!important;box-shadow:0 24px 70px rgba(15,23,42,.08)}
+.sdt-focus-card:before{position:absolute;inset:0 0 auto;height:4px;content:"";background:linear-gradient(90deg,#6366f1,#8b5cf6,#10b981)}
+.sdt-focus-card>div:first-child{padding-top:4px}
+.sdt-focus-card svg circle{transition:stroke-dashoffset .35s ease}
+.sdt-focus-card .relative.w-56{margin:10px auto 18px}
+.sdt-focus-card button{min-height:42px}
+.sdt-workspace-switch{position:sticky;top:64px;z-index:20;justify-content:center}
+.sdt-workspace{padding-bottom:max(36px,env(safe-area-inset-bottom))}
+@media(max-width:640px){
+  .sdt-task-hub{align-items:stretch;flex-direction:column;padding:19px;border-radius:22px}
+  .sdt-task-scopes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sdt-task-scopes button{padding-inline:8px}
+  .sdt-focus-intro{align-items:flex-start;padding:18px;border-radius:22px}
+  .sdt-focus-orb{flex-basis:48px;width:48px;height:48px;border-radius:15px}
+  .sdt-focus-card{padding:18px!important;border-radius:24px!important}
+  .sdt-workspace-switch{top:56px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sdt-focus-card svg circle{transition:none}
+}
