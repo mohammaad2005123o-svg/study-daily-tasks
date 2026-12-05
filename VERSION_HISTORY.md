@@ -170,3 +170,11 @@
 - بناء الويب، توليد Android، Capacitor Sync، بناء APK والتحقق والرفع: ناجحة.
 - لم يتم التثبيت أو الاختبار على هاتف/محاكي، لذلك عرض شاشة القفل والصوت الحقيقيان لم يتم إثباتهما ميدانياً.
 - لا GitHub Release عام، ولا OTA، ولا دمج إلى main/release، ولا نشر رسمي.
+
+
+## 2026-12-05 | تحقق بناء تطويري بعد إصلاح CSS (ليس إصداراً جديداً)
+- run #428 / ID `47486036658` على commit `7c5e735739043e8f803d2360dde0c70d46aa0e95` اكتمل بنجاح بعد إصلاح قوس CSS المفقود الذي تسبب في فشل run #425.
+- Artifact ID `15918423343`; ZIP SHA-256 `2b2c2ed800a902c5c4cec261c85357b07829a7aa4adb6bb582da4948bcafe12f`; APK SHA-256 `49adf331baa5f2215311263ede859bb07ec3cceb0d7cacc51f904a46544acae2`.
+- تحقق CI من Package ID `com.study.dailytasks`، Version Name `0.24.3`، Version Code `1003243`، minSdk `26`، targetSdk `35`، APK v2 signature وبصمة شهادة الإنتاج وZIP/DEX/manifest.
+- **ليس إصداراً قابلاً للاعتماد كتحديث جديد:** Version Name وVersion Code مكرران من APK سابق (run #413). يلزم تخصيص Version Code جديد غير مستخدم وتحديث مصدر الإصدار قبل بناء النسخة التالية.
+- لا GitHub Release ولا OTA ولا دمج. لم يتم اختبار التثبيت أو التشغيل على هاتف أو محاكي.
