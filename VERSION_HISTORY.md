@@ -114,3 +114,14 @@
 - فحوص CI نجحت: Firestore UID ownership/rules wiring، Push API syntax، preferences/migration tests، dependency audit، مكتبات المحتوى، Web build، Android generation، Firebase Android wiring، Capacitor sync، APK signing/manifest/SDK/archive verification.
 - لم يتم اختبار التثبيت أو التشغيل على جهاز حقيقي أو محاكي. لم يتم التحقق عملياً من الأذونات بعد التثبيت أو الخدمات الحية.
 - النشر المباشر تم تخطيه على فرع التطوير؛ لا OTA ولا FCM ولا GitHub Release ولا merge إلى main/release.
+
+
+## 2026-12-05 | إعادة بناء القائمة الرئيسية (بناء تطوير غير منشور)
+- الفرع: `redesign/main-navigation-rebuild-2026-12`.
+- Commit SHA: `998b66526da6edc3e72bda6ed96e58a0c1005691`.
+- GitHub Actions run #445 / ID `47489544437`: نجحت جميع خطوات البناء والتحقق ورفع artifact.
+- Artifact ID `15919677916`، `study_ByOrabi-APK`، 8,288,345 bytes؛ SHA-256 للأرشيف `c1fe432e99449d44d89586556e0e2b45b68f8a7fef58111fc43c7f2b4c65a8ee`.
+- يحتوي الأرشيف على APK فقط ولا يمثل أرشيف سورس المشروع.
+- التغيير في واجهة الرئيسية والقائمة الجانبية فقط؛ لا تغيير مقصود على البيانات أو Firebase أو Supabase أو Package ID أو أرقام الإصدار.
+- لا يُعد هذا إصداراً رسمياً، ولم يُنشر إلى المستخدمين أو يُدمج إلى `main` أو فروع الإصدار.
+- اختبار اللمس والسحب على هاتف فعلي/محاكي ما زال معلقاً؛ نجاح CI يثبت البناء والفحوص المبرمجة فقط.
