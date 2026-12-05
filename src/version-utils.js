@@ -29,9 +29,9 @@ export function getAndroidVersionCode(version) {
   if (major >= 2000 || minor >= 1000 || patch >= 1000) {
     throw new RangeError('Version exceeds the Android versionCode mapping range.');
   }
-  return major === 0
-    ? 1003000 + minor * 10 + patch
-    : major * 1000000 + minor * 1000 + patch;
+  if (major === 0) return 10000000 + minor * 1000 + patch;
+  if (major === 1 && minor <= 3) return major * 1000000 + minor * 1000 + patch;
+  return 20000000 + major * 1000000 + minor * 1000 + patch;
 }
 
 export function isApkUpdateAvailable(latestVersion, installedBuild, installedVersion) {
