@@ -228,6 +228,53 @@ jobs:
           print(f"Installed DownloadManager bridge and process-independent APK receiver for {app_id}")
           PY
 
+      - name: Install native lock-screen countdown service
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          config = Path("capacitor.config.ts").read_text()
+          app_id = config.partition("appId:")[2].split(",", 1)[0].strip().strip("'\\\"")
+          package_path = Path("android/app/src/main/java").joinpath(*app_id.split("."))
+          package_path.mkdir(parents=True, exist_ok=True)
+          for name in ("TimerLockScreenPlugin.java", "TimerForegroundService.java"):
+              source = Path("native/android") / name
+              if not source.is_file():
+                  raise SystemExit(f"Missing native timer source: {source}")
+              (package_path / name).write_text(source.read_text())
+          activities = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+          if len(activities) != 1:
+              raise SystemExit(f"Expected one MainActivity.java, found {len(activities)}")
+          activity = activities[0]
+          source = activity.read_text()
+          if "registerPlugin(TimerLockScreenPlugin.class)" not in source:
+              marker = "registerPlugin(NativeDownloadsPlugin.class);"
+              if marker not in source:
+                  raise SystemExit("NativeDownloadsPlugin registration was not found")
+              source = source.replace(marker, marker + "\\n        registerPlugin(TimerLockScreenPlugin.class);", 1)
+              activity.write_text(source)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />',
+          ]
+          for permission in permissions:
+              if permission not in xml:
+                  xml = xml.replace("<application", permission + "\\n    <application", 1)
+          service = '''    <service android:name=".TimerForegroundService" android:enabled="true" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
+              <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started study countdown with a public lock-screen chronometer notification." />
+          </service>'''
+          if 'android:name=".TimerForegroundService"' not in xml:
+              xml = xml.replace("</application>", service + "\\n</application>", 1)
+          manifest.write_text(xml)
+          if "registerPlugin(TimerLockScreenPlugin.class)" not in activity.read_text():
+              raise SystemExit("Native timer plugin registration failed")
+          if 'android:name=".TimerForegroundService"' not in manifest.read_text():
+              raise SystemExit("Native timer service manifest registration failed")
+          print("Installed foreground countdown service and public lock-screen chronometer")
+          PY
+
       - name: Set Android release version
         id: version
         run: |
