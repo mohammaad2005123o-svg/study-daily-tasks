@@ -259,3 +259,13 @@
 - Commit: `3491e8fb534df152163ff492dd0fe5def6097518`.
 - تم توحيد ألوان مساحة العمل V2 إلى بنفسجي رئيسي، بنفسجي فاتح، أخضر، وذهبي، مع الحفاظ على ألوان الخلفيات والثيم الداكن والتباين الوظيفي.
 - هذا التغيير أحدث من APK في run `47498430825`، لذلك لا يحتويه ذلك الـAPK. يلزم CI جديد قبل اعتماد APK يضم هذا التغيير.
+
+
+## تحقق APK بعد توحيد لوحة الألوان — 0.24.8 | 2026-12-05
+- GitHub Actions run: `47498801340` (run #476)، النتيجة `success`، على commit المصدر `3491e8fb534df152163ff492dd0fe5def6097518`.
+- اكتملت بنجاح جميع خطوات CI: تثبيت الاعتماديات، فحوص Firestore/UID وPush API، اختبارات التفضيلات ومجموعة الاختبارات الكاملة، تدقيق الثغرات، بناء الويب، توليد Android، إعداد Firebase، مزامنة Capacitor، بناء APK الموقّع، والتحقق من توافق APK وتوقيعه.
+- Version Name: `0.24.8`. Version Code وفق معادلة Workflow: `1003248` (0.24.x → 1003000 + 24×10 + 8). Package ID: `com.study.dailytasks`.
+- Artifact: `study_ByOrabi-APK`، ID `15923607941`، الحجم `8,304,241` bytes، SHA-256 لأرشيف Artifact ZIP: `57b38e80c8c61b09ca76edeaad5138a36befb986eb08f608b86e8f91fa88e60d`، صالح حتى 2027-01-04.
+- خطوة `Publish direct APK download` تم تخطيها من Workflow؛ لم يتم إنشاء GitHub Release أو نشر OTA. لا دمج إلى فروع الإنتاج.
+- لم يتم تثبيت APK أو تشغيله على هاتف فعلي أو محاكي؛ فحوص CI ليست بديلاً عن اختبار الجهاز.
+- رابط CI: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47498801340
