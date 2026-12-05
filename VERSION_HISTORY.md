@@ -417,4 +417,8 @@
 - تثبيت مكتبة `motion@14.14.0` (MIT) مع React 18.3.1؛ استبدال runtime العام المعتمد على MutationObserver بانتقالات React في تبديل المهام/التركيز وبطاقات المهام والقائمة الجانبية ومحرر المهمة.
 - الحفاظ على منطق السحب RTL وإدارة التركيز وإغلاق القائمة، مع احترام إعداد تقليل الحركة داخل التطبيق وتفضيل النظام.
 - لا تغييرات على Package ID أو Firebase/Supabase أو بيانات المستخدمين أو إصدار Android أو OTA. لا يوجد APK جديد أو نشر أو دمج.
-- الاختبارات والبناء والتحقق من APK ما زالت معلقة حتى اكتمال GitHub Actions؛ لا يُعد هذا التغيير إصداراً للمستخدمين.
+- GitHub Actions run #567 / `47557397758` اكتمل بنجاح على commit `5bada0b1220760ded4f8ad4d0df6cbd79c3c7d70`: اختبارات Node، تدقيق الاعتماديات، Vite build، Capacitor sync، Gradle release build، فحص سلامة APK والتوقيع، ورفع الأرشيفين.
+- Android: versionName `0.24.14`، versionCode `1003254`، Package ID `com.study.dailytasks`، targetSdk 35. بصمة شهادة الإنتاج مطابقة، وAPK Signature Scheme v2 verified.
+- APK artifact ID `15948556850`؛ SHA-256 للأرشيف `d11635296095ee5ec272bf1988e546ec5b94222d46dc4ad4be753737482056b9`؛ SHA-256 للـAPK `96e112d257261011ebe60fc3f3b932b9f28ee323cecc04503538ab35384ea6c7`.
+- Source artifact ID `15948751359`؛ SHA-256 `d3207d8dee868173a975145c8cd792f34fbc1efb2df2f1ebda2d8e9160a96b43`.
+- لم يتم اختبار التثبيت والتشغيل على هاتف أو محاكي فعلي، ولا توجد قياسات FPS. PR #11 ما زال Draft وغير مدموج؛ لا OTA أو GitHub Release أو نشر رسمي.
