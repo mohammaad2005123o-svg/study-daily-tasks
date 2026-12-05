@@ -31,6 +31,8 @@
   z-index: 1;
   max-width: 88vw;
   min-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding-top: max(26px, env(safe-area-inset-top));
   padding-bottom: max(24px, env(safe-area-inset-bottom));
   border-radius: 28px 0 0 28px;
