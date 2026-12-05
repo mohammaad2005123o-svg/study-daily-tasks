@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import './navigation-drawer.css';
 import { shouldCloseRtlDrawer, shouldOpenRtlDrawer } from './drawer-gesture.js';
 import {
-  BookOpen, Bell, CheckSquare, ChevronLeft, DownloadCloud,
+  BookOpen, Bell, ChevronLeft, DownloadCloud,
   LayoutDashboard, Settings, X
 } from 'lucide-react';
 
@@ -39,22 +39,16 @@ export default function NavigationDrawer({
     if (!active) return undefined;
     const onPointerDown = (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
-      const x = event.clientX;
-      const y = event.clientY;
       const target = event.target instanceof Element ? event.target : null;
-
       if (!open) {
-        // Right-edge gesture is reserved for opening the RTL navigation drawer.
-        if (x >= (window.innerWidth - 24)) {
-          gestureRef.current = { mode: 'open', x, y, lastX: x, axis: null, pointerId: event.pointerId };
-          setEdgeDragging(false);
-          setDragX(0);
-        }
+        if (target?.closest('input,textarea,select,[contenteditable="true"],[data-no-drawer-swipe],[data-drawer-panel]')) return;
+        gestureRef.current = { mode: 'open', x: event.clientX, y: event.clientY, axis: null, pointerId: event.pointerId, startedAt: Date.now() };
+        setEdgeDragging(false);
+        setDragX(0);
         return;
       }
-
       if (target?.closest('[data-drawer-panel]')) {
-        gestureRef.current = { mode: 'close', x, y, lastX: x, axis: null, pointerId: event.pointerId };
+        gestureRef.current = { mode: 'close', x: event.clientX, y: event.clientY, axis: null, pointerId: event.pointerId, startedAt: Date.now() };
       }
     };
 
@@ -63,17 +57,15 @@ export default function NavigationDrawer({
       if (!g || (g.pointerId != null && event.pointerId !== g.pointerId)) return;
       const dx = event.clientX - g.x;
       const dy = event.clientY - g.y;
-      if (!g.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
-        g.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'horizontal' : 'vertical';
-      }
+      if (!g.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 7) g.axis = Math.abs(dx) > Math.abs(dy) * 1.12 ? 'horizontal' : 'vertical';
       if (g.axis !== 'horizontal') return;
       event.preventDefault?.();
-      g.lastX = event.clientX;
-      if (g.mode === 'open') {
+      if (g.mode === 'open' && dx < 0) {
         setEdgeDragging(true);
         setDragX(Math.max(-widthRef.current, Math.min(0, dx)));
+      } else if (g.mode === 'close' && dx > 0) {
+        setDragX(Math.max(0, Math.min(widthRef.current, dx)));
       }
-      else setDragX(Math.max(0, Math.min(widthRef.current, dx)));
     };
 
     const onPointerUp = (event) => {
@@ -81,21 +73,31 @@ export default function NavigationDrawer({
       if (!g || (g.pointerId != null && event.pointerId !== g.pointerId)) return;
       const dx = event.clientX - g.x;
       const dy = event.clientY - g.y;
-      const horizontal = g.axis === 'horizontal' || Math.abs(dx) > Math.abs(dy) * 1.2;
-      const threshold = Math.max(64, widthRef.current * 0.22);
-      if (horizontal && g.mode === 'open' && shouldOpenRtlDrawer(dx, dy, threshold)) {
+      const horizontal = g.axis === 'horizontal' || Math.abs(dx) > Math.abs(dy) * 1.12;
+      const threshold = Math.max(48, Math.min(64, widthRef.current * 0.16));
+      const elapsed = Math.max(1, Date.now() - g.startedAt);
+      const fastOpen = g.mode === 'open' && dx <= -42 && dx / elapsed <= -0.55 && horizontal;
+      const shouldOpen = horizontal && g.mode === 'open' && (shouldOpenRtlDrawer(dx, dy, threshold) || fastOpen);
+      const shouldClose = horizontal && g.mode === 'close' && shouldCloseRtlDrawer(dx, dy, Math.max(58, widthRef.current * 0.18));
+      if (shouldOpen) {
+        suppressClickRef.current = true;
         onOpenChange(true);
+      } else if (shouldClose) {
         suppressClickRef.current = true;
-      } else if (horizontal && g.mode === 'close' && shouldCloseRtlDrawer(dx, dy, threshold)) {
         onOpenChange(false);
-        suppressClickRef.current = true;
       }
       gestureRef.current = null;
       setEdgeDragging(false);
       setDragX(0);
-      if (suppressClickRef.current) {
-        window.setTimeout(() => { suppressClickRef.current = false; }, 80);
-      }
+      if (suppressClickRef.current) window.setTimeout(() => { suppressClickRef.current = false; }, 350);
+    };
+
+    const onClickCapture = (event) => {
+      if (!suppressClickRef.current) return;
+      suppressClickRef.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation?.();
     };
 
     const onPointerCancel = () => {
@@ -108,11 +110,13 @@ export default function NavigationDrawer({
     window.addEventListener('pointermove', onPointerMove, { capture: true, passive: false });
     window.addEventListener('pointerup', onPointerUp, true);
     window.addEventListener('pointercancel', onPointerCancel, true);
+    window.addEventListener('click', onClickCapture, true);
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('pointermove', onPointerMove, true);
       window.removeEventListener('pointerup', onPointerUp, true);
       window.removeEventListener('pointercancel', onPointerCancel, true);
+      window.removeEventListener('click', onClickCapture, true);
     };
   }, [active, open, onOpenChange]);
 
@@ -168,7 +172,6 @@ export default function NavigationDrawer({
 
   const items = [
     { label: 'الرئيسية', icon: LayoutDashboard, action: () => navigate('home') },
-    { label: 'المهام والتركيز', icon: CheckSquare, action: () => navigate('tasks') },
     { label: 'المكتبة الصيدلانية', icon: BookOpen, action: () => navigate('pharmacy') },
     { label: 'مركز الإشعارات', icon: Bell, hasUnread: Number(unreadNotificationCount) > 0, action: () => { onOpenChange(false); onNotifications?.(); } },
     { label: 'التحديثات', icon: DownloadCloud, hasUnread: !!hasUpdate, action: () => { onOpenChange(false); onUpdates?.(); } },
