@@ -1671,13 +1671,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
               <span className="sdt-focus-orb"><Timer className="h-6 w-6"/></span>
               <div><p className="sdt-eyebrow">مساحة العمل العميق</p><h2>جلسة واحدة. مهمة واحدة. انتباه كامل.</h2><p>اختر ما تريد إنجازه، ثم ابدأ جلستك دون تشتيت.</p></div>
             </section>
-            <div className="sdt-focus-card
-              className={`p-5 rounded-2xl border ${
+            <div className={`sdt-focus-card p-5 rounded-2xl border ${
                 darkMode
                   ? 'bg-slate-900 border-slate-800'
                   : 'bg-white border-slate-200 shadow-sm'
-              }`}
-            >
+              }`}>
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-white">
