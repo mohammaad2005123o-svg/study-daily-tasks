@@ -14,17 +14,19 @@ test('clock sound preferences default off and retain bounded volume and mode', (
   const storage = createStorage();
   const defaults = readAppPreferences(storage);
   assert.equal(defaults.clockSoundEnabled, false);
-  assert.equal(defaults.clockSoundVolume, 0.35);
-  assert.equal(defaults.clockSoundMode, 'mechanical');
+  assert.equal(defaults.clockSoundVolume, 0.18);
+  assert.equal(defaults.clockSoundMode, 'gentle');
   const value = writeAppPreferences({ clockSoundEnabled: true, clockSoundVolume: 1.8, clockSoundMode: 'digital' }, storage);
   assert.equal(value.clockSoundEnabled, true);
   assert.equal(value.clockSoundVolume, 1);
-  assert.equal(value.clockSoundMode, 'digital');
+  assert.equal(value.clockSoundMode, 'gentle');
   assert.deepEqual(readAppPreferences(storage), value);
 });
 test('clock sound settings reject unsupported modes and clamp volume', () => {
   const value = normalizeAppPreferences({ clockSoundEnabled: true, clockSoundVolume: -2, clockSoundMode: 'radio' });
   assert.equal(value.clockSoundEnabled, true);
   assert.equal(value.clockSoundVolume, 0);
-  assert.equal(value.clockSoundMode, 'mechanical');
+  assert.equal(value.clockSoundMode, 'gentle');
 });
+
+test('migrates old ticking sound modes to a gentle timer pulse', () => { const value = normalizeAppPreferences({ clockSoundMode: 'mechanical', clockSoundVolume: 0.9 }); assert.equal(value.clockSoundMode, 'gentle'); assert.equal(value.clockSoundVolume, 0.9); });
