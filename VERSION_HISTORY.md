@@ -271,3 +271,16 @@
 - رابط CI: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47498801340
 
 - بعد تنزيل Artifact ZIP واستخراج APK في بيئة الفحص: اسم الملف `app-release.apk`، حجم APK `8,944,661` bytes، SHA-256 لملف APK نفسه: `938bf5362c4594282a40fd57f226f7e6cd1a081fc7170661a54646f80c67d9e1`. احتوى الأرشيف على `AndroidManifest.xml` وملفات DEX؛ فحص التوقيع والتوافق النهائي موثق بنتيجة CI الناجحة.
+
+
+## 0.24.8 — UI interaction and audio hardening follow-up | 2026-12-05
+- Work branch: `redesign/holistic-ui-motion-audio-2026-12`.
+- Corrected the OTA version-check safety baseline: when Capacitor cannot read the built-in native version, the updater now reports verification unavailable and does not invent a fallback version or advertise an update.
+- Added a dedicated foreground clock-audio engine using a reused Web Audio context and short mechanical tick/tock transients; the timer now alternates tick then tock at one-second intervals without routing every clock beat through the global UI sound-stop path.
+- Expanded navigation drawer touch targets and aligned drawer icons/labels to avoid clipping and overlap. Added a larger invisible hit zone around the glass menu control.
+- Moved the drawer to a shared app-level layer so it can be opened from the home screen and the tasks/focus workspace; replaced the workspace settings shortcut with drawer access. Notification and settings/update destinations remain in the drawer. Update indicator is driven only by verified OTA/APK availability; notification indicator uses the unread count.
+- Reserved the rightmost 36px RTL edge for drawer gestures so the home pull-to-refresh and workspace swipe handlers do not compete with the drawer edge gesture.
+- Commits: `20232d33fbb4bc21dffa58065eb4065270d2083f`, `7fe4f4d04d43ef02d53ca95361ca4692896e453a`, `071382c1ff8adb0e22a74362743b8e7b8de6004c`, `e4cbea77bcc5950f6cf43465db062ec21c13aef1`, `82037882241a6361731f742eda62edc47acbeee6`, `05249a3702979091ffab007df28bf2d36bb0ff07`, `d85cd37c47dc6a7939b70c60890007ba8197edf1`, `f2c70f6adfe53f53a1346b873ae0ea1b9964ffc3`, `261843712f2a153b7236c60bbaf334b38672f28d`, `e863c97750770585a493fff0503e8e972b57c979`.
+- CI run #486 / `47516444524` is queued/running on the latest commit. Build and APK signature are not yet confirmed.
+- No production deployment, OTA publication, GitHub Release, or merge to `main`/release was performed. No Firebase/Supabase data or project configuration was changed.
+- No real-device or emulator interaction/audio test has been performed; touch, drawer latency, visual sharpness, and sound must still be checked on a physical Android device.
