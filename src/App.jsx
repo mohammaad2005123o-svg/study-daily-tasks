@@ -1711,6 +1711,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
               <span className="sdt-focus-orb"><Timer className="h-6 w-6"/></span>
               <div><p className="sdt-eyebrow">مساحة العمل العميق</p><h2>جلسة واحدة. مهمة واحدة. انتباه كامل.</h2><p>اختر ما تريد إنجازه، ثم ابدأ جلستك دون تشتيت.</p></div>
             </section>
+            <section className="sdt-focus-metrics" aria-label="ملخص الدراسة اليوم">
+              <div><span>وقت الدراسة اليوم</span><strong>{studyLogs.filter((log) => log.date === formatDateKey(new Date())).reduce((sum, log) => sum + (Number(log.minutes) || 0), 0)} <small>دقيقة</small></strong></div>
+              <div><span>مهام تنتظر إنجازك</span><strong>{tasks.filter((task) => !task.completed).length} <small>مهمة</small></strong></div>
+              <div><span>الجلسة الحالية</span><strong>{timerMode === 'focus' ? 'تركيز' : 'استراحة'}</strong></div>
+            </section>
             <div className={`sdt-focus-card p-5 rounded-2xl border ${
                 darkMode
                   ? 'bg-slate-900 border-slate-800'
@@ -1750,30 +1755,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
               {showTimerSettings && (
                 <div className={`mb-4 p-4 rounded-xl border space-y-3 ${darkMode ? 'bg-slate-800/70 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
                   <TimerSettingsPanel darkMode={darkMode} focusDuration={focusDuration} breakDuration={breakDuration} onApply={handleApplyTimerSettings} onCancel={() => setShowTimerSettings(false)} />
-                  <div className="border-t border-slate-300/40 pt-3 space-y-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div><p className="text-sm font-bold">المؤثرات الصوتية</p><p className="text-xs opacity-65">نغمات مخصصة للتركيز والإنجاز والتذكير</p></div>
-                      <input aria-label="تفعيل المؤثرات الصوتية" type="checkbox" checked={soundEnabled} onChange={(e) => setSoundEnabled(e.target.checked)} className="w-5 h-5 accent-indigo-600" />
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => playStudySound('focus')} className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">تجربة نغمة المؤقت</button>
-                      <button type="button" onClick={() => playStudySound('task')} className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">تجربة نغمة الإنجاز</button>
-                      <button type="button" onClick={() => playStudySound('reminder')} className="px-3 py-2 rounded-lg bg-amber-500 text-white text-xs font-bold">تجربة التذكير</button>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <div><p className="text-sm font-bold">الإشعارات الحقيقية</p><p className="text-xs opacity-65">تصل من Android حتى عند تصغير التطبيق</p></div>
-                      <button type="button" onClick={enableStudyNotifications} className="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">تفعيل الإذن</button>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <label htmlFor="study-reminder-time" className="text-sm font-semibold">موعد التذكير اليومي</label>
-                      <input id="study-reminder-time" type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} className="rounded-lg border px-2 py-2 text-sm text-slate-900" />
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <label className="text-sm font-semibold flex items-center gap-2"><input type="checkbox" checked={reminderEnabled} onChange={(e) => setReminderEnabled(e.target.checked)} className="w-4 h-4 accent-indigo-600" /> تذكير دراسي يومي</label>
-                      <button type="button" onClick={saveDailyReminder} className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">حفظ التذكير</button>
-                    </div>
-                    <p className="text-[11px] opacity-60">تعمل تنبيهات المؤقت المجدولة من نظام Android. قد تحتاج بعض الأجهزة إلى استثناء التطبيق من تحسين البطارية لضمان أفضل موثوقية.</p>
-                  </div>
+
                 </div>
               )}
 
@@ -1995,16 +1977,19 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           نافذة إضافة / تعديل مهمة (Modal)
          ========================================== */}
       {isTaskModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div className="sdt-task-editor-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="presentation">
           <div
-            className={`animate-fade-up w-full max-w-lg rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sdt-task-editor-title"
+            className={`sdt-task-editor animate-fade-up w-full max-w-lg rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${
               darkMode
                 ? 'bg-slate-900 border-slate-800 text-slate-100'
                 : 'bg-white border-slate-200 text-slate-900'
             }`}
           >
             <div className="flex items-center justify-between mb-5">
-              <h3 className="text-lg font-extrabold">
+              <h3 id="sdt-task-editor-title" className="text-lg font-extrabold">
                 {editingTask ? 'تعديل المهمة الدراسية' : 'إضافة مهمة دراسية جديدة'}
               </h3>
               <button
@@ -2017,7 +2002,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
               </button>
             </div>
 
-            <form onSubmit={handleSaveTask} className="space-y-4">
+            <form onSubmit={handleSaveTask} className="sdt-task-form space-y-4">
               {/* عنوان المهمة */}
               <div>
                 <label className="block text-sm font-semibold mb-1.5">
