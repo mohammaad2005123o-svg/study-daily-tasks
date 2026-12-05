@@ -176,3 +176,54 @@
 @media (prefers-reduced-motion: reduce) {
   .sdt-unread-dot { animation: none; }
 }
+
+
+/* Interaction hardening: larger targets, crisp icon alignment, and a fast drawer entrance. */
+.sdt-glass-control {
+  width: 52px;
+  height: 52px;
+  flex-basis: 52px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.sdt-menu-trigger {
+  min-width: 52px;
+  min-height: 52px;
+}
+.sdt-drawer-layer .sdt-home-drawer {
+  contain: layout paint;
+  transform: translate3d(0,0,0);
+  backface-visibility: hidden;
+}
+.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 15px;
+  border-radius: 15px;
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link > svg {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+}
+.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link > span:not(.sdt-unread-dot) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sdt-drawer-layer .sdt-home-drawer button,
+.sdt-drawer-layer .sdt-drawer-backdrop {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 380px) {
+  .sdt-drawer-layer .sdt-home-drawer { padding-inline: 17px; }
+  .sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link { min-height: 56px; gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link { animation: none !important; }
+}
