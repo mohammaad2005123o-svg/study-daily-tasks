@@ -632,3 +632,21 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - APK artifact ID `15950673841` (8,371,471-byte ZIP). Source artifact ID `15950683840` (214,441-byte ZIP); source archive SHA-256 `31428106fdd32c42c6550d7dbaa95d42c95384a0e42067b68cb5292b78feae47`. Both archives downloaded and ZIP integrity checked locally; extracted APK SHA-256 matches CI output.
 - APK and source are QA artifacts, not official releases. Direct publish step was skipped on the development branch. No OTA, GitHub Release, production deployment, merge, Firebase/Supabase/data migration, or physical-device/emulator QA was performed.
 - Required next validation: install APK over 0.24.15 without uninstalling, then test finger-following Tasks/Focus swipes, drawer gestures, rapid button presses, and PDF pinch zoom on the user's Android device. Smoothness/FPS is not yet proven on hardware.
+
+
+---
+
+## Deep Quality Audit — Pharma Plus quality platform branch (2026-12-05)
+
+- Active isolated engineering branch: `engineering/pharma-plus-quality-platform-2026-12-05`.
+- Branch base: Motion QA source/documentation commit `db955f8eb3463951b9e8d49d8db4497e9f65f99e`; no merge to `main` or release branch.
+- Initial audit confirmed that the current candidate uses React 18, Vite 6, Capacitor 7, Motion 15.0.1, Lucide React, Firebase and PDF.js. Motion is already integrated; downloading a second copy of Motion source would duplicate the animation runtime and is not planned.
+- Added a pure OTA publication policy and regression tests. OTA publication now requires `PUBLISH_OTA=true` plus an approved production context. Update push announcements separately require `SEND_UPDATE_ANNOUNCEMENT=true` and the existing server credential. A normal production build no longer silently publishes an OTA bundle or sends a device-wide update announcement.
+- Removed the stale hard-coded OTA release note; the manifest now uses `OTA_RELEASE_NOTES` or a neutral default.
+- Added the quality branch to the existing Android CI workflow. CI run #593 / ID `47566424466` was queued/in progress at the time of this update; no pass/fail result is claimed until it completes.
+- Confirmed candidate version sources are inconsistent: package version is `0.24.16`, CapacitorUpdater built-in version in `capacitor.config.ts` is `0.24.11`, and OTA manifest `nativeMinVersion` is hard-coded to `1.3.3`. The app update check compares these as semantic versions. This requires a dedicated version-compatibility redesign before any OTA publication; no version numbers or release tags were changed in this audit step.
+- The APK update checker currently compares GitHub release tag/versionName with the installed Android versionName. Because the repository has reindexed version names from the historical `1.3.x` series to `0.24.x` while preserving monotonic Android versionCode, semantic version comparison alone is not a safe upgrade-order check. Resolve against Android build/versionCode metadata before publishing a reindexed APK.
+- Current published GitHub release observed during audit is still `v1.3.12`; the `0.24.16` candidate is a QA artifact and must not be presented as a production release.
+- No Firebase/Firestore/Supabase schema, user record, UID, task data, notification archive, FCM token, production secret, production deployment, OTA bundle, or official GitHub release was modified by this audit.
+- No physical-device or emulator interaction test has yet been performed. CI checks are not a substitute for real Android gesture, accessibility, lifecycle, audio, or performance validation.
+- Next gates: complete run #593; add runtime browser/device tests; correct native/OTA/build version provenance; audit Firebase and FCM registration/auth boundaries; profile PDF/React render performance; then run an emulator and physical-device test matrix before considering a release.
