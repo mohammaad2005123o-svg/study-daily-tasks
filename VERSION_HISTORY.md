@@ -305,3 +305,16 @@
 - محاولة البناء السابقة run `47516800657` فشلت في Gradle بسبب استجابات Maven Central من نوع HTTP 429 (Too Many Requests)، بعد نجاح الاختبارات وبناء Web ومزامنة Capacitor. لا يوجد APK ناتج عن هذه المحاولة.
 - محاولة البناء الأحدث run `47517051364` (#498) بدأت على source commit `518bcf61d7562142b47c8e634e62c920d09091dd`؛ نتيجتها النهائية لم تُثبت بعد.
 - لا نشر رسمي ولا OTA ولا دمج إلى main/release. لم يُختبر على هاتف فعلي أو محاكي.
+
+
+## 0.24.9 — Android release build verified | 2026-12-05
+- Branch: `redesign/holistic-ui-motion-audio-2026-12`.
+- Source commit used by CI: `518bcf61d7562142b47c8e634e62c920d09091dd`.
+- GitHub Actions run #498: `47517051364` — completed successfully.
+- Android versionName: `0.24.9`; versionCode: `1003249`; package ID: `com.study.dailytasks`.
+- APK Artifact: `study_ByOrabi-APK`, ID `15931148616`; ZIP size 8,305,466 bytes; ZIP SHA-256 `a6c99e924e9495f4501066e6a216483d2228ad8fe284b724ea269397b231663e`.
+- Extracted `app-release.apk`: 8,946,185 bytes; APK SHA-256 `e58e8908ad7ebc27aee1bdd2eb5c5ceb758a308e87d8acbf3168f0cf793f3458`.
+- CI verified APK archive, DEX, package ID, SDK range, size, and pinned production signer. Gradle build completed successfully.
+- Unit tests, preferences migration tests, Firestore UID ownership guard, push API syntax, dependency audit, content/PDF checks, Web build, Capacitor sync, and Android APK validation all passed in this run.
+- Direct APK publishing step was skipped. No GitHub Release, OTA rollout, production deployment, or merge to main/release was performed.
+- No physical-device or emulator installation/interaction/audio test has been performed; runtime UX and sound remain pending device QA.
