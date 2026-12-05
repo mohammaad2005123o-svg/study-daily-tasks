@@ -175,6 +175,14 @@ const TONES = {
   'soft-ping': [880, 0.42, 'sine'],
   'double-chime': [[659, 880], 0.72, 'sine'],
   pulse: [[440, 660, 440], 0.8, 'triangle'],
+  'sonar-tap': [[920, 1380], 0.18, 'sine'],
+  'soft-pulse': [[520, 740, 520], 0.34, 'triangle'],
+  triumph: [[523, 659, 784, 1047, 1318], 1.65, 'triangle'],
+  'victory-bells': [[784, 988, 1175, 1568, 1175], 2.1, 'sine'],
+  'grand-bell': [[392, 523, 659, 784, 1047], 2.35, 'sine'],
+  'long-ascending': [[349, 440, 523, 659, 784, 988, 1175], 2.5, 'triangle'],
+  'urgent-alert': [[880, 660, 880, 660, 1047], 1.75, 'square'],
+  'deep-chime': [[294, 392, 587, 784], 2.0, 'sine'],
 };
 
 function playToneSequence(frequencies, duration, waveform = 'sine') {
