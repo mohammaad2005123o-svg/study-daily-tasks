@@ -452,3 +452,13 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - No Firebase, Firestore, Supabase, RLS, FCM, user data, device tokens, backups, or production configuration was changed.
 - No OTA bundle, public release, Vercel production deployment, push announcement, or merge was performed.
 - Pending: inspect the Actions run, test suite/build/APK signature/version integrity, review the final diff, then request physical-device QA.
+
+## 0.24.10 build verification — 2026-12-05
+- GitHub Actions run #505 `47538868991` succeeded for source commit `ff41663eb2f99eebe5518d0d3fec51f910dfa8a6`.
+- All unit tests passed, including preferences migration and drawer fast-swipe tests. Firestore UID guard, push API syntax, dependency audit, content checks, PDF/material library checks passed.
+- Vite production build, Capacitor sync, Android Gradle release build, and APK signature/manifest validation passed.
+- APK identity: `com.study.dailytasks`, versionName `0.24.10`, versionCode `1003250`, minSdk 26, targetSdk 35, launcher appName `نبض الصيدلة`.
+- APK signature v2 verified against the pinned original production signer SHA-256 `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- Artifact ID `15940646953`; extracted APK size `8,946,749` bytes; SHA-256 `be66197490d2a6eb787c7d57581200c194805352537c6890ec1995548b4a39b8`.
+- OTA postbuild guard explicitly skipped publication on this non-production branch. Direct GitHub Release step skipped. No Vercel production deploy, FCM announcement, data/service changes, or merge occurred.
+- Remaining QA: install and exercise the APK on a physical Android device. CI does not prove the drawer gesture, blur appearance, touch feel, or audio quality on the user's hardware.
