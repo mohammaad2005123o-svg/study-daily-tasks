@@ -276,3 +276,5 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 @keyframes sdt-drawer-in{from{opacity:.7;transform:translate3d(-22px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @media(max-width:560px){.sdt-workspace-hint{font-size:9px;gap:4px}.sdt-workspace-tab{min-width:94px;padding-inline:13px}.sdt-home-drawer{width:min(90vw,360px)}}
 @media(prefers-reduced-motion:reduce){.sdt-workspace-pane-active,.sdt-home-drawer,.sdt-drawer-backdrop{animation:none!important}}
+
+.sdt-workspace{touch-action:pan-y;}
