@@ -1,14 +1,18 @@
+/* Home-only RTL navigation drawer. The page behind it stays fully clear. */
 .sdt-drawer-layer {
   position: fixed;
   inset: 0;
   z-index: 150;
   overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
   touch-action: pan-y;
   overscroll-behavior: contain;
 }
 .sdt-drawer-layer .sdt-drawer-backdrop {
   position: absolute;
   inset: 0;
+  z-index: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -16,9 +20,15 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: rgba(2, 6, 23, .58);
-  animation: none;
-  transition: opacity 180ms ease;
+  background: transparent !important;
+  opacity: 1 !important;
+  box-shadow: none;
+  filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .sdt-drawer-layer .sdt-home-drawer {
   position: absolute;
@@ -27,30 +37,234 @@
   bottom: 0;
   left: auto;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(88vw, 370px);
   max-width: 88vw;
   min-height: 100%;
+  overflow-x: hidden;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding-top: max(26px, env(safe-area-inset-top));
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
-  border-radius: 28px 0 0 28px;
+  padding: max(24px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
+  border: 1px solid rgba(26, 89, 58, .13);
+  border-right: 0;
+  border-radius: 26px 0 0 26px;
+  box-shadow: -18px 0 48px rgba(15, 45, 30, .16);
   transform-origin: right center;
-  animation: none !important;
+  backface-visibility: hidden;
   will-change: transform;
   touch-action: pan-y;
   overscroll-behavior: contain;
   user-select: none;
   -webkit-user-select: none;
+  pointer-events: auto;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
-.sdt-drawer-layer .sdt-home-drawer button {
+.sdt-drawer-layer .sdt-home-drawer-light {
+  color: #173c2c;
+  background: #f8fbf8 !important;
+}
+.sdt-drawer-layer .sdt-home-drawer-dark {
+  color: #edf7ef;
+  background: #102d25 !important;
+  border-color: rgba(220, 190, 112, .17);
+  box-shadow: -18px 0 48px rgba(0, 0, 0, .38);
+}
+.sdt-drawer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0 20px;
+  border-bottom: 1px solid rgba(66, 124, 83, .16);
+}
+.sdt-home-drawer-dark .sdt-drawer-header {
+  border-color: rgba(224, 194, 119, .17);
+}
+.sdt-drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.sdt-drawer-brand-mark {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  place-items: center;
+  border: 1px solid rgba(47, 133, 82, .2);
+  border-radius: 17px;
+  color: #28764b;
+  background: linear-gradient(145deg, #e8f5eb, #d6eadb);
+  box-shadow: 0 5px 14px rgba(32, 100, 57, .08);
+}
+.sdt-home-drawer-dark .sdt-drawer-brand-mark {
+  color: #b8dfbd;
+  border-color: rgba(210, 185, 111, .22);
+  background: linear-gradient(145deg, #1c4937, #17372f);
+}
+.sdt-drawer-eyebrow {
+  margin: 0;
+  color: #39865b;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .18em;
+}
+.sdt-home-drawer-dark .sdt-drawer-eyebrow { color: #b9d79b; }
+.sdt-drawer-brand h2 {
+  margin: 4px 0 0;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 900;
+}
+.sdt-drawer-subtitle {
+  margin: 3px 0 0;
+  font-size: 11px;
+  opacity: .64;
+}
+.sdt-drawer-close {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid rgba(83, 128, 91, .2);
+  border-radius: 14px;
+  color: inherit;
+  background: rgba(255, 255, 255, .76);
+  cursor: pointer;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
-@media (prefers-reduced-motion: reduce) {
-  .sdt-drawer-layer .sdt-drawer-backdrop { transition: none; }
+.sdt-home-drawer-dark .sdt-drawer-close {
+  border-color: rgba(222, 193, 120, .2);
+  background: rgba(255, 255, 255, .06);
 }
-
-
-/* Pharma Plus glass controls and green/gold navigation surface. */
+.sdt-drawer-section-label {
+  margin: 22px 2px 11px;
+  color: #548166;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+.sdt-home-drawer-dark .sdt-drawer-section-label { color: #a8c9a8; }
+.sdt-drawer-nav {
+  display: grid;
+  gap: 9px;
+}
+.sdt-drawer-link {
+  display: flex;
+  width: 100%;
+  min-height: 66px;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 11px;
+  border: 1px solid rgba(56, 119, 76, .14);
+  border-radius: 17px;
+  color: inherit;
+  text-align: right;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(25, 67, 39, .045);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+.sdt-home-drawer-dark .sdt-drawer-link {
+  border-color: rgba(205, 181, 111, .14);
+  background: #183a30;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+}
+.sdt-drawer-link:focus-visible,
+.sdt-drawer-close:focus-visible {
+  outline: 2px solid #4a9a68;
+  outline-offset: 2px;
+}
+.sdt-drawer-link:active {
+  transform: scale(.985);
+  border-color: rgba(55, 139, 83, .42);
+  box-shadow: 0 2px 7px rgba(25, 67, 39, .08);
+}
+.sdt-drawer-link-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border-radius: 13px;
+  color: #28794b;
+  background: #edf6ef;
+}
+.sdt-home-drawer-dark .sdt-drawer-link-icon {
+  color: #b5dcb9;
+  background: #214a38;
+}
+.sdt-drawer-link-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 4px;
+}
+.sdt-drawer-link-copy strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 850;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sdt-drawer-link-copy small {
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.4;
+  opacity: .62;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sdt-drawer-chevron {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  opacity: .48;
+}
+.sdt-unread-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #df5555;
+  box-shadow: 0 0 0 3px rgba(223, 85, 85, .1);
+}
+.sdt-drawer-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 17px 3px 2px;
+  color: inherit;
+}
+.sdt-drawer-footer-symbol {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid rgba(69, 135, 84, .17);
+  border-radius: 13px;
+  color: #39845a;
+  background: rgba(67, 143, 87, .08);
+  font-size: 20px;
+}
+.sdt-home-drawer-dark .sdt-drawer-footer-symbol {
+  color: #b7d9a9;
+  border-color: rgba(220, 190, 112, .17);
+}
+.sdt-drawer-footer strong { display: block; font-size: 11px; font-weight: 900; }
+.sdt-drawer-footer p { margin: 4px 0 0; font-size: 10px; opacity: .58; }
+.sdt-drawer-layer .sdt-home-drawer button { touch-action: manipulation; }
 .sdt-home-toolbar {
   top: max(14px, env(safe-area-inset-top)) !important;
   min-height: 48px;
@@ -63,217 +277,56 @@
   flex: 0 0 48px;
   place-items: center;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,.54);
-  border-radius: 17px;
-  box-shadow: 0 8px 24px rgba(25, 20, 48, .12), inset 0 1px 0 rgba(255,255,255,.68);
-  -webkit-backdrop-filter: blur(18px) saturate(155%);
-  backdrop-filter: blur(18px) saturate(155%);
-  transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease, border-color 180ms ease;
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(25, 20, 48, .1);
+  transition: transform 150ms ease, box-shadow 150ms ease;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
-.sdt-glass-control::before {
-  content: "";
-  position: absolute;
-  inset: 1px 1px auto;
-  height: 42%;
-  border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255,255,255,.34), transparent);
-  pointer-events: none;
-}
-.sdt-glass-control:active {
-  transform: scale(.93);
-  box-shadow: 0 3px 10px rgba(25,20,48,.12), inset 0 1px 2px rgba(255,255,255,.42);
-}
+.sdt-glass-control:active { transform: scale(.94); }
 .sdt-glass-control-light {
-  color: #4b3474;
-  background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(238,231,255,.68));
-  border-color: rgba(255,255,255,.82);
+  color: #315d43;
+  background: #f7fbf7;
 }
 .sdt-glass-control-dark {
-  color: #f4e7b4;
-  background: linear-gradient(145deg, rgba(46,35,74,.88), rgba(20,27,42,.78));
+  color: #e5d39a;
+  background: #1a3a31;
   border-color: rgba(232,197,105,.28);
 }
 .sdt-glass-control-gold { color: #e8c86c; }
 .sdt-glass-control-contact {
   color: #176b48;
-  background: linear-gradient(145deg, rgba(234,255,242,.94), rgba(191,235,208,.72));
+  background: #e9f7ed;
   border-color: rgba(45,145,94,.22);
 }
-.sdt-menu-trigger { border-radius: 18px; }
-.sdt-drawer-layer .sdt-home-drawer-light {
-  color: #183b2c;
-  background: linear-gradient(155deg, #f8fffa, #eaf5ed 58%, #fff8e7) !important;
-  border: 1px solid rgba(199,160,65,.34);
-  box-shadow: -22px 0 72px rgba(12,45,31,.24), inset 1px 0 0 rgba(255,255,255,.7);
-}
-.sdt-drawer-layer .sdt-home-drawer-dark {
-  color: #edf7ee;
-  background: linear-gradient(155deg, #123c2d, #102e2b 58%, #302817) !important;
-  border: 1px solid rgba(219,183,91,.25);
-  box-shadow: -22px 0 72px rgba(0,0,0,.42), inset 1px 0 0 rgba(255,255,255,.08);
-}
-.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link {
-  color: inherit;
-  border-color: rgba(57,121,83,.16);
-  background: linear-gradient(105deg, rgba(255,255,255,.66), rgba(255,255,255,.32));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.58), 0 5px 16px rgba(24,65,43,.045);
-  opacity: 0;
-  animation: sdt-drawer-link-enter 340ms cubic-bezier(.2,.8,.2,1) both;
-  animation-delay: calc(55ms + var(--drawer-index, 0) * 42ms);
-}
-.sdt-drawer-layer .sdt-home-drawer-dark .sdt-drawer-link {
-  background: linear-gradient(105deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
-  border-color: rgba(218,184,97,.16);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.055);
-}
-.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link svg:first-child { color: #32845b; }
-.sdt-drawer-layer .sdt-home-drawer-dark .sdt-drawer-link svg:first-child { color: #8bc49a; }
-.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link svg:last-child { color: #b58b32; }
-.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link:active { transform: translateX(-2px) scale(.985); }
-.sdt-drawer-layer .sdt-drawer-backdrop {
-  background: rgba(8, 18, 15, .38);
-}
-@keyframes sdt-drawer-link-enter {
-  from { opacity: 0; transform: translate3d(12px, 7px, 0) scale(.985); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link {
-    opacity: 1;
-    animation: none !important;
-  }
-  .sdt-glass-control { transition: none; }
-}
-
-
-/* Notification indicator is shown only for a confirmed unread count. */
-.sdt-unread-dot {
-  position: relative;
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  flex: 0 0 8px;
-  margin-inline-start: auto;
-  border: 1.5px solid rgba(255,255,255,.9);
-  border-radius: 999px;
-  background: #e5484d;
-  box-shadow: 0 0 0 2px rgba(229,72,77,.12);
-  animation: sdt-unread-pulse 2.2s ease-in-out infinite;
-}
-@keyframes sdt-unread-pulse {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(229,72,77,.12); }
-  50% { box-shadow: 0 0 0 5px rgba(229,72,77,.045); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sdt-unread-dot { animation: none; }
-}
-
-
-/* Interaction hardening: larger targets, crisp icon alignment, and a fast drawer entrance. */
-.sdt-glass-control {
-  width: 52px;
-  height: 52px;
-  flex-basis: 52px;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-}
-.sdt-menu-trigger {
-  min-width: 52px;
-  min-height: 52px;
-}
-.sdt-drawer-layer .sdt-home-drawer {
-  contain: layout paint;
-  transform: translate3d(0,0,0);
-  backface-visibility: hidden;
-}
-.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link {
-  min-height: 58px;
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 0 15px;
-  border-radius: 15px;
-  text-align: start;
-  -webkit-tap-highlight-color: transparent;
-}
-.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link > svg {
-  width: 21px;
-  height: 21px;
-  flex: 0 0 21px;
-}
-.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link > span:not(.sdt-unread-dot) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sdt-drawer-layer .sdt-home-drawer button,
-.sdt-drawer-layer .sdt-drawer-backdrop {
-  -webkit-tap-highlight-color: transparent;
-}
-@media (max-width: 380px) {
-  .sdt-drawer-layer .sdt-home-drawer { padding-inline: 17px; }
-  .sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link { min-height: 56px; gap: 10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link { animation: none !important; }
-}
-
-
-/* Expanded invisible hit zone around the glass menu trigger. */
+.sdt-menu-trigger { border-radius: 16px; }
 .sdt-menu-hit-area {
   position: relative;
   display: grid;
-  width: 76px;
-  height: 76px;
-  flex: 0 0 76px;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
   place-items: center;
-  margin: -12px;
+  margin: -8px;
   padding: 0;
   border: 0;
-  border-radius: 24px;
+  border-radius: 22px;
   background: transparent;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 .sdt-menu-hit-area:focus-visible {
-  outline: 2px solid #c99a32;
+  outline: 2px solid #4a9a68;
   outline-offset: 2px;
 }
-.sdt-drawer-layer .sdt-home-drawer {
-  /* Animate opacity only: transform is owned by the live drag gesture. */
-  animation: sdt-drawer-panel-fade 180ms ease-out both !important;
-}
-@keyframes sdt-drawer-panel-fade {
-  from { opacity: .72; }
-  to { opacity: 1; }
-}
-.sdt-drawer-layer .sdt-drawer-backdrop {
-  transition: opacity 220ms ease, backdrop-filter 220ms ease;
+@media (max-width: 380px) {
+  .sdt-drawer-layer .sdt-home-drawer { padding-inline: 15px; }
+  .sdt-drawer-link { min-height: 62px; gap: 8px; padding-inline: 8px; }
+  .sdt-drawer-link-icon { width: 38px; height: 38px; flex-basis: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sdt-drawer-layer .sdt-home-drawer { animation: none !important; }
-  .sdt-drawer-layer .sdt-drawer-backdrop { transition: none; }
+  .sdt-drawer-link,
+  .sdt-drawer-close,
+  .sdt-glass-control { transition: none !important; }
 }
-
-
-/* Compact back control mirrors the navigation direction in RTL. */
-.sdt-back-control {
-  color: #7047b8;
-  border-color: rgba(201,154,50,.32);
-}
-.sdt-back-control:active {
-  transform: translateX(2px) scale(.94);
-}
-.sdt-glass-control svg {
-  position: relative;
-  z-index: 1;
-  flex: 0 0 auto;
-}
-
-/* Crisp drawer: no blur or translucent glass on the page behind it. */
-.sdt-drawer-layer .sdt-drawer-backdrop,.sdt-drawer-layer .sdt-home-drawer,.sdt-drawer-layer .sdt-home-drawer-light,.sdt-drawer-layer .sdt-home-drawer-dark{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.sdt-drawer-layer .sdt-drawer-backdrop{background:rgba(8,18,15,.28)!important}
-.sdt-drawer-layer .sdt-home-drawer-light{background:#f2f8f2!important}
-.sdt-drawer-layer .sdt-home-drawer-dark{background:#102d26!important}
