@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { validateFirebaseBackupPayload } from '../supabase/functions/firebase-backup/backup-validation.js';
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 
 const valid = {
   firebaseUid: 'uid-123',
@@ -29,4 +31,11 @@ test('rejects malformed or oversized collections', () => {
   assert.equal(validateFirebaseBackupPayload({ ...valid, tasks: null }, 'uid-123').error, 'invalid_tasks');
   assert.equal(validateFirebaseBackupPayload({ ...valid, tasks: Array(10001).fill({}) }, 'uid-123').status, 413);
   assert.equal(validateFirebaseBackupPayload([], 'uid-123').error, 'invalid_payload');
+});
+
+test('client skips all-empty daily backups before calling the Edge Function', () => {
+  const start = app.indexOf('const todayKey = new Date().toISOString().slice(0, 10);', app.indexOf('firebase-backup'));
+  const guard = app.indexOf('if (tasks.length === 0 && customSubjects.length === 0 && studyLogs.length === 0) return;', app.indexOf('firebase-backup'));
+  const request = app.indexOf("fetch('https://zcsaxlehefhralunealq.supabase.co/functions/v1/firebase-backup'", app.indexOf('firebase-backup'));
+  assert.ok(guard >= 0 && start > guard && request > start);
 });
