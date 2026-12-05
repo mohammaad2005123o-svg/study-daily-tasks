@@ -11,6 +11,7 @@ const editor = readFileSync(new URL('../src/TaskEditor.jsx', import.meta.url), '
 const css = readFileSync(new URL('../src/motion-system.css', import.meta.url), 'utf8');
 const drawerCss = readFileSync(new URL('../src/navigation-drawer.css', import.meta.url), 'utf8');
 const workspaceCss = readFileSync(new URL('../src/workspace-v2.css', import.meta.url), 'utf8');
+const pharmacy = readFileSync(new URL('../src/PharmacyHub.jsx', import.meta.url), 'utf8');
 
 test('Motion for React is pinned and compatible with the existing React 18 app', () => {
   assert.equal(pkg.dependencies.react, '^18.3.1');
@@ -61,6 +62,16 @@ test('workspace swipe follows the pointer and uses velocity-aware spring settlin
 test('timer clock avoids rerendering the task screen while it is not visible', () => {
   assert.ok(app.includes("if (tasksViewRef.current === 'focus') setSecondsLeft(remaining)"));
   assert.ok(app.includes('setInterval(tick, 1000)'));
+});
+
+test('PDF pinch preview avoids rerendering PDF canvases for every touchmove', () => {
+  const pinchEffect = pharmacy.split("const onMove = event => {")[1]?.split("const onEnd =")[0] ?? '';
+  assert.ok(pinchEffect.includes('viewerPreviewRef.current.style.transform'));
+  assert.ok(!pinchEffect.includes('setZoom('));
+  const pinchEnd = pharmacy.split("const onEnd = event => {")[1]?.split("node.addEventListener('touchstart'")[0] ?? '';
+  assert.ok(pinchEnd.includes('setZoom(committedZoom)'));
+  assert.ok(pharmacy.includes('ref={viewerPreviewRef}'));
+  assert.ok(pharmacy.includes('transformOrigin:\'top center\''));
 });
 
 test('task cards avoid layout measurement and stagger delays on the interaction path', () => {
