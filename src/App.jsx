@@ -1408,7 +1408,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           {/* عمود المهام والفلاتر */}
           {tasksView === 'tasks' ? (
           <div className="lg:col-span-12 space-y-4 sdt-workspace-pane-active">
-            <section className="sdt-task-hub">
+            <section className={`sdt-task-hub ${darkMode ? "is-dark" : "is-light"}`}>
               <div>
                 <p className="sdt-eyebrow">مساحة الإنجاز</p>
                 <h2>رتّب أولوياتك، وأنجز الأهم</h2>
@@ -1608,7 +1608,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                   return (
                     <div
                       key={task.id}
-                      className={`sdt-task-card animate-fade-up group p-4 rounded-2xl border transition-all ${
+                      className={`sdt-task-card ${darkMode ? "is-dark" : "is-light"} animate-fade-up group p-4 rounded-2xl border transition-all ${
                         darkMode
                           ? 'bg-slate-900 border-slate-800 hover:border-slate-700'
                           : 'bg-white border-slate-200 hover:border-indigo-200 shadow-sm'
