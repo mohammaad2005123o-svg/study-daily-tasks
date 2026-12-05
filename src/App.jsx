@@ -217,7 +217,7 @@ function readLocalData(key, fallback) {
   }
 }
 
-function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices, soundEnabled, setSoundEnabled }) {
+function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices, soundEnabled, setSoundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode }) {
   // حالة المصادقة والمستخدم
   const [tasksView, setTasksView] = useState('tasks');
   const [taskListMode, setTaskListMode] = useState('day');
@@ -357,15 +357,18 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     }
   }, [isTimerRunning, timerMode]);
 
-  // Foreground tick feedback. Android lock-screen playback needs a native
-  // foreground service and is intentionally not simulated by this web timer.
+  // Foreground mechanical clock follows the actual running timer.
+  // Android background/lock-screen audio is not simulated by this web-only loop.
   useEffect(() => {
-    if (!isTimerRunning || !soundEnabled || Capacitor.isNativePlatform()) return undefined;
+    if (!isTimerRunning || !soundEnabled || !clockSoundEnabled || Capacitor.isNativePlatform()) return undefined;
+    let beat = 0;
     const tickSound = window.setInterval(() => {
-      playStudySound('tap', 'digital-tick');
+      const choice = clockSoundMode === 'digital' ? 'digital-tick' : (beat % 2 === 0 ? 'mechanical-tick' : 'mechanical-tock');
+      beat += 1;
+      playStudySound('tap', choice, clockSoundVolume);
     }, 1000);
     return () => window.clearInterval(tickSound);
-  }, [isTimerRunning, soundEnabled]);
+  }, [isTimerRunning, soundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode]);
 
   useEffect(() => {
     if (!reminderEnabled) return;
@@ -1226,6 +1229,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
               handleManualLogTimer={handleManualLogTimer}
               soundEnabled={soundEnabled}
               setSoundEnabled={setSoundEnabled}
+              clockSoundEnabled={clockSoundEnabled}
+              clockSoundVolume={clockSoundVolume}
+              clockSoundMode={clockSoundMode}
               playStudySound={playStudySound}
               notificationPermission={notificationPermission}
               enableStudyNotifications={enableStudyNotifications}
@@ -1784,7 +1790,7 @@ function App() {
           <p className={`mt-auto pt-12 text-xs tracking-wide ${darkMode?"text-slate-400":"text-slate-500"}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
         </main>
       )}
-      {setupDone && section === 'tasks' && <div key="tasks-page" className="sdt-page-enter"><TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} soundChoices={soundChoices} soundEnabled={appPreferences.soundEnabled} setSoundEnabled={enabled => updateAppPreferences({ soundEnabled: enabled })} /></div>}
+      {setupDone && section === 'tasks' && <div key="tasks-page" className="sdt-page-enter"><TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} soundChoices={soundChoices} soundEnabled={appPreferences.soundEnabled} setSoundEnabled={enabled => updateAppPreferences({ soundEnabled: enabled })} clockSoundEnabled={appPreferences.clockSoundEnabled} clockSoundVolume={appPreferences.clockSoundVolume} clockSoundMode={appPreferences.clockSoundMode} /></div>}
       {setupDone && section === 'pharmacy' && (
         <div key="pharmacy-page" className="sdt-page-enter">
           <Suspense fallback={<main dir="rtl" className={`grid min-h-screen place-items-center ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}><p className="text-sm font-bold">جارٍ فتح المكتبة الصيدلانية...</p></main>}>
