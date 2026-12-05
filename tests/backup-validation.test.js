@@ -34,7 +34,7 @@ test('rejects malformed or oversized collections', () => {
 });
 
 test('client skips all-empty daily backups before calling the Edge Function', () => {
-  const effectStart = app.indexOf('const storageKey = `sdt_supabase_backup_');
+  const effectStart = app.indexOf('if (!user || !db || !backupTasksReady');
   const guard = app.indexOf('if (tasks.length === 0 && customSubjects.length === 0 && studyLogs.length === 0) return;', effectStart);
   const request = app.indexOf("fetch('https://zcsaxlehefhralunealq.supabase.co/functions/v1/firebase-backup'", effectStart);
   assert.ok(effectStart >= 0 && guard > effectStart && request > guard);
