@@ -644,6 +644,18 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   };
 
   const handleManualLogTimer = async () => {
+    if (isTimerRunning) {
+      const now = Date.now();
+      sessionElapsedSecondsRef.current = getElapsedSeconds(
+        sessionRunBaseSecondsRef.current,
+        sessionRunStartedAtRef.current,
+        now
+      );
+      if (timerDeadlineRef.current) {
+        setSecondsLeft(Math.max(0, Math.ceil((timerDeadlineRef.current - now) / 1000)));
+      }
+      setIsTimerRunning(false);
+    }
     const elapsedMins = Math.floor(sessionElapsedSecondsRef.current / 60);
     if (elapsedMins < 1) {
       showToast('أكمل دقيقة واحدة على الأقل لتسجيل الوقت.', 'info');
@@ -653,7 +665,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     if (!saved) return;
     sessionElapsedSecondsRef.current = 0;
     sessionRunBaseSecondsRef.current = 0;
-    if (isTimerRunning) sessionRunStartedAtRef.current = Date.now();
+    sessionRunStartedAtRef.current = 0;
     showToast(user && db
       ? `تم حفظ ${elapsedMins} دقيقة دراسة في Firebase.`
       : `تم تسجيل ${elapsedMins} دقيقة دراسة محلياً فقط.`, 'success');
