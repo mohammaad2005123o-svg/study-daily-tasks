@@ -429,15 +429,17 @@ jobs:
       - name: Package reviewed source snapshot
         run: |
           set -euo pipefail
-          git archive --format=zip --prefix=PharmaPlus-0.24.10/ HEAD -o PharmaPlus-0.24.10-source.zip
-          unzip -t PharmaPlus-0.24.10-source.zip
-          sha256sum PharmaPlus-0.24.10-source.zip
+          VERSION="${{ steps.version.outputs.version }}"
+          SOURCE_ARCHIVE="PharmaPlus-${VERSION}-source.zip"
+          git archive --format=zip --prefix="PharmaPlus-${VERSION}/" HEAD -o "$SOURCE_ARCHIVE"
+          unzip -t "$SOURCE_ARCHIVE"
+          sha256sum "$SOURCE_ARCHIVE"
 
       - name: Upload source archive artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PharmaPlus-0.24.10-engineering-source
-          path: PharmaPlus-0.24.10-source.zip
+          name: PharmaPlus-${{ steps.version.outputs.version }}-engineering-source
+          path: PharmaPlus-${{ steps.version.outputs.version }}-source.zip
           if-no-files-found: error
           retention-days: 30
 
