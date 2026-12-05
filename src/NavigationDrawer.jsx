@@ -169,7 +169,6 @@ export default function NavigationDrawer({
   if (!visible) return null;
 
   const width = widthRef.current;
-  const panelTransform = open || edgeDragging ? `translate3d(${dragX}px,0,0) scale(1)` : `translate3d(calc(100% + ${dragX}px),0,0) scale(.985)`;
   const close = () => {
     if (suppressClickRef.current) return;
     onOpenChange(false);
@@ -190,7 +189,7 @@ export default function NavigationDrawer({
   return (
     <div className="sdt-drawer-layer" dir="rtl" data-no-pull-refresh>
       <button type="button" className="sdt-drawer-backdrop" aria-label="إغلاق القائمة الجانبية" onClick={close} />
-      <aside
+      <motion.aside
         ref={panelRef}
         tabIndex={-1}
         data-drawer-panel
@@ -198,7 +197,17 @@ export default function NavigationDrawer({
         aria-modal="true"
         aria-label="القائمة الرئيسية"
         className={`sdt-home-drawer ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'}`}
-        style={{ width: `min(88vw, 370px)`, transform: panelTransform, opacity: open || edgeDragging ? 1 : 0, transition: gestureRef.current?.axis === 'horizontal' ? 'none' : `transform ${open ? 'var(--motion-drawer-enter-duration)' : 'var(--motion-drawer-exit-duration)'} var(--motion-drawer-ease), opacity ${open ? 'var(--motion-drawer-opacity-enter-duration)' : 'var(--motion-drawer-opacity-exit-duration)'} ${open ? 'var(--motion-drawer-ease)' : 'var(--motion-modal-exit-ease)'}` }}
+        initial={{ x: '100%', opacity: 0 }}
+        animate={{
+          x: open ? dragX : edgeDragging ? `calc(100% - ${Math.abs(Math.min(0, dragX))}px)` : '100%',
+          opacity: open || edgeDragging ? 1 : 0,
+        }}
+        transition={{
+          type: 'tween',
+          duration: gestureRef.current?.axis === 'horizontal' ? 0 : open ? 0.35 : 0.25,
+          ease: open ? [0.22, 1, 0.36, 1] : 'easeIn',
+        }}
+        style={{ width: 'min(88vw, 370px)' }}
       >
         <header className="sdt-drawer-header">
           <div className="sdt-drawer-brand">
@@ -231,7 +240,7 @@ export default function NavigationDrawer({
             <p>اسحب القائمة إلى اليمين لإغلاقها</p>
           </div>
         </footer>
-      </aside>
+      </motion.aside>
     </div>
   );
 }
