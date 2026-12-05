@@ -110,11 +110,11 @@
 .sdt-v2-focus-controls{display:flex;align-items:center;justify-content:center;gap:12px}
 .sdt-v2-reset-button,.sdt-v2-sound-button{width:43px;height:43px;display:grid;place-items:center;border:1px solid var(--v2-line);border-radius:14px;color:var(--v2-muted);background:var(--v2-panel-soft)}
 .sdt-v2-sound-button.enabled{color:var(--v2-indigo);border-color:#7047b844;background:#7047b812}
-.sdt-v2-main-control{height:47px;min-width:190px;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 22px;border:0;border-radius:15px;color:white;background:linear-gradient(110deg,var(--v2-indigo),var(--v2-violet));box-shadow:0 8px 20px #7047b83b;font-size:13px;font-weight:900;transition:transform .2s,box-shadow .2s}
+.sdt-v2-main-control{height:47px;min-width:190px;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 22px;border:0;border-radius:15px;color:white;background:linear-gradient(110deg,var(--v2-indigo),var(--v2-violet));box-shadow:0 8px 20px #7047b83b;font-size:13px;font-weight:900;transition:opacity .1s,box-shadow .12s}
 .sdt-v2-main-control:active{transform:scale(.97)}
 .sdt-v2-log-session{border:0;color:var(--v2-muted);background:transparent;font-size:10px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .sdt-v2-focus-footer{height:30px;flex:0 0 30px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--v2-line);padding-top:5px}
-.sdt-v2-settings-overlay,.sdt-v2-tools-overlay{position:absolute;z-index:20;inset:65px 18px 18px;display:flex;align-items:flex-start;justify-content:flex-end;padding:8px;background:#0b10204d;border-radius:16px;backdrop-filter:blur(4px)}
+.sdt-v2-settings-overlay,.sdt-v2-tools-overlay{position:absolute;z-index:20;inset:65px 18px 18px;display:flex;align-items:flex-start;justify-content:flex-end;padding:8px;background:#0b10204d;border-radius:16px;backdrop-filter:none}
 .sdt-v2-settings-card,.sdt-v2-tools-card{width:min(390px,100%);max-height:100%;overflow:auto;padding:15px;border:1px solid var(--v2-line);border-radius:17px;color:var(--v2-text);background:var(--v2-panel);box-shadow:0 20px 55px #0003}
 .sdt-v2-settings-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:14px}
 .sdt-v2-settings-heading button{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--v2-line);border-radius:9px;color:var(--v2-muted);background:var(--v2-panel-soft)}
@@ -166,7 +166,7 @@
 .sdt-v2-topbar{min-height:48px}.sdt-v2-brandline h1{font-size:clamp(16px,2.1vw,20px);letter-spacing:-.02em}.sdt-v2-mark{width:42px;height:42px;border-radius:14px}
 .sdt-v2-date-context,.sdt-v2-progress,.sdt-v2-mini-stat,.sdt-v2-filter-tray,.sdt-v2-task-row,.sdt-v2-focus-task{border-radius:17px;box-shadow:0 4px 14px rgba(31,24,55,.035)}
 .sdt-v2-scope-rail button{min-height:40px;padding-inline:15px;border-radius:13px;font-size:12px;transition:background-color .18s ease,color .18s ease,transform .18s ease}
-.sdt-v2-scope-rail button:active,.sdt-v2-top-actions>button:active,.sdt-v2-task-actions button:active{transform:scale(.96)}
+.sdt-v2-scope-rail button:active,.sdt-v2-top-actions>button:active,.sdt-v2-task-actions button:active{opacity:.88}
 .sdt-v2-task-row{min-height:58px;padding:9px 13px;box-shadow:0 3px 12px rgba(31,24,55,.035);animation-duration:.2s}
 .sdt-v2-task-copy>strong{font-size:13px;line-height:1.45}.sdt-v2-task-meta{font-size:10px}
 .sdt-v2-complete{width:38px;height:38px;border-radius:13px}.sdt-v2-task-actions button{width:38px;height:38px;border-radius:11px}
