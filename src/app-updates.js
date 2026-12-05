@@ -21,9 +21,14 @@ export async function checkRemoteUpdate() {
   if (!Capacitor.isNativePlatform()) return { available: false, manifest };
 
   const builtinResult = await CapacitorUpdater.getBuiltinVersion();
-  const builtinVersion = builtinResult?.version || '1.2.9';
+  const builtinVersion = String(builtinResult?.version || '').trim();
+  if (!builtinVersion) {
+    // Never invent an installed native/OTA version: an unknown baseline
+    // cannot safely be compared with a remote manifest.
+    return { available: false, verificationUnavailable: true, reason: 'تعذّرت قراءة إصدار الحزمة المثبتة؛ لم يتم اقتراح تحديث.' };
+  }
   const current = await CapacitorUpdater.current();
-  const currentVersion = current?.bundle?.version || builtinVersion;
+  const currentVersion = String(current?.bundle?.version || builtinVersion).trim();
 
   // A web bundle cannot safely replace native plugins or Android resources.
   // Direct the user to the signed APK when the published bundle targets another native version.
