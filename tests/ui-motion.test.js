@@ -39,9 +39,11 @@ test('drawer keeps its existing RTL pointer gestures and adds staggered React mo
   assert.ok(drawerCss.includes('.sdt-drawer-layer .sdt-home-drawer {'));
   assert.ok(drawerCss.includes('.sdt-drawer-link {'));
   assert.equal((drawerCss.match(/animation: none !important;/g) || []).length >= 2, true);
-  const linkRule = drawerCss.match(/\\.sdt-drawer-link \\{([\\s\\S]*?)\\n\\}/)?.[1] ?? '';
+  const linkStart = drawerCss.indexOf('.sdt-drawer-link {');
+  const linkEnd = drawerCss.indexOf('\n}', linkStart);
+  const linkRule = drawerCss.slice(linkStart, linkEnd);
   assert.ok(linkRule.includes('animation: none !important;'));
-  assert.ok(!/animation\\s*:/i.test(linkRule.replace(/animation: none !important;/g, '')), 'Motion must be the only owner of drawer item animation');
+  assert.equal((linkRule.match(/animation\s*:/g) || []).length, 1, 'Motion must be the only owner of drawer item animation');
 });
 
 test('task editor uses React-driven enter and exit states while retaining close lifecycle', () => {
