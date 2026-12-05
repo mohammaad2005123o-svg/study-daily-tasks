@@ -6,6 +6,7 @@ if (!Array.isArray(payload.files) || payload.files.length !== 6) {
   throw new Error(`Expected six microbiology PDFs, received ${payload.files?.length ?? 'invalid response'}`);
 }
 const allowedHost = 'orhopdlwjosqup05.public.blob.vercel-storage.com';
+const accessFailures = [];
 for (const file of payload.files) {
   const name = String(file.pathname || file.name || '');
   let url;
@@ -21,13 +22,19 @@ for (const file of payload.files) {
   const probe = await fetch(url, { headers: { Range: 'bytes=0-4' } });
   const contentType = String(probe.headers.get('content-type') || '').toLowerCase();
   if (!probe.ok || !contentType.includes('application/pdf')) {
-    throw new Error(`PDF storage check failed for: ${name} (HTTP ${probe.status})`);
+    accessFailures.push(`${name}: HTTP ${probe.status}, content-type ${contentType || 'missing'}`);
+    await probe.body?.cancel();
+    continue;
   }
   const reader = probe.body?.getReader();
-  if (!reader) throw new Error(`PDF storage returned no readable body for: ${name}`);
+  if (!reader) {
+    accessFailures.push(`${name}: response body missing`);
+    continue;
+  }
   const { value } = await reader.read();
   await reader.cancel();
   const signature = new TextDecoder().decode((value || new Uint8Array()).slice(0, 5));
-  if (signature !== '%PDF-') throw new Error(`PDF storage returned an invalid PDF signature for: ${name}`);
+  if (signature !== '%PDF-') accessFailures.push(`${name}: invalid PDF signature`);
 }
+if (accessFailures.length) throw new Error(`PDF storage access failed for ${accessFailures.length}/${payload.files.length} files: ${accessFailures.join(' | ')}`);
 console.log('Verified six HTTPS microbiology-only PDF files and their remote PDF content types.');
