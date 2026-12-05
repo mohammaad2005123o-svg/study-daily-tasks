@@ -609,3 +609,14 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Because the user has already installed a `0.24.14` test build, a same-versionCode APK cannot be relied on as an in-place update. Incremented the package source version to `0.24.15`; workflow mapping will produce Android versionCode `1003255`, preserving Package ID and signer so Android can update in place without uninstalling app data.
 - Latest versioned build run #587 / `47561244793` is validating commit `20244454ee3b2b90e587389f371d4f15f3ae68de`; final APK and signature verification remain pending.
 - No OTA, GitHub Release, production deployment, data/service migration, merge or mass notification.
+
+
+## Motion 15 and direct workspace gesture correction — 2026-12-05
+- Branch: `feature/motion-15-native-workspace-gestures-2026-12`; Draft PR #13: https://github.com/mohammaad2005123o-svg/study-daily-tasks/pull/13 (base: performance QA branch; not merged).
+- Reviewed upstream `motiondivision/motion` main: package `framer-motion` version 15.0.1, React peer support `^18 || ^19`, changelog dated 2026-12-04. The app already used `motion/react`; dependency upgraded from 14.14.0 to 15.0.1, no copied library source or duplicate engine.
+- Additional root cause: Tasks/Focus swipe only inspected touchstart/touchend, so content did not track the finger. Replaced with Pointer Events, axis lock, pointer capture, direct MotionValue transform, velocity-aware spring settling and resistant boundary behavior.
+- Tasks/Focus transitions now use one moving page layer; tab presses use the same spring transition. Reduced-motion preference is respected.
+- Pomodoro tick previously called `setSecondsLeft` every 500ms even while Tasks was shown. It now updates only while Focus is visible and at 1-second intervals; elapsed time remains based on the wall-clock deadline.
+- Version source bumped to 0.24.16; Motion dependency 15.0.1. Android versionCode expected from workflow mapping; must verify actual APK metadata after CI.
+- CI run #590 / 47563049446 was queued/running on commit d7a98cb284a055d4e7dd57d1b56f23d648a393c3 at documentation time. No test/build/APK success claimed until final result.
+- No real device/emulator test or FPS/frame-time profile yet. No Package ID, Firebase/Supabase, user data, signing key, permissions or production configuration changes. No OTA/Release/production deployment or merge.
