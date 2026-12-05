@@ -41,6 +41,7 @@ permissions:
 
 jobs:
   build-apk:
+    if: false # temporarily pause while version files are updated atomically
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
