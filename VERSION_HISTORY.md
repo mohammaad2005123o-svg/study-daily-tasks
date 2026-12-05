@@ -114,3 +114,11 @@
 - فحوص CI نجحت: Firestore UID ownership/rules wiring، Push API syntax، preferences/migration tests، dependency audit، مكتبات المحتوى، Web build، Android generation، Firebase Android wiring، Capacitor sync، APK signing/manifest/SDK/archive verification.
 - لم يتم اختبار التثبيت أو التشغيل على جهاز حقيقي أو محاكي. لم يتم التحقق عملياً من الأذونات بعد التثبيت أو الخدمات الحية.
 - النشر المباشر تم تخطيه على فرع التطوير؛ لا OTA ولا FCM ولا GitHub Release ولا merge إلى main/release.
+
+
+## 2026-12-05 | Pharma Plus product rebuild v2 (غير إصدار)
+- فرع التطوير: `redesign/pharma-plus-product-rebuild-2026-12`.
+- بدأ مسار إعادة بناء تجربة المهام والتركيز والتنقل بناءً على مواصفات `docs/PRODUCT_REBUILD_SPEC_AR.md`.
+- هذه تغييرات تطوير غير منشورة وليست Version Name أو Build Number جديداً.
+- لا APK جديد ولا OTA ولا نشر رسمي ولا دمج.
+- لا تعتمد النسخة الحالية للتثبيت قبل نجاح الاختبارات والبناء واختبار الهاتف.
