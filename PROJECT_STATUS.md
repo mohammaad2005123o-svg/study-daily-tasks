@@ -1,4 +1,4 @@
-# STADY PHARMA | PROJECT STATUS
+# Pharma Plus | PROJECT STATUS
 
 Updated: 2026-12-05
 
@@ -16,7 +16,7 @@ Updated: 2026-12-05
 - Replaced mixed task/timer layout with distinct Tasks and Focus screens.
 - Added touch gestures: swipe right selects Tasks; swipe left selects Focus; added an on-screen swipe cue and animated transition.
 - Added synthesized sound profiles for longer completion and reminder tones.
-- Unified visible app branding to STADY PHARMA in the main shell, settings, splash and document metadata.
+- Updated internal app branding to Pharma Plus; Android launcher display name is configured as نبض الصيدلة.
 - Web version display reads the package version through Vite; native display reads the installed Android version using Capacitor App.
 
 ## Preservation
