@@ -5,15 +5,6 @@ const ANNOUNCEMENT_PATH = 'announcements/latest.json';
 const TOKEN_PATH = 'push/device-tokens.json';
 const DEVICE_PREFIX = 'push/devices/';
 
-const welcomeAnnouncement = () => ({
-  id: 'study-byorabi-welcome-v1',
-  title: 'مرحباً بكم في تطبيقكم',
-  body: 'مرحباً بكم في تطبيقكم أتمنى لكم تجربة رائعة ومميزة',
-  dateLabel: 'رسالة ترحيبية دائمة',
-  publishedAt: '2026-12-03T00:00:00.000Z',
-  persistent: true,
-});
-
 function encryptionKey() {
   const key = Buffer.from(process.env.FCM_TOKEN_ENCRYPTION_KEY || '', 'base64');
   if (key.length !== 32) throw new Error('Push token encryption is not configured');
@@ -157,13 +148,12 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
       const payload = await readBlob(ANNOUNCEMENT_PATH, storageToken);
-      if (!payload) return res.status(200).json({ items: [welcomeAnnouncement()] });
+      if (!payload) return res.status(200).json({ items: [] });
       const items = Array.isArray(payload.items) ? payload.items : [];
-      const welcome = welcomeAnnouncement();
-      return res.status(200).json({ items: [welcome, ...items.filter(item => item.id !== welcome.id)].slice(0, 50) });
+      return res.status(200).json({ items: items.slice(0, 50) });
     } catch (error) {
       console.error('Announcements read error:', error);
-      return res.status(200).json({ items: [welcomeAnnouncement()] });
+      return res.status(200).json({ items: [] });
     }
   }
 
@@ -184,14 +174,27 @@ export default async function handler(req, res) {
         typeof body !== 'string' || !body.trim() || body.length > 2000) {
       return res.status(400).json({ error: 'Provide a unique id, title and message body' });
     }
-    const current = await readBlob(ANNOUNCEMENT_PATH, storageToken);
-    const currentItems = Array.isArray(current?.items) ? current.items : [];
+    // Atomic create-only claim: concurrent requests with the same event ID cannot
+    // both begin FCM fan-out. This intentionally prefers at-most-once attempts over
+    // duplicate pushes if the process dies after claiming an event.
+    const claimPath = 'push/idempotency/' + id + '.json';
+    try {
+      await put(claimPath, JSON.stringify({ id, state: 'claimed', claimedAt: new Date().toISOString() }), {
+        access: 'private', addRandomSuffix: false, allowOverwrite: false,
+        contentType: 'application/json; charset=utf-8', token: storageToken,
+      });
+    } catch (claimError) {
+      console.warn('Announcement event already claimed or claim unavailable:', id, claimError?.name || '');
+      return res.status(409).json({ ok: false, duplicate: true, id, message: 'هذا الإشعار قيد المعالجة أو سبق بدء إرساله. لن تتم إعادة الإرسال لتجنب التكرار.' });
+    }
+    // Start a clean announcement history from this release. Old records are intentionally ignored.
+    const currentItems = [];
     const existing = currentItems.find(item => item.id === id);
     if (existing?.pushDelivered) {
       return res.status(200).json({ ok: true, duplicate: true, id, push: existing.pushResult || null });
     }
     const item = existing || { id, title: title.trim(), body: body.trim(), dateLabel: new Date().toLocaleString('ar'), publishedAt: new Date().toISOString() };
-    const items = [item, ...currentItems.filter(entry => entry.id !== welcomeAnnouncement().id && entry.id !== id)].slice(0, 49);
+    const items = [item, ...currentItems.filter(entry => entry.id !== id)].slice(0, 49);
     await put(ANNOUNCEMENT_PATH, JSON.stringify({ items }), {
       access: 'public', addRandomSuffix: false, allowOverwrite: true,
       contentType: 'application/json; charset=utf-8', token: storageToken,
