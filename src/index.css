@@ -591,3 +591,31 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 .sdt-task-card.is-dark>div>div:last-child button:first-child{background:#174b4b;color:#72d7c5}
 .sdt-task-card.is-dark>div>div:last-child button:last-child{color:#e59a9c}
 .sdt-task-card.is-dark h3{color:#e8f1f3}
+
+/* Task editor and filter controls: matching the new product language */
+.sdt-task-form>div{border-color:#e3ecef;background:#f8fbfb}
+.sdt-task-form label{color:#365467;font-size:12px;font-weight:850}
+.sdt-task-form input:not([type=checkbox]),.sdt-task-form select,.sdt-task-form textarea{border-color:#dce8eb;background:#fff;color:#213f50}
+.sdt-task-form input:focus,.sdt-task-form select:focus,.sdt-task-form textarea:focus{border-color:#3ba99d;box-shadow:0 0 0 3px #38a89a20;outline:0}
+.sdt-task-form>div:last-child button[type=submit]{background:linear-gradient(110deg,#198e84,#176b72);box-shadow:0 8px 18px #176b7225}
+.sdt-task-editor{border-color:#dfe9ec!important;box-shadow:0 28px 90px #102c3d30!important}
+.sdt-task-editor .sdt-eyebrow{color:#178c82}
+.sdt-task-editor-overlay{background:rgba(9,27,40,.56)!important}
+.sdt-task-card .flex.flex-wrap.items-center.gap-2.text-xs{row-gap:6px}
+.sdt-task-card .flex.flex-wrap.items-center.gap-2.text-xs>span{min-height:25px}
+.sdt-task-card.is-dark .flex.flex-wrap.items-center.gap-2.text-xs>span{filter:saturate(.85)}
+.sdt-task-card.is-dark h3{color:#e8f1f3}
+.sdt-task-card.is-dark p{color:#a8bbc4}
+.sdt-task-card.is-dark .text-slate-400{color:#9fb3bc!important}
+.sdt-task-card.is-dark .bg-slate-800{background:#203e50!important}
+.sdt-task-card.is-dark .bg-slate-100{background:#203e50!important}
+.sdt-task-card .rounded-lg{min-height:26px;align-items:center}
+.sdt-task-scopes button:focus-visible,.sdt-task-presentations button:focus-visible,.sdt-focus-studio button:focus-visible{outline:2px solid #38a99c;outline-offset:3px}
+@media(max-width:680px){
+ .sdt-task-editor .sdt-task-form>div{padding:11px}
+ .sdt-task-card>div{align-items:flex-start}
+ .sdt-task-card .flex.flex-wrap.items-center.gap-2.text-xs{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .sdt-task-card,.sdt-focus-primary,.sdt-focus-reset,.sdt-board-task{transition:none!important}
+}
