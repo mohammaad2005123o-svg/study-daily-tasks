@@ -9,7 +9,7 @@ const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import NavigationDrawer from './NavigationDrawer.jsx';
 import TaskEditor from './TaskEditor.jsx';
 import FocusWorkspace from './FocusWorkspace.jsx';
-import TaskBoard from './TaskBoard.jsx';
+import TaskScreen from './TaskScreen.jsx';
 import { getTasksForView } from './task-view.js';
 import { getElapsedSeconds } from './timer-utils.js';
 import { readLockScreenTimerState, startLockScreenTimer, stopLockScreenTimer } from './timer-lockscreen.js';
@@ -1165,654 +1165,76 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       )}
 
       {/* المحتوى الرئيسي */}
-      <main onTouchStart={handleTasksTouchStart} onTouchEnd={handleTasksTouchEnd} className="sdt-workspace max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <section className={`sdt-workspace-switch ${darkMode ? 'sdt-workspace-switch-dark' : 'sdt-workspace-switch-light'}`} aria-label="التنقل بين المهام والتركيز">
-          <div className="sdt-workspace-tabs">
-            <button type="button" onClick={() => setTasksView('tasks')} aria-pressed={tasksView === 'tasks'} className={tasksView === 'tasks' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><CheckCircle2 className="h-4 w-4"/> المهام</button>
-            <button type="button" onClick={() => setTasksView('focus')} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><Timer className="h-4 w-4"/> التركيز</button>
-          </div>
-          <span className="sdt-workspace-hint"><span className="sdt-swipe-glyph" aria-hidden="true">‹ ›</span> اسحب يميناً أو يساراً للتنقل</span>
-        </section>
-        {tasksView === 'tasks' && taskListMode === 'day' && (
-          <>
-        {/* شريط التاريخ والتنقل بين الأيام */}
-        <section
-          className={`p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-            darkMode
-              ? 'bg-slate-900 border-slate-800'
-              : 'bg-white border-slate-200 shadow-sm'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-11 h-11 rounded-xl flex items-center justify-center ${
-                darkMode
-                  ? 'bg-indigo-500/15 text-indigo-400'
-                  : 'bg-indigo-50 text-indigo-600'
-              }`}
-            >
-              <Calendar className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold">
-                  {formatArabicDate(selectedDate)}
-                </h2>
-                {isToday && (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-600 text-white">
-                    اليوم
-                  </span>
-                )}
-              </div>
-              <p
-                className={`text-xs mt-0.5 ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                {stats.total === 0
-                  ? 'لا توجد مهام مجدولة لهذا اليوم بعد'
-                  : `أنجزت ${stats.completed} من أصل ${stats.total} مهام`}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => shiftDate(-1)}
-              className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-                darkMode
-                  ? 'bg-slate-800 border-slate-700 hover:bg-slate-700'
-                  : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-              }`}
-              title="اليوم السابق"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-              className={`px-3 py-2 rounded-xl border text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500 ${
-                darkMode
-                  ? 'bg-slate-800 border-slate-700 text-slate-100'
-                  : 'bg-slate-50 border-slate-200 text-slate-800'
-              }`}
-            />
-
-            <button
-              onClick={() => shiftDate(1)}
-              className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-                darkMode
-                  ? 'bg-slate-800 border-slate-700 hover:bg-slate-700'
-                  : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-              }`}
-              title="اليوم التالي"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            {!isToday && (
-              <button
-                onClick={() => setSelectedDate(formatDateKey(new Date()))}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                  darkMode
-                    ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/25'
-                    : 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
-                }`}
-              >
-                العودة لليوم
-              </button>
-            )}
-          </div>
-        </section>
-
-        {/* بطاقات الإحصائيات وشريط التقدم */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* نسبة الإنجاز */}
-          <div
-            className={`p-5 rounded-2xl border ${
-              darkMode
-                ? 'bg-slate-900 border-slate-800'
-                : 'bg-white border-slate-200 shadow-sm'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span
-                className={`text-sm font-medium ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                الإنجاز اليومي
-              </span>
-              <Target className="w-5 h-5 text-indigo-500" />
-            </div>
-            <div className="flex items-baseline justify-between mb-2">
-              <span className="text-2xl font-extrabold">{stats.progress}%</span>
-              <span
-                className={`text-xs ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                {stats.completed}/{stats.total} مهمة
-              </span>
-            </div>
-            <div
-              className={`w-full h-2.5 rounded-full overflow-hidden ${
-                darkMode ? 'bg-slate-800' : 'bg-slate-100'
-              }`}
-            >
-              <div
-                className="h-full rounded-full bg-gradient-to-l from-indigo-500 to-violet-500 transition-all duration-500"
-                style={{ width: `${stats.progress}%` }}
-              />
-            </div>
-          </div>
-
-          {/* المهام المكتملة */}
-          <div
-            className={`p-5 rounded-2xl border ${
-              darkMode
-                ? 'bg-slate-900 border-slate-800'
-                : 'bg-white border-slate-200 shadow-sm'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span
-                className={`text-sm font-medium ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                المهام المكتملة
-              </span>
-              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-            </div>
-            <div className="text-2xl font-extrabold text-emerald-500">
-              {stats.completed}
-            </div>
-            <p
-              className={`text-xs mt-1 ${
-                darkMode ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              استمر في هذا التقدم الرائع
-            </p>
-          </div>
-
-          {/* المهام المتبقية */}
-          <div
-            className={`p-5 rounded-2xl border ${
-              darkMode
-                ? 'bg-slate-900 border-slate-800'
-                : 'bg-white border-slate-200 shadow-sm'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span
-                className={`text-sm font-medium ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                المهام المتبقية
-              </span>
-              <Flame className="w-5 h-5 text-amber-500" />
-            </div>
-            <div className="text-2xl font-extrabold text-amber-500">
-              {stats.remaining}
-            </div>
-            <p
-              className={`text-xs mt-1 ${
-                darkMode ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              الوقت المقدر: {formatMinutesArabic(stats.estimatedToday)}
-            </p>
-          </div>
-
-          {/* وقت الدراسة المسجل */}
-          <div
-            className={`p-5 rounded-2xl border ${
-              darkMode
-                ? 'bg-slate-900 border-slate-800'
-                : 'bg-white border-slate-200 shadow-sm'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span
-                className={`text-sm font-medium ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                وقت الدراسة المسجل
-              </span>
-              <Clock className="w-5 h-5 text-violet-500" />
-            </div>
-            <div className="text-2xl font-extrabold text-violet-500">
-              {formatMinutesArabic(stats.loggedToday)}
-            </div>
-            <p
-              className={`text-xs mt-1 ${
-                darkMode ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              عبر مؤقت التركيز اليوم
-            </p>
-          </div>
-        </section>
-
-          </>
-        )}
-
-        {/* الشبكة الرئيسية: قائمة المهام (يمين) + مؤقت بومودورو (يسار) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* عمود المهام والفلاتر */}
+      <main onTouchStart={handleTasksTouchStart} onTouchEnd={handleTasksTouchEnd} className={`sdt-v2-app-shell ${darkMode ? 'is-dark' : 'is-light'}`}>
+        <nav className="sdt-v2-workspace-switch" aria-label="التبديل بين المهام والتركيز">
+          <button type="button" onClick={() => setTasksView('tasks')} aria-pressed={tasksView === 'tasks'} className={tasksView === 'tasks' ? 'active' : ''}><CheckCircle2 size={16}/> المهام</button>
+          <button type="button" onClick={() => setTasksView('focus')} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'active' : ''}><Timer size={16}/> التركيز</button>
+        </nav>
+        <div className={`sdt-v2-page-transition ${tasksView === 'tasks' ? 'show-tasks' : 'show-focus'}`} key={tasksView}>
           {tasksView === 'tasks' ? (
-          <div className="lg:col-span-12 space-y-4 sdt-workspace-pane-active">
-            <section className={`sdt-task-hub ${darkMode ? "is-dark" : "is-light"}`}>
-              <div>
-                <p className="sdt-eyebrow">مساحة الإنجاز</p>
-                <h2>رتّب أولوياتك، وأنجز الأهم</h2>
-                <p>التقط أفكارك، رتّب يومك، وتابع ما أنجزته من مساحة واحدة.</p>
-              </div>
-              <div className="sdt-task-scopes" role="tablist" aria-label="نطاق عرض المهام">
-                {[
-                  { id: 'day', label: 'اليوم' },
-                  { id: 'inbox', label: 'الوارد' },
-                  { id: 'upcoming', label: 'القادمة' },
-                  { id: 'overdue', label: 'المتأخرة' },
-                  { id: 'all', label: 'الكل' },
-                ].map((scope) => (
-                  <button key={scope.id} type="button" role="tab" aria-selected={taskListMode === scope.id} className={taskListMode === scope.id ? 'active' : ''} onClick={() => { setTaskListMode(scope.id); if (scope.id === 'day') setSelectedDate(formatDateKey(new Date())); }}>
-                    <span>{scope.label}</span>
-                    <span className="sdt-scope-count">{getTasksForView(tasks, scope.id, selectedDate, formatDateKey(new Date())).length}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="sdt-task-presentations" role="group" aria-label="طريقة عرض المهام">
-                <button type="button" aria-pressed={taskPresentation === 'list'} className={taskPresentation === 'list' ? 'active' : ''} onClick={() => setTaskPresentation('list')}>قائمة</button>
-                <button type="button" aria-pressed={taskPresentation === 'board'} className={taskPresentation === 'board' ? 'active' : ''} onClick={() => setTaskPresentation('board')}>لوحة</button>
-              </div>
-            </section>
-            {/* شريط البحث والفلاتر */}
-            <div
-              className={`p-4 rounded-2xl border space-y-3 ${
-                darkMode
-                  ? 'bg-slate-900 border-slate-800'
-                  : 'bg-white border-slate-200 shadow-sm'
-              }`}
-            >
-              <div className="flex flex-col sm:flex-row gap-3">
-                {/* البحث */}
-                <div className="relative flex-1">
-                  <Search
-                    className={`w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 ${
-                      darkMode ? 'text-slate-400' : 'text-slate-400'
-                    }`}
-                  />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="ابحث عن مهمة أو مادة أو ملاحظة..."
-                    className={`w-full pr-10 pl-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all ${
-                      darkMode
-                        ? 'bg-slate-800 border-slate-700 text-slate-100 placeholder-slate-500'
-                        : 'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400'
-                    }`}
-                  />
-                </div>
-
-                {/* فلتر المادة */}
-                <select
-                  value={subjectFilter}
-                  onChange={(e) => setSubjectFilter(e.target.value)}
-                  className={`px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-100'
-                      : 'bg-slate-50 border-slate-200 text-slate-800'
-                  }`}
-                >
-                  <option value="all">كل المواد</option>
-                  {allSubjects.map((subj) => (
-                    <option key={subj.id} value={subj.id}>
-                      {subj.name}
-                    </option>
-                  ))}
-                </select>
-
-                {/* فلتر الأولوية */}
-                <select
-                  value={priorityFilter}
-                  onChange={(e) => setPriorityFilter(e.target.value)}
-                  className={`px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-100'
-                      : 'bg-slate-50 border-slate-200 text-slate-800'
-                  }`}
-                >
-                  <option value="all">كل الأولويات</option>
-                  <option value="high">أولوية عالية</option>
-                  <option value="medium">أولوية متوسطة</option>
-                  <option value="low">أولوية منخفضة</option>
-                </select>
-              </div>
-
-              {/* أزرار فلترة الحالة */}
-              <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-                <div className="flex items-center gap-1.5">
-                  {[
-                    { key: 'all', label: 'الكل' },
-                    { key: 'pending', label: 'قيد التنفيذ' },
-                    { key: 'completed', label: 'مكتملة' },
-                  ].map((tab) => (
-                    <button
-                      key={tab.key}
-                      onClick={() => setStatusFilter(tab.key)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        statusFilter === tab.key
-                          ? 'bg-indigo-600 text-white shadow-sm'
-                          : darkMode
-                          ? 'text-slate-400 hover:bg-slate-800'
-                          : 'text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-
-                {(statusFilter !== 'all' ||
-                  subjectFilter !== 'all' ||
-                  priorityFilter !== 'all' ||
-                  searchQuery) && (
-                  <button
-                    onClick={() => {
-                      setStatusFilter('all');
-                      setSubjectFilter('all');
-                      setPriorityFilter('all');
-                      setSearchQuery('');
-                    }}
-                    className="text-xs text-indigo-500 hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Filter className="w-3.5 h-3.5" />
-                    إعادة ضبط الفلاتر
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* قائمة المهام أو لوحة الإنجاز */}
-            {taskPresentation === 'board' && filteredTasks.length > 0 ? (
-              <TaskBoard
-                tasks={filteredTasks}
-                darkMode={darkMode}
-                getSubjectById={getSubjectById}
-                onToggleComplete={handleToggleTaskComplete}
-                onEdit={openEditTaskModal}
-                onDelete={setDeleteConfirmTask}
-                onFocus={(task) => {
-                  setLinkedTaskId(task.id);
-                  setTasksView('focus');
-                  showToast(`تم تجهيز جلسة التركيز لمهمة "${task.title}"`, 'info');
-                }}
-              />
-            ) : (
-            <div className="space-y-3">
-              {filteredTasks.length === 0 ? (
-                <div
-                  className={`p-10 rounded-2xl border border-dashed text-center ${
-                    darkMode
-                      ? 'bg-slate-900/50 border-slate-800'
-                      : 'bg-white border-slate-300'
-                  }`}
-                >
-                  <div
-                    className={`w-14 h-14 mx-auto mb-3 rounded-2xl flex items-center justify-center ${
-                      darkMode
-                        ? 'bg-slate-800 text-indigo-400'
-                        : 'bg-indigo-50 text-indigo-600'
-                    }`}
-                  >
-                    <Sparkles className="w-7 h-7" />
-                  </div>
-                  <h3 className="text-base font-bold mb-1">
-                    {tasksForListMode.length === 0
-                      ? (taskListMode === 'upcoming' ? 'لا توجد مهام قادمة' : 'لا توجد مهام في هذا العرض')
-                      : 'لا توجد مهام مطابقة للبحث أو الفلتر'}
-                  </h3>
-                  <p
-                    className={`text-sm mb-4 ${
-                      darkMode ? 'text-slate-400' : 'text-slate-500'
-                    }`}
-                  >
-                    {tasksForListMode.length === 0
-                      ? 'أضف مهمة جديدة لتنظيم دراستك وخطواتك القادمة.'
-                      : 'جرّب تغيير خيارات الفلترة أو البحث بكلمات أخرى.'}
-                  </p>
-                  {tasksForListMode.length === 0 && (
-                    <button
-                      onClick={openAddTaskModal}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-all cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      إضافة مهمة جديدة
-                    </button>
-                  )}
-                </div>
-              ) : (
-                filteredTasks.map((task) => {
-                  const subj = getSubjectById(task.subjectId);
-                  const prio = PRIORITIES[task.priority] || PRIORITIES.medium;
-                  const isLinked = linkedTaskId === task.id;
-
-                  return (
-                    <div
-                      key={task.id}
-                      className={`sdt-task-card ${darkMode ? "is-dark" : "is-light"} animate-fade-up group p-4 rounded-2xl border transition-all ${
-                        darkMode
-                          ? 'bg-slate-900 border-slate-800 hover:border-slate-700'
-                          : 'bg-white border-slate-200 hover:border-indigo-200 shadow-sm'
-                      } ${task.completed ? 'opacity-70' : ''} ${
-                        isLinked ? 'ring-2 ring-indigo-500/60' : ''
-                      }`}
-                    >
-                      <div className="flex items-start gap-3.5">
-                        {/* زر إكمال المهمة */}
-                        <button
-                          onClick={() => handleToggleTaskComplete(task)}
-                          className="mt-0.5 shrink-0 transition-transform active:scale-90 cursor-pointer"
-                          aria-label={task.completed ? 'إلغاء الإكمال' : 'تحديد كمكتملة'}
-                        >
-                          {task.completed ? (
-                            <CheckCircle2 className="w-6 h-6 text-emerald-500" />
-                          ) : (
-                            <Circle
-                              className={`w-6 h-6 ${
-                                darkMode
-                                  ? 'text-slate-600 hover:text-indigo-400'
-                                  : 'text-slate-300 hover:text-indigo-600'
-                              }`}
-                            />
-                          )}
-                        </button>
-
-                        {/* تفاصيل المهمة */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                            <h3
-                              className={`text-base font-bold break-words ${
-                                task.completed ? 'line-through text-slate-400' : ''
-                              }`}
-                            >
-                              {task.title}
-                            </h3>
-                            {isLinked && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
-                                <Timer className="w-3 h-3" />
-                                مرتبطة بالمؤقت
-                              </span>
-                            )}
-                          </div>
-
-                          {/* الشارات: المادة، الأولوية، المدة */}
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold"
-                              style={{
-                                backgroundColor: `${subj.color}20`,
-                                color: subj.color,
-                              }}
-                            >
-                              <span
-                                className="w-2 h-2 rounded-full"
-                                style={{ backgroundColor: subj.color }}
-                              />
-                              {subj.name}
-                            </span>
-
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-medium ${
-                                darkMode ? prio.badgeDark : prio.badgeLight
-                              }`}
-                            >
-                              <span className={`w-1.5 h-1.5 rounded-full ${prio.dot}`} />
-                              أولوية {prio.label}
-                            </span>
-
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ${
-                                darkMode
-                                  ? 'bg-slate-800 text-slate-300'
-                                  : 'bg-slate-100 text-slate-600'
-                              }`}
-                            >
-                              <Clock className="w-3.5 h-3.5" />
-                              {task.estimatedMinutes} دقيقة
-                            </span>
-
-                            {task.loggedMinutes > 0 && (
-                              <span
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ${
-                                  darkMode
-                                    ? 'bg-violet-950/60 text-violet-300'
-                                    : 'bg-violet-50 text-violet-700'
-                                }`}
-                              >
-                                <Timer className="w-3.5 h-3.5" />
-                                مسجل: {task.loggedMinutes} د
-                              </span>
-                            )}
-                          </div>
-
-                          {/* الملاحظات */}
-                          {task.notes && (
-                            <p
-                              className={`mt-2.5 text-xs leading-relaxed flex items-start gap-1.5 ${
-                                darkMode ? 'text-slate-400' : 'text-slate-500'
-                              }`}
-                            >
-                              <FileText className="w-3.5 h-3.5 mt-0.5 shrink-0 opacity-70" />
-                              <span>{task.notes}</span>
-                            </p>
-                          )}
-                        </div>
-
-                        {/* أزرار التحكم بالمهمة */}
-                        <div className="flex items-center gap-1 shrink-0">
-                          {!task.completed && (
-                            <button
-                              onClick={() => {
-                                setLinkedTaskId(isLinked ? '' : task.id);
-                                if (!isLinked) {
-                                  showToast(`تم ربط المؤقت بمهمة "${task.title}"`, 'info');
-                                }
-                              }}
-                              title={
-                                isLinked ? 'إلغاء الربط بالمؤقت' : 'تركيز على هذه المهمة'
-                              }
-                              className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                                isLinked
-                                  ? 'bg-indigo-600 text-white'
-                                  : darkMode
-                                  ? 'text-slate-400 hover:bg-slate-800 hover:text-indigo-400'
-                                  : 'text-slate-400 hover:bg-indigo-50 hover:text-indigo-600'
-                              }`}
-                            >
-                              <Timer className="w-4 h-4" />
-                            </button>
-                          )}
-
-                          <button
-                            onClick={() => openEditTaskModal(task)}
-                            title="تعديل المهمة"
-                            className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                              darkMode
-                                ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
-                            }`}
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => setDeleteConfirmTask(task)}
-                            title="حذف المهمة"
-                            className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                              darkMode
-                                ? 'text-slate-400 hover:bg-rose-950/60 hover:text-rose-400'
-                                : 'text-slate-400 hover:bg-rose-50 hover:text-rose-600'
-                            }`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            )}
-          </div>
+            <TaskScreen
+              darkMode={darkMode}
+              tasks={tasks}
+              filteredTasks={filteredTasks}
+              stats={stats}
+              selectedDate={selectedDate}
+              setSelectedDate={setSelectedDate}
+              formatArabicDate={formatArabicDate}
+              formatDateKey={formatDateKey}
+              taskListMode={taskListMode}
+              setTaskListMode={setTaskListMode}
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+              statusFilter={statusFilter}
+              setStatusFilter={setStatusFilter}
+              subjectFilter={subjectFilter}
+              setSubjectFilter={setSubjectFilter}
+              priorityFilter={priorityFilter}
+              setPriorityFilter={setPriorityFilter}
+              allSubjects={allSubjects}
+              getSubjectById={getSubjectById}
+              onAdd={openAddTaskModal}
+              onEdit={openEditTaskModal}
+              onDelete={setDeleteConfirmTask}
+              onToggleComplete={handleToggleTaskComplete}
+              onFocus={(task) => { setLinkedTaskId(task.id); setTasksView('focus'); }}
+            />
           ) : (
-          <FocusWorkspace
-            darkMode={darkMode}
-            tasksView={tasksView}
-            studyLogs={studyLogs}
-            tasks={tasks}
-            formatDateKey={formatDateKey}
-            timerMode={timerMode}
-            secondsLeft={secondsLeft}
-            handleSwitchTimerMode={handleSwitchTimerMode}
-            focusDuration={focusDuration}
-            breakDuration={breakDuration}
-            showTimerSettings={showTimerSettings}
-            setShowTimerSettings={setShowTimerSettings}
-            TimerSettingsPanel={TimerSettingsPanel}
-            handleApplyTimerSettings={handleApplyTimerSettings}
-            timerProgressPercent={timerProgressPercent}
-            formattedTimer={formattedTimer}
-            linkedTaskId={linkedTaskId}
-            setLinkedTaskId={setLinkedTaskId}
-            isTimerRunning={isTimerRunning}
-            handleToggleTimerRunning={handleToggleTimerRunning}
-            handleResetTimer={handleResetTimer}
-            handleManualLogTimer={handleManualLogTimer}
-            soundEnabled={soundEnabled}
-            setSoundEnabled={setSoundEnabled}
-            playStudySound={playStudySound}
-            notificationPermission={notificationPermission}
-            enableStudyNotifications={enableStudyNotifications}
-            reminderEnabled={reminderEnabled}
-            setReminderEnabled={setReminderEnabled}
-            reminderTime={reminderTime}
-            setReminderTime={setReminderTime}
-            saveDailyReminder={saveDailyReminder}
-          />
+            <FocusWorkspace
+              darkMode={darkMode}
+              studyLogs={studyLogs}
+              tasks={tasks}
+              formatDateKey={formatDateKey}
+              timerMode={timerMode}
+              secondsLeft={secondsLeft}
+              handleSwitchTimerMode={handleSwitchTimerMode}
+              focusDuration={focusDuration}
+              breakDuration={breakDuration}
+              showTimerSettings={showTimerSettings}
+              setShowTimerSettings={setShowTimerSettings}
+              TimerSettingsPanel={TimerSettingsPanel}
+              handleApplyTimerSettings={handleApplyTimerSettings}
+              timerProgressPercent={timerProgressPercent}
+              formattedTimer={formattedTimer}
+              linkedTaskId={linkedTaskId}
+              setLinkedTaskId={setLinkedTaskId}
+              isTimerRunning={isTimerRunning}
+              handleToggleTimerRunning={handleToggleTimerRunning}
+              handleResetTimer={handleResetTimer}
+              handleManualLogTimer={handleManualLogTimer}
+              soundEnabled={soundEnabled}
+              setSoundEnabled={setSoundEnabled}
+              playStudySound={playStudySound}
+              notificationPermission={notificationPermission}
+              enableStudyNotifications={enableStudyNotifications}
+              reminderEnabled={reminderEnabled}
+              setReminderEnabled={setReminderEnabled}
+              reminderTime={reminderTime}
+              setReminderTime={setReminderTime}
+              saveDailyReminder={saveDailyReminder}
+            />
           )}
         </div>
-        <div className="sdt-swipe-rail" aria-hidden="true"><span className={tasksView === 'tasks' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/><span className={tasksView === 'focus' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/></div>
       </main>
 
       {/* ==========================================
