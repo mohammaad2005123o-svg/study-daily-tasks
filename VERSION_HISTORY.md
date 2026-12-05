@@ -186,3 +186,15 @@
 - تم توحيد `package.json` ونسخة CapacitorUpdater على `0.24.4`.
 - البناء على فرع التطوير فقط؛ لم يتم نشر OTA أو GitHub Release أو الدمج إلى فروع الإنتاج.
 - لا يُعد `0.24.4 / 1003244` إصدار APK مثبتاً حتى ينجح GitHub Actions وتُفحص بيانات APK والتوقيع.
+
+## 2026-12-05 | Android APK 0.24.4 (فرع تطوير، غير منشور رسمياً)
+- الفرع: `redesign/pharma-plus-product-rebuild-2026-12`.
+- Commit SHA المبني: `5a43fe2482f967d4f7095ede3f6fd6c2d8f25c77`.
+- GitHub Actions run #? / ID `47486558374`: نجاح كامل؛ job `build-apk` ID `145569529313`.
+- Web Version: `0.24.4`، Capacitor OTA config: `0.24.4`، Native Android Version Name: `0.24.4`، Version Code: `1003244`.
+- Package ID: `com.study.dailytasks`، اسم launcher: `نبض الصيدلة`، minSdk 26، targetSdk 35.
+- APK SHA-256: `cf10e4e61baf21faf2597af90acb3cec2f0537e4cbc403cf3d8196659e1923b5`، الحجم 8,941,533 bytes.
+- APK signature v2، شهادة التوقيع المثبتة: `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`؛ نجح فحص التوقيع والـpackage والـSDK والـDEX وملف APK.
+- Artifact ZIP ID `15918484004`، SHA-256 `39ca2e523d9531bf3ef64d5cd2b1c33f696adc3da219ff3e784352c132405772`، صالح حتى 2027-01-04.
+- تم تخطي النشر المباشر لأن البناء على فرع تطوير. لا GitHub Release ولا OTA ولا إشعارات FCM ولا دمج إلى فروع الإنتاج.
+- لم يتم اختبار التثبيت والتشغيل على هاتف فعلي أو محاكي.
