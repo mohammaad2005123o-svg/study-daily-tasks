@@ -78,6 +78,11 @@ export default function NavigationDrawer({
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!open) {
+        // In RTL, only a deliberate gesture beginning at the right screen edge
+        // may open the drawer. This keeps ordinary horizontal content gestures
+        // from being intercepted across the rest of the home screen.
+        const edgeWidth = Math.max(24, Math.min(40, Math.round((window.innerWidth || 360) * 0.08)));
+        if (event.clientX < (window.innerWidth || 360) - edgeWidth) return;
         if (target?.closest('input,textarea,select,[contenteditable="true"],[data-no-drawer-swipe],[data-drawer-panel],.sdt-v2-scope-rail,[data-horizontal-scroll]')) return;
         gestureRef.current = { mode: 'open', x: event.clientX, y: event.clientY, axis: null, pointerId: event.pointerId, startedAt: Date.now(), activated: false };
         panelX.stop(); panelOpacity.stop();
