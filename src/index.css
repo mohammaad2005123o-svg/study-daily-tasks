@@ -278,3 +278,46 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 @media(prefers-reduced-motion:reduce){.sdt-workspace-pane-active,.sdt-home-drawer,.sdt-drawer-backdrop{animation:none!important}}
 
 .sdt-workspace{touch-action:pan-y;}
+
+
+/* STADY PHARMA — rebuilt home workspace and true RTL edge drawer */
+.sdt-home-screen { isolation:isolate; background-image:radial-gradient(ellipse at 8% 5%,rgba(99,102,241,.09),transparent 34%),radial-gradient(ellipse at 92% 86%,rgba(6,182,212,.07),transparent 32%); }
+.sdt-home-screen-dark { background-color:#080f20; }
+.sdt-home-screen-light { background-color:#f5f7fc; }
+.sdt-home-hero { box-shadow:0 18px 60px rgba(15,23,42,.055); }
+.sdt-quick-action { display:flex; min-height:122px; flex-direction:column; align-items:flex-start; justify-content:center; gap:7px; border:1px solid rgba(148,163,184,.16); border-radius:19px; padding:13px; text-align:right; transition:transform .2s ease,border-color .2s ease,background .2s ease; }
+.sdt-quick-action:active { transform:scale(.97); }
+.sdt-quick-action-light { background:#f8fafc; color:#172033; }
+.sdt-quick-action-dark { background:rgba(30,41,59,.62); color:#f8fafc; }
+.sdt-quick-icon { display:grid; width:36px; height:36px; place-items:center; border-radius:12px; }
+.sdt-module-card { display:flex; min-height:138px; align-items:center; gap:16px; border:1px solid rgba(148,163,184,.2); border-radius:25px; padding:19px; text-align:right; box-shadow:0 12px 32px rgba(15,23,42,.045); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
+.sdt-module-card:active { transform:scale(.985); }
+.sdt-module-light { background:rgba(255,255,255,.94); color:#172033; }
+.sdt-module-dark { background:rgba(15,23,42,.88); color:#f8fafc; border-color:rgba(148,163,184,.14); }
+.sdt-module-art { display:grid; width:58px; height:58px; flex:0 0 58px; place-items:center; border-radius:19px; }
+.sdt-module-art-indigo { background:linear-gradient(145deg,#eef2ff,#e0e7ff); color:#4f46e5; }
+.sdt-module-art-emerald { background:linear-gradient(145deg,#ecfdf5,#d1fae5); color:#059669; }
+.sdt-module-dark .sdt-module-art-indigo { background:rgba(99,102,241,.15); color:#a5b4fc; }
+.sdt-module-dark .sdt-module-art-emerald { background:rgba(16,185,129,.14); color:#6ee7b7; }
+.sdt-edge-drawer-trigger { position:fixed; z-index:45; inset-inline-end:0; top:50%; display:flex; width:31px; min-height:104px; transform:translateY(-50%); flex-direction:column; align-items:center; justify-content:center; gap:8px; border:1px solid rgba(99,102,241,.24); border-inline-end:0; border-radius:15px 0 0 15px; background:rgba(79,70,229,.94); color:white; box-shadow:0 8px 28px rgba(49,46,129,.22); }
+.sdt-edge-grip { display:block; width:3px; height:26px; border-radius:99px; background:rgba(255,255,255,.82); }
+.sdt-edge-label { writing-mode:vertical-rl; font-size:9px; font-weight:900; letter-spacing:.04em; }
+.sdt-drawer-backdrop { position:fixed; z-index:150; inset:0; background:rgba(2,6,23,.56); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); animation:sdt-drawer-fade .2s ease both; }
+.sdt-home-drawer-redesign { position:absolute; inset-block:0; inset-inline-start:auto; inset-inline-end:0; width:min(88vw,390px); max-width:calc(100vw - 22px); padding:18px 20px max(22px,env(safe-area-inset-bottom)); border:0; border-inline-start:1px solid rgba(148,163,184,.2); border-radius:28px 0 0 28px; box-shadow:-24px 0 70px rgba(2,6,23,.28); animation:sdt-drawer-rtl-in .3s cubic-bezier(.2,.8,.2,1) both; touch-action:pan-y; }
+.sdt-drawer-grab-area { display:flex; justify-content:center; padding:0 0 17px; }
+.sdt-drawer-grab { width:42px; height:4px; border-radius:99px; background:currentColor; opacity:.2; }
+.sdt-drawer-link { display:flex; width:100%; min-height:55px; align-items:center; gap:12px; margin-top:7px; border:1px solid rgba(148,163,184,.12); border-radius:16px; padding:0 12px; text-align:right; font-size:13px; font-weight:800; transition:background .18s ease,border-color .18s ease,transform .18s ease; }
+.sdt-home-drawer-light .sdt-drawer-link { background:#f8fafc; color:#1e293b; }
+.sdt-home-drawer-dark .sdt-drawer-link { background:rgba(30,41,59,.7); color:#f8fafc; }
+.sdt-drawer-link-active { border-color:rgba(99,102,241,.34)!important; background:rgba(99,102,241,.1)!important; }
+.sdt-drawer-link-icon { display:grid; width:36px; height:36px; flex:0 0 36px; place-items:center; border-radius:12px; background:rgba(99,102,241,.12); color:#818cf8; }
+@keyframes sdt-drawer-rtl-in { from { opacity:.65; transform:translate3d(26px,0,0); } to { opacity:1; transform:translate3d(0,0,0); } }
+@media(max-width:640px) {
+  .sdt-home-screen { padding-top:max(16px,env(safe-area-inset-top)); }
+  .sdt-quick-action { min-height:112px; }
+  .sdt-module-card { min-height:126px; gap:12px; padding:15px; }
+  .sdt-module-art { width:50px; height:50px; flex-basis:50px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .sdt-home-hero,.sdt-quick-action,.sdt-module-card,.sdt-home-drawer-redesign { animation:none!important; transition:none!important; }
+}
