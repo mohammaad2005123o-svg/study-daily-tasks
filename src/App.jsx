@@ -9,6 +9,7 @@ const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import NavigationDrawer from './NavigationDrawer.jsx';
 import TaskEditor from './TaskEditor.jsx';
 import FocusWorkspace from './FocusWorkspace.jsx';
+import TaskBoard from './TaskBoard.jsx';
 import { getTasksForView } from './task-view.js';
 import { getElapsedSeconds } from './timer-utils.js';
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
@@ -216,6 +217,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   // حالة المصادقة والمستخدم
   const [tasksView, setTasksView] = useState('tasks');
   const [taskListMode, setTaskListMode] = useState('day');
+  const [taskPresentation, setTaskPresentation] = useState('list');
   const taskSwipeStartRef = useRef(null);
   const handleTasksTouchStart = event => {
     if (event.touches.length !== 1) { taskSwipeStartRef.current = null; return; }
@@ -1392,6 +1394,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                   </button>
                 ))}
               </div>
+              <div className="sdt-task-presentations" role="group" aria-label="طريقة عرض المهام">
+                <button type="button" aria-pressed={taskPresentation === 'list'} className={taskPresentation === 'list' ? 'active' : ''} onClick={() => setTaskPresentation('list')}>قائمة</button>
+                <button type="button" aria-pressed={taskPresentation === 'board'} className={taskPresentation === 'board' ? 'active' : ''} onClick={() => setTaskPresentation('board')}>لوحة</button>
+              </div>
             </section>
             {/* شريط البحث والفلاتر */}
             <div
@@ -1501,7 +1507,22 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
               </div>
             </div>
 
-            {/* قائمة المهام */}
+            {/* قائمة المهام أو لوحة الإنجاز */}
+            {taskPresentation === 'board' && filteredTasks.length > 0 ? (
+              <TaskBoard
+                tasks={filteredTasks}
+                darkMode={darkMode}
+                getSubjectById={getSubjectById}
+                onToggleComplete={handleToggleTaskComplete}
+                onEdit={openEditTaskModal}
+                onDelete={setDeleteConfirmTask}
+                onFocus={(task) => {
+                  setLinkedTaskId(task.id);
+                  setTasksView('focus');
+                  showToast(`تم تجهيز جلسة التركيز لمهمة "${task.title}"`, 'info');
+                }}
+              />
+            ) : (
             <div className="space-y-3">
               {filteredTasks.length === 0 ? (
                 <div
@@ -1717,7 +1738,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                 })
               )}
             </div>
-          </di          <FocusWorkspace
+
+            )}
+          </div>
+          <FocusWorkspace
             darkMode={darkMode}
             tasksView={tasksView}
             studyLogs={studyLogs}
