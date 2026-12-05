@@ -1608,7 +1608,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                   return (
                     <div
                       key={task.id}
-                      className={`animate-fade-up group p-4 rounded-2xl border transition-all ${
+                      className={`sdt-task-card animate-fade-up group p-4 rounded-2xl border transition-all ${
                         darkMode
                           ? 'bg-slate-900 border-slate-800 hover:border-slate-700'
                           : 'bg-white border-slate-200 hover:border-indigo-200 shadow-sm'
