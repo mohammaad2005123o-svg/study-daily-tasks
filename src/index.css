@@ -176,7 +176,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 .sdt-pull-indicator-light { color:#155e75; border-color:#67e8f9aa; background:rgba(255,255,255,.96); box-shadow:0 8px 26px #0e749022; }
 .sdt-pull-indicator-dark { color:#a5f3fc; border-color:#155e75; background:rgba(15,23,42,.96); box-shadow:0 8px 26px #02061788; }
 .sdt-pharmacy-symbol { font-size:23px; }
-@media (max-width:768px) { .sdt-workspace-switch { backdrop-filter:none; -webkit-backdrop-filter:none; } }
+@media (max-width:768px), (hover:none), (pointer:coarse) { .sdt-workspace-switch,.sdt-pull-indicator { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; } }
 @media (prefers-reduced-motion:reduce) { .sdt-page-enter,.sdt-modal-enter,.sdt-notification-empty { animation:none !important; } }
 
 
