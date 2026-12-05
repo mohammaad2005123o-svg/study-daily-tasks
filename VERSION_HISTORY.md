@@ -422,3 +422,12 @@
 - APK artifact ID `15948556850`؛ SHA-256 للأرشيف `d11635296095ee5ec272bf1988e546ec5b94222d46dc4ad4be753737482056b9`؛ SHA-256 للـAPK `96e112d257261011ebe60fc3f3b932b9f28ee323cecc04503538ab35384ea6c7`.
 - Source artifact ID `15948751359`؛ SHA-256 `d3207d8dee868173a975145c8cd792f34fbc1efb2df2f1ebda2d8e9160a96b43`.
 - لم يتم اختبار التثبيت والتشغيل على هاتف أو محاكي فعلي، ولا توجد قياسات FPS. PR #11 ما زال Draft وغير مدموج؛ لا OTA أو GitHub Release أو نشر رسمي.
+
+
+## Motion drawer follow-up — CSS animation ownership fix (2026-12-05)
+- أثناء مراجعة CSS بعد نجاح APK، ظهر تعارض وراثي: قواعد keyframes القديمة في `index.css` كانت ما تزال تستهدف `.sdt-home-drawer` و`.sdt-drawer-link`، وقد تتغلب على transform/opacity التي يديرها Motion.
+- عولج السبب في `src/navigation-drawer.css` بتعطيل keyframes القديمة داخل طبقة القائمة فقط، لتصبح حركات اللوحة والروابط مملوكة لـ Motion for React.
+- أضيفت assertions تمنع عودة التعارض في `tests/ui-motion.test.js`.
+- commits: `1035fc21a25d08842f5484e851b4174e0091e70a` (CSS) ثم `3603f37621420ae3ecfa825de1d8224d255f3e79` و`dd67e86664785ba308cd0140133cd7f9c0104117` (tests).
+- تحقق محلي من ملفات المصدر المحدثة: 10/10 اختبارات مستهدفة للقائمة والحركة نجحت باستخدام Node 22. لم يُنفذ Vite build أو Android build بعد هذا التصحيح؛ APK السابق مبني من commit أقدم ولا يحتوي إصلاح CSS هذا.
+- يجب إعادة تشغيل CI وبناء APK جديد قبل استخدامه للاختبار على الهاتف. لم يتغير إصدار Android أو Package ID، ولا توجد تغييرات بيانات أو خدمات أو نشر.
