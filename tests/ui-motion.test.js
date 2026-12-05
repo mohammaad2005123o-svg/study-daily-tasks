@@ -18,33 +18,36 @@ test('Motion for React is pinned and compatible with the existing React 18 app',
 });
 
 test('React lifecycle transitions replace the global MutationObserver runtime', () => {
-  assert.ok(app.includes('AnimatePresence mode="wait"'));
+  assert.ok(app.includes('<AnimatePresence initial={false}>'));
+  assert.ok(!app.includes('AnimatePresence mode="wait"'));
   assert.ok(app.includes('<motion.div key={tasksView}'));
   assert.ok(app.includes("MotionConfig reducedMotion={appPreferences.reducedMotion ? 'always' : 'user'}"));
   assert.ok(!main.includes('installUiMotion'));
 });
 
-test('task cards use layout-aware entrance motion without changing task identity', () => {
-  assert.ok(tasks.includes('<motion.article key={task.id} layout'));
-  assert.ok(tasks.includes('delay: index * 0.045'));
+test('task cards avoid layout measurement and stagger delays on the interaction path', () => {
+  assert.ok(tasks.includes('<motion.article key={task.id} initial={{ opacity: 0, y: 6 }}'));
+  assert.ok(!tasks.includes('key={task.id} layout'));
+  assert.ok(!tasks.includes('delay: index * 0.045'));
 });
 
-test('drawer keeps its existing RTL pointer gestures and adds staggered React motion', () => {
+test('drawer pointer movement updates MotionValues without React state renders', () => {
   assert.ok(drawer.includes('shouldOpenRtlDrawer'));
   assert.ok(drawer.includes('shouldCloseRtlDrawer'));
-  assert.ok(drawer.includes('<motion.nav'));
+  assert.ok(drawer.includes('useMotionValue'));
+  assert.ok(drawer.includes('panelX.set(nextX)'));
+  assert.ok(drawer.includes('panelOpacity.set('));
   assert.ok(drawer.includes('<motion.aside'));
-  assert.ok(drawer.includes('gestureRef.current?.axis === \'horizontal\' ? 0'));
-  assert.ok(drawer.includes('whileTap={{ scale: 0.96 }}'));
-  assert.ok(drawerCss.includes('.sdt-drawer-layer .sdt-home-drawer {'));
-  assert.ok(drawerCss.includes('.sdt-drawer-link {'));
-  assert.equal((drawerCss.match(/animation: none !important;/g) || []).length >= 2, true);
-  const linkStart = drawerCss.indexOf('.sdt-drawer-link {');
-  const linkEnd = drawerCss.indexOf('\n}', linkStart);
-  const linkRule = drawerCss.slice(linkStart, linkEnd);
-  assert.ok(linkRule.includes('animation: none !important;'));
-  assert.equal((linkRule.match(/animation\s*:/g) || []).length, 1, 'Motion must be the only owner of drawer item animation');
+  const moveHandler = drawer.split('const onPointerMove = (event) => {')[1]?.split('const onPointerUp =')[0] ?? '';
+  assert.ok(moveHandler.includes('panelX.set('));
+  assert.ok(moveHandler.includes('if (!g.activated)'));
+  assert.equal((moveHandler.match(/setGestureActive\\(/g) || []).length, 1);
+  assert.equal((moveHandler.match(/setEdgeDragging\\(/g) || []).length, 1);
+  assert.ok(!moveHandler.includes('setDragX('));
+  assert.ok(!drawer.includes('whileTap={{ scale: 0.96 }}'));
+  assert.ok(drawerCss.includes('.sdt-drawer-layer .sdt-home-drawer.is-dragging'));
 });
+
 
 test('task editor uses React-driven enter and exit states while retaining close lifecycle', () => {
   assert.ok(editor.includes('setTimeout(() => setIsMounted(false)'));
@@ -52,9 +55,9 @@ test('task editor uses React-driven enter and exit states while retaining close 
   assert.ok(editor.includes('<motion.div'));
 });
 
-test('shared motion tokens and OS reduced-motion CSS remain available to legacy surfaces', () => {
-  for (const token of ['--motion-micro-duration: 180ms', '--motion-modal-enter-duration: 250ms', '--motion-modal-exit-duration: 200ms', '--motion-drawer-enter-duration: 350ms', '--motion-drawer-exit-duration: 250ms', '--motion-page-duration: 300ms', '--motion-list-duration: 300ms']) {
-    assert.ok(css.includes(token), `Missing motion token: ${token}`);
-  }
+test('shared motion defaults avoid global transforms and preserve reduced-motion support', () => {
+  assert.ok(css.includes('transition: opacity 90ms linear'));
+  assert.ok(!css.includes('transition-property: transform, opacity'));
+  assert.ok(!css.includes('svg {'));
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 });
