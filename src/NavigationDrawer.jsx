@@ -45,7 +45,7 @@ export default function NavigationDrawer({
         // Right-edge gesture is reserved for opening the RTL navigation drawer.
         if (x >= (window.innerWidth - 24)) {
           gestureRef.current = { mode: 'open', x, y, lastX: x, axis: null, pointerId: event.pointerId };
-          setEdgeDragging(true);
+          setEdgeDragging(false);
           setDragX(0);
         }
         return;
@@ -67,7 +67,10 @@ export default function NavigationDrawer({
       if (g.axis !== 'horizontal') return;
       event.preventDefault?.();
       g.lastX = event.clientX;
-      if (g.mode === 'open') setDragX(Math.max(-widthRef.current, Math.min(0, dx)));
+      if (g.mode === 'open') {
+        setEdgeDragging(true);
+        setDragX(Math.max(-widthRef.current, Math.min(0, dx)));
+      }
       else setDragX(Math.max(0, Math.min(widthRef.current, dx)));
     };
 
