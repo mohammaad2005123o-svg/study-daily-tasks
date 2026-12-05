@@ -532,3 +532,11 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - `MotionConfig` follows the OS reduced-motion preference and the app's own reduced-motion setting. Shared CSS timing tokens remain for the drawer and legacy surfaces.
 - No Firebase, Firestore, Supabase, user data, Package ID, Android version, OTA manifest, or production settings were changed.
 - Automated test/build/Android validation is pending; no APK, OTA, production deployment, merge, or release has been created from this branch. Device-level gesture/performance checks remain required.
+
+
+## CI follow-up — Motion for React integration
+- PR #11: https://github.com/mohammaad2005123o-svg/study-daily-tasks/pull/11 (Draft; base is the existing motion-system development branch).
+- Run #564 / `47557041233` reached the existing drawer-scope test and failed because that test required a literal `<button>` tag. The implementation changed the element to `motion.button` while preserving its button semantics and callback; the stale test assertion was updated in commit `64129dfd582e4751d215d9a8343b7b53e5aa6c79`.
+- Run #565 / `47557170020` is currently in progress at dependency installation. Its unit tests, dependency audit, Vite build, Android build, APK verification and artifact upload have not yet completed.
+- Vercel check currently reports the project's deployment build-rate limit; no Vercel deployment was attempted or published from this branch.
+- No APK, OTA, GitHub Release, production deployment, or merge has been made from this branch.
