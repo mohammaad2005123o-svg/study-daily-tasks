@@ -23,3 +23,10 @@ test('vertical and diagonal gestures do not hijack scrolling', () => {
   assert.equal(shouldOpenRtlDrawer(-80, 90, 64), false);
   assert.equal(shouldCloseRtlDrawer(80, 90, 64), false);
 });
+
+test('fast leftward swipe opens the RTL drawer with a shorter travel distance', () => {
+  assert.equal(shouldOpenRtlDrawer(-46, 2, 64, -0.8), true);
+  assert.equal(shouldOpenRtlDrawer(-46, 2, 64, -0.2), false);
+  assert.equal(shouldOpenRtlDrawer(46, 2, 64, 0.8), false);
+  assert.equal(shouldOpenRtlDrawer(-46, 40, 64, -0.8), false);
+});
