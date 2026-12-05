@@ -153,3 +153,26 @@
   }
   .sdt-glass-control { transition: none; }
 }
+
+
+/* Notification indicator is shown only for a confirmed unread count. */
+.sdt-unread-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  margin-inline-start: auto;
+  border: 1.5px solid rgba(255,255,255,.9);
+  border-radius: 999px;
+  background: #e5484d;
+  box-shadow: 0 0 0 2px rgba(229,72,77,.12);
+  animation: sdt-unread-pulse 2.2s ease-in-out infinite;
+}
+@keyframes sdt-unread-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(229,72,77,.12); }
+  50% { box-shadow: 0 0 0 5px rgba(229,72,77,.045); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sdt-unread-dot { animation: none; }
+}
