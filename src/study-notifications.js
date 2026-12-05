@@ -116,7 +116,7 @@ export function unlockStudyAudio() {
   }
 }
 
-export function playClockTick(_mode = 'gentle', volume = 0.18, isTick = true) {
+export function playClockTick(_mode = 'gentle', volume = 0.18, _isTick = true) {
   if (typeof window === 'undefined') return false;
   const level = Math.max(0, Math.min(1, Number(volume) || 0));
   if (level === 0) return false;
@@ -127,20 +127,26 @@ export function playClockTick(_mode = 'gentle', volume = 0.18, isTick = true) {
     const context = clockAudioContext;
     if (context.state === 'suspended') context.resume().catch(() => {});
     const now = context.currentTime;
-    const oscillator = context.createOscillator();
-    const envelope = context.createGain();
-    oscillator.type = 'sine';
-    oscillator.frequency.setValueAtTime(isTick ? 523.25 : 493.88, now);
-    envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, level * 0.035), now + 0.035);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
-    oscillator.connect(envelope);
-    envelope.connect(context.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 0.2);
+
+    // A short, warm chime replaces the alternating high-pitched tick/tock.
+    const createSoftPartial = (frequency, amplitude, stopAt) => {
+      const oscillator = context.createOscillator();
+      const envelope = context.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, now);
+      envelope.gain.setValueAtTime(0.0001, now);
+      envelope.gain.exponentialRampToValueAtTime(Math.max(0.00015, level * amplitude), now + 0.018);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, now + stopAt);
+      oscillator.connect(envelope);
+      envelope.connect(context.destination);
+      oscillator.start(now);
+      oscillator.stop(now + stopAt + 0.01);
+    };
+    createSoftPartial(659.25, 0.012, 0.15);
+    createSoftPartial(987.77, 0.0022, 0.105);
     return true;
   } catch (error) {
-    console.debug('Gentle timer tone unavailable:', error);
+    console.debug('Gentle timer chime unavailable:', error);
     return false;
   }
 }
