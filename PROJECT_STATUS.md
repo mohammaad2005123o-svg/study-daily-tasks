@@ -5,7 +5,7 @@ Updated: 2026-12-05
 ## Working state
 
 - Repository: `mohammaad2005123o-svg/study-daily-tasks`
-- Active work branch: `redesign/stady-pharma-premium-ui-2026-12`
+- Active work branch: `redesign/pharma-plus-product-rebuild-2026-12`
 - Base: `feature/supabase-firebase-backups`
 - Package version observed on base: `0.24.2`
 - Android package ID known from existing settings/push registration: `com.study.dailytasks` (must still be verified from APK manifest before release).
@@ -171,3 +171,16 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - حالة التحقق: تمت مراجعة الملفات المعدلة من GitHub وتحقق توازن الأقواس والأقواس المستديرة نصياً، لكن لم يتم تشغيل Node tests أو Vite build أو APK build على runner فعلي بعد. استعلام GitHub Actions لم يُظهر run مرتبطاً بآخر commits التي أُنشئت عبر GitHub API؛ لا تُعامل التغييرات على أنها مختبرة أو صالحة للتثبيت.
 - لا يوجد APK جديد لهذه النسخة، ولا OTA أو FCM أو GitHub Release أو نشر رسمي أو دمج إلى main/release.
 - العمل غير مكتمل. المتبقي: بناء Inbox/Upcoming/Board/Calendar كعروض فعلية، تفكيك TaskEditor وTaskCard، إعادة بناء Focus flow بالكامل، تدقيق استمرارية المؤقت وسجلات الدراسة، اختبار pointer gestures على Android حقيقي، ثم تشغيل الاختبارات والبناء ومراجعة diff.
+
+
+## Product rebuild continuation | 2026-12-05
+- تم توسيع نطاق المهام إلى: اليوم، الوارد (المهام غير المؤرخة)، القادمة، المتأخرة (غير المكتملة فقط)، والكل. كل عرض يعرض عدداً محسوباً من بيانات المهام الحالية.
+- أضيفت اختبارات مستقلة لمنطق نطاقات المهام والعدادات في `tests/task-view.test.js`.
+- تم تحسين محرر المهمة بصرياً مع حوار دلالي مناسب للشاشات الصغيرة، مع الإبقاء على حقول التخزين الحالية وعدم إدخال حقول أو ترحيلات جديدة.
+- تم تحسين هرمية صفحة التركيز بإضافة ملخص وقت الدراسة اليوم وعدد المهام غير المكتملة ونوع الجلسة، وإزالة مجموعة إعدادات صوتية مكررة من لوحة إعدادات المؤقت.
+- كشف التدقيق أن `sessionElapsedSecondsRef` لم يكن يتلقى أي تحديث أثناء تشغيل المؤقت، ما يجعل التسجيل اليدوي غير موثوق. أضيف `src/timer-utils.js` واستخدام قياس elapsed wall-clock عبر أجزاء التشغيل والإيقاف المؤقت، مع تحديث الوقت عند الإيقاف، وإيقاف المؤقت قبل الحفظ اليدوي لمنع تداخل التسجيل.
+- أصبحت سجلات جلسات التركيز اليدوية/المكتملة تستخدم تاريخ اليوم الفعلي بدلاً من التاريخ الذي قد يكون المستخدم يتصفحه في شاشة المهام.
+- اختبارات الوحدة المعزولة التي شُغلت محلياً لملفي نطاقات المهام وقياس الوقت: 9/9 ناجحة. هذه ليست نتيجة تشغيل `npm test` على المستودع الكامل.
+- GitHub Actions run #382 (ID `47481793920`) وصل إلى الاختبارات وفشل بسبب توقع خاطئ في اختبار `timer-utils` (الاختبار توقع 0 بينما نتيجة الدالة الصحيحة 5 عند baseline سالب مع 5 ثوانٍ صحيحة). تم تصحيح التوقع في commit `49753ff44da1e51d1cd1612c81f06cf4bc8ac5cf`. لم يظهر حتى الآن run جديد مرتبط بهذا commit، لذا لا نعلن نجاح CI.
+- لم يتم تنفيذ Vite build أو Android Gradle/APK build بعد هذه التعديلات. لم يتم اختبار السحب على جهاز فعلي أو محاكي.
+- لا تغيير في Firestore/Supabase schema أو UID أو Package ID أو بيانات المستخدمين. لا OTA ولا FCM ولا نشر أو دمج إلى فروع الإصدار.
