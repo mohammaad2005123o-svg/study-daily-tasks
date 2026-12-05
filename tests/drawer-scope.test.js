@@ -16,8 +16,7 @@ test('drawer visibility and gesture listeners are scoped to the home screen', ()
 test('tasks and pharmacy screens do not expose a drawer-opening control', () => {
   assert.doesNotMatch(app, /onOpenMenu/);
   assert.doesNotMatch(pharmacy, /onOpenMenu|فتح القائمة الجانبية/);
-  assert.doesNotMatch(app, /aria-label="فتح القائمة الجانبية"/g);
-  assert.match(app, /aria-label="فتح القائمة الجانبية"/); // the home toolbar owns the sole trigger
+  assert.equal([...app.matchAll(/aria-label="فتح القائمة الجانبية"/g)].length, 1); // only the home toolbar owns the trigger
 });
 
 test('all drawer destinations remain real buttons with actionable callbacks', () => {
