@@ -336,3 +336,11 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - حالة بناء هذا الفرع: لم يتم تشغيل/إتمام CI لهذا الفرع حتى تحديث هذا السجل. لم يتم اختبار الواجهة على محاكي أو هاتف حقيقي.
 - لم يتم نشر OTA أو GitHub Release أو نشر Vercel إنتاجي أو دمج إلى `main`/فروع الإصدار.
 - المتبقي: بناء 0.24.6 والتحقق من APK والتوقيع وPackage ID وVersion Name/Code، ثم اختبار القائمة والثيم واللمس والتمرير على أجهزة فعلية، وبعدها مواصلة هندسة المهام والتركيز والصوت والتحديثات.
+
+
+## مطابقة الملفات المرفقة مع مصدر المشروع
+- الملفان المرفقان هما APK binaries وليسا أرشيفي مصدر؛ لا يحتويان على ملفات React/Vite المصدرية.
+- SHA-256 للملف `تحديث study_ByOrabi`: `4d68473a8b28ef0c6dd3302e25908f05c6647764a532c49af1ccf6a3abbce9ea`. وCapacitorUpdater version داخل config: `1.3.12`.
+- SHA-256 للملف `app-release.apk`: `f9bfffab57150003b70c3162a1e48cac40260ba18babd4bd17fef380124ec906`. وCapacitorUpdater version داخل config: `0.24.2`.
+- كلا الملفين يعرضان `appName: Study Pharma` وHTML title `Study Pharma` داخل الأصول المضمّنة، بخلاف مصدر الفرع الحالي الذي يحدد Android appName `نبض الصيدلة` والاسم الداخلي `Pharma Plus`.
+- لذلك لا تُستخدم الملفات المرفقة كمرجع مصدر أو كدليل على أن أحدث تغييرات الفرع مثبتة؛ يلزم اعتماد APK الذي ينتج من CI الحالي بعد فحصه.
