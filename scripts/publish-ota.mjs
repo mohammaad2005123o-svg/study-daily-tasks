@@ -17,6 +17,10 @@ if (!shouldPublishOta({
 const token = process.env.BLOB_READ_WRITE_TOKEN;
 if (!token) { console.log('Skipping OTA publication: BLOB_READ_WRITE_TOKEN is not configured in this environment.'); process.exit(0); }
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+const nativeCompatibility = JSON.parse(await readFile('native-compatibility.json', 'utf8'));
+if (!/^\\d+\\.\\d+\\.\\d+$/.test(nativeCompatibility.compatibilityVersion || '')) {
+  throw new Error('native-compatibility.json must contain a valid compatibilityVersion.');
+}
 const commit = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || 'local-build').slice(0, 8);
 const version = pkg.version + '.' + Date.now();
 
@@ -40,7 +44,7 @@ const bundle = await put('ota/' + version + '.zip', archive, {
   contentType: 'application/zip', token,
 });
 const manifest = {
-  version, url: bundle.url, sha256: checksum, nativeVersion: pkg.version, nativeMinVersion: '1.3.3',
+  version, url: bundle.url, sha256: checksum, webVersion: pkg.version, nativeVersion: nativeCompatibility.compatibilityVersion, nativeMinVersion: nativeCompatibility.compatibilityVersion,
   releaseNotes: process.env.OTA_RELEASE_NOTES?.trim() || 'تحسينات في الأداء والاستقرار وتجربة الاستخدام.', publishedAt: new Date().toISOString(),
 };
 await put('ota/latest.json', JSON.stringify(manifest), {
