@@ -552,3 +552,11 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - commits: `1035fc21a25d08842f5484e851b4174e0091e70a` (CSS) ثم `3603f37621420ae3ecfa825de1d8224d255f3e79` و`dd67e86664785ba308cd0140133cd7f9c0104117` (tests).
 - تحقق محلي من ملفات المصدر المحدثة: 10/10 اختبارات مستهدفة للقائمة والحركة نجحت باستخدام Node 22. لم يُنفذ Vite build أو Android build بعد هذا التصحيح؛ APK السابق مبني من commit أقدم ولا يحتوي إصلاح CSS هذا.
 - يجب إعادة تشغيل CI وبناء APK جديد قبل استخدامه للاختبار على الهاتف. لم يتغير إصدار Android أو Package ID، ولا توجد تغييرات بيانات أو خدمات أو نشر.
+
+
+## Motion drawer regression follow-up (2026-12-05)
+- Follow-up commits: `7fccd870add45402c0a97f1ffd8a5e59cce49247` removes the legacy `animation` and `animation-delay` declarations from the drawer-link rule; `1da8bc5a2ed313f17d7d374cff2bf745c53f687c` strengthens the regression test so the drawer-link rule cannot override Motion for React.
+- Root cause: the previous `animation: none !important` declaration was followed by a second `animation: sdt-drawer-item-in ...` declaration in the same CSS rule. The latter re-enabled the legacy keyframes and could compete with Motion transforms/opacity. The conflicting declarations are now removed.
+- Local verification against the updated source snapshot: `node --test tests/*.test.js` passed 44/44. This is a Node unit-test result only; it is not a Vite build, Android build, APK verification, emulator test, or physical-device test.
+- Latest branch head: `1da8bc5a2ed313f17d7d374cff2bf745c53f687c`. GitHub Actions returned no push or pull_request run for this SHA at the time of inspection. No new APK exists for this fix.
+- No Firebase/Supabase production data, schemas, identities, secrets, Android package ID, or release versions were changed. PR #11 remains draft and unmerged.
