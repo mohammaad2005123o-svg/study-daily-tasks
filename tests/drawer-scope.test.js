@@ -38,6 +38,12 @@ test('drawer backdrop is transparent and has no blur filter', () => {
   assert.ok(drawerCss.includes('backdrop-filter:none'));
 });
 
+test('drawer swipe ignores interactive controls in its opening zone', () => {
+  const pointerDown = drawer.split('const onPointerDown = (event) => {')[1]?.split('const onPointerMove =')[0] ?? '';
+  assert.ok(pointerDown.includes('button,a,input,textarea,select,label'));
+  assert.ok(pointerDown.includes('[role="button"],[role="link"],[role="switch"]'));
+});
+
 test('closed RTL drawer captures opening swipes from the entire right half only', () => {
   const pointerDown = drawer.split('const onPointerDown = (event) => {')[1]?.split('const onPointerMove =')[0] ?? '';
   assert.ok(pointerDown.includes('const rightHalfStart = (window.innerWidth || 360) * 0.5'));
