@@ -1,11 +1,11 @@
 {
-  "name": "Study Pharma",
-  "short_name": "Study Pharma",
+  "name": "نبض الصيدلة",
+  "short_name": "نبض الصيدلة",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8fafc",
   "theme_color": "#4f46e5",
-  "description": "Study Pharma: تنظيم الدراسة والمهام والمواد الصيدلانية."
+  "description": "Pharma Plus: تنظيم الدراسة والمهام والمواد الصيدلانية."
 }
