@@ -477,3 +477,10 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Workflow confirmed the OTA publisher skipped publication on the non-production branch and direct GitHub Release publication was skipped. No Vercel deployment, merge, FCM announcement, Firebase/Supabase schema or data change occurred.
 - Source artifact ID `15944058074`; source content was repackaged locally with a correct `PharmaPlus-0.24.11/` root directory as `PharmaPlus-0.24.11_FULL_SOURCE.zip`.
 - No physical-device or emulator test has been performed. Drawer touch/velocity, background behavior, and audio quality still require hands-on Android QA.
+
+
+### 0.24.11 — CI workflow naming follow-up build
+- Workflow run #514 / `47548446177` succeeded on CI-only commit `f5fdefce1e5204f5fefeb4e1a5d6684e9e41b5f5`; app code is unchanged from the already tested `f1852985172ac571a22236e4ce6b48d3b79d25d2`.
+- Final delivered APK is from Artifact ID `15944158581`; artifact ZIP SHA-256 `05d8c3dfd44e0c4905063e8ee1bd5ac8f5594ab461aaa2577132c24fd0a04435`.
+- Extracted APK: 8,946,845 bytes; SHA-256 `b724bc3d49cbb220c3d061c6f369aa92e11e9480d21c1a828a4e7620a0a0475a`. Signature v2 and original pinned signer verified again.
+- Source artifact ID `15944663984`; the workflow now derives the source archive name and root folder from the canonical package version.
