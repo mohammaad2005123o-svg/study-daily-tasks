@@ -9,7 +9,11 @@ export function readLockScreenTimerState() {
     const saved = JSON.parse(localStorage.getItem(TIMER_STATE_KEY) || 'null');
     if (!saved || !Number.isFinite(saved.deadline)) return null;
     const remainingSeconds = Math.max(0, Math.ceil((saved.deadline - Date.now()) / 1000));
-    return { mode: saved.mode === 'break' ? 'break' : 'focus', remainingSeconds, running: remainingSeconds > 0 };
+    if (remainingSeconds <= 0) {
+      localStorage.removeItem(TIMER_STATE_KEY);
+      return null;
+    }
+    return { mode: saved.mode === 'break' ? 'break' : 'focus', remainingSeconds, running: true };
   } catch {
     return null;
   }
