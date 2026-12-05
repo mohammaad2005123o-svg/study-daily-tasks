@@ -331,3 +331,16 @@
 - لم يتم نشر OTA أو GitHub Release أو Vercel Production، ولم يحدث دمج إلى main/release.
 - حالة الاختبارات والبناء: بانتظار GitHub Actions لهذا الفرع؛ لا يوجد APK جديد مثبت أو متحقق منه بعد.
 - الاختبار على هاتف فعلي أو محاكي: لم يُنفذ بعد.
+
+### تحقق بناء 0.24.10 — 2026-12-05
+- Workflow run #505: `47538868991`، النتيجة `success`.
+- Source commit: `ff41663eb2f99eebe5518d0d3fec51f910dfa8a6`.
+- Web build وCapacitor sync وGradle release build نجحت.
+- اختبارات `npm run test:preferences` و`npm test` نجحت، وكذلك فحوص Firestore UID ownership وPush API syntax وdependency audit ومكتبة الأسئلة والمواد.
+- Android versionName: `0.24.10`، versionCode: `1003250`، Package ID: `com.study.dailytasks`، minSdk 26، targetSdk 35.
+- تم التحقق من APK archive وDEX وManifest والتوقيع باستخدام APK Signature Scheme v2، وبصمة شهادة التوقيع الأصلية: `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- Artifact: `study_ByOrabi-APK`، ID `15940646953`، ZIP size `8,305,909` bytes، ZIP SHA-256 `b478566cd9f84bd62f132db2e00c69724873acf5b9b529d9822b0e75340e3cdb`.
+- APK: `PharmaPlus-0.24.10-run505.apk`، size `8,946,749` bytes، SHA-256 `be66197490d2a6eb787c7d57581200c194805352537c6890ec1995548b4a39b8`.
+- فحص محتوى APK أكد `appName: نبض الصيدلة` و`appId: com.study.dailytasks` وCapacitor updater version `0.24.10`.
+- نشر GitHub Release المباشر تم تخطيه، ونشر OTA تم تخطيه لكون الفرع غير إنتاجي. لا Vercel Production ولا إشعار FCM ولا دمج إلى فروع الإنتاج.
+- لا يوجد اختبار على هاتف حقيقي أو محاكي حتى الآن.
