@@ -471,3 +471,12 @@
 - Regression test verifies Motion is the sole owner of page/task transforms.
 - Local Node suite: 46/46. CI run #586 `47560962959` pending on app-code SHA `d08d28902e23cd1eddebc275af6010955a496b91`.
 - No data, native identity, package ID, Firebase/Supabase or release settings changed.
+
+
+## 0.24.15 — Performance QA candidate (غير منشور) | 2026-12-05
+- Package/Web version source: `0.24.15`; Android versionName expected `0.24.15`; workflow-mapped versionCode expected `1003255`; Package ID remains `com.study.dailytasks`.
+- Version increment is required so the new APK can update the already-installed `0.24.14` test build in place, without uninstalling and risking local data.
+- App-wide performance changes: MotionValue-based drawer gesture; no React rerender per pointermove; home pull-to-refresh direct CSS variable updates; removed duplicate CSS/Motion page and task animations; simplified global touch feedback and reduced blur/stagger/layout work.
+- Run #586 / `47560962959` passed all 46 tests, Vite build, Capacitor sync, signed Android build and APK signature/manifest checks for app code on SHA `d08d28902e23cd1eddebc275af6010955a496b91`, but that artifact remained 0.24.14 / 1003254.
+- Versioned run #587 / `47561244793` pending on commit `20244454ee3b2b90e587389f371d4f15f3ae68de`; no new 0.24.15 APK confirmed yet.
+- Not an official release; no OTA, GitHub Release, merge, Vercel production deployment or data/service change.
