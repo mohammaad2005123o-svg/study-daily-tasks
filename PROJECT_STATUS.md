@@ -650,3 +650,21 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - No Firebase/Firestore/Supabase schema, user record, UID, task data, notification archive, FCM token, production secret, production deployment, OTA bundle, or official GitHub release was modified by this audit.
 - No physical-device or emulator interaction test has yet been performed. CI checks are not a substitute for real Android gesture, accessibility, lifecycle, audio, or performance validation.
 - Next gates: complete run #593; add runtime browser/device tests; correct native/OTA/build version provenance; audit Firebase and FCM registration/auth boundaries; profile PDF/React render performance; then run an emulator and physical-device test matrix before considering a release.
+
+
+## Deep audit continuation — data safety, versioning and validation (2026-12-05)
+
+### Implemented on the isolated QA branch
+- Study session persistence now uses one Firestore `writeBatch` for the study log and linked task's `loggedMinutes` update, avoiding the prior two-write partial-success window. A single-flight guard blocks concurrent duplicate taps and releases on both success and failure.
+- Added unit coverage for single-flight behavior and the atomic batch write path.
+- Introduced `native-compatibility.json` as a version line separate from the user-facing package/Web version. CapacitorUpdater's built-in compatibility marker and the OTA manifest now read the same value (`1.0.0`). Older installed native bundles below this baseline will require a full APK, which is the safe behavior.
+- APK update detection now prefers Android's installed build identifier (`App.getInfo().build`) and a matching versionCode mapping instead of comparing reindexed versionName values as SemVer.
+- Corrected the versionCode mapping to remain monotonic across the active `0.x` reindexed line and future major lines. The previous QA artifact's versionCode was `1003256`; the new mapping reserves a higher band for `0.x` and preserves the historical `1.2.x/1.3.x` codes. The next QA build must verify the actual APK versionCode from the built artifact.
+- Added the currently deployed `firebase-backup` Edge Function source to the repository, preserving manual Firebase JWKS/issuer/audience verification and UID matching. Added server-side validation to reject all-empty snapshots, plus client-side prevention before the request is sent.
+- Read-only Supabase audit: project `zcsaxlehefhralunealq` is `ACTIVE_HEALTHY`; `public.firebase_backups` has RLS enabled, no direct end-user policies, only `service_role`/owner table grants, and the expected unique index on `(firebase_uid, app_id, backup_date)`. The audit counted 24 rows across 24 UIDs: 9 non-empty and 15 all-empty snapshots. No rows were modified or deleted.
+- Supabase Edge Function `firebase-backup` is active at version 3 with platform `verify_jwt=false`; its handler independently verifies Firebase ID tokens against Google's secure-token JWKS and matches `claims.sub` to `firebaseUid`. This is intentional for Firebase-token auth and must remain manually verified.
+- The app still has an automatic anonymous Firebase sign-in fallback when no injected custom token exists. This is a data-identity risk to review, but changing it now could orphan existing anonymous UIDs and their data; no auth flow or UID behavior was changed.
+- Vercel Blob's PDF validator returned HTTP 403 for a HEAD probe on a public Blob URL. The validator now probes a bounded GET byte range and checks the PDF signature rather than assuming HEAD is supported. CI run #613 / ID `47567200382` is the current verification run; its outcome is pending at this update.
+- GitHub Actions run #612 exposed a faulty static test anchor for the empty-backup guard (69/70 tests passed); the assertion was corrected in the next commit. An earlier run also failed the PDF HEAD probe. Neither run is reported as a successful build.
+- Desktop Commander reports no connected devices. Therefore no physical Android device, emulator, real touch gesture, accessibility tree, background/closed-app notification, or frame-rate test has been performed.
+- No production Supabase function deployment, database write, Firebase change, Vercel deployment, OTA publication, update announcement, official GitHub release, merge to `main`, or user-data migration was performed.
