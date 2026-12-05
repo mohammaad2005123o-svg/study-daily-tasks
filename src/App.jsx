@@ -2654,9 +2654,8 @@ function App() {
             </div>
           </div>
 
-          <main className="sdt-home-main mx-auto mt-5 grid w-full max-w-5xl flex-1 min-h-0 grid-rows-[auto_1fr] gap-4">
+          <section className="sdt-home-main mx-auto mt-5 grid w-full max-w-5xl flex-1 min-h-0 grid-rows-[auto_1fr] gap-4">
             <section className={`sdt-home-hero rounded-3xl border p-5 sm:p-7 ${darkMode ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white'}`}>
-              <p className="text-[10px] font-black tracking-widest text-indigo-500">STADY PHARMA</p>
               <p className={`mt-2 text-xs ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{new Date().toLocaleDateString('ar-EG', { weekday:'long', day:'numeric', month:'long' })}</p>
               <h2 className="mt-2 text-xl font-black leading-relaxed sm:text-2xl">مساحتك الدراسية</h2>
             </section>
@@ -2670,11 +2669,9 @@ function App() {
                 <span className="min-w-0 flex-1 text-right"><span className="block text-base font-black">المكتبة الصيدلانية</span></span>
               </button>
             </section>
-          </main>
+          </section>
 
-          <footer className="sdt-home-footer mx-auto w-full max-w-5xl pt-3 text-center">
-            <p className="text-[10px] font-bold tracking-widest text-indigo-500">STADY PHARMA</p>
-          </footer>
+
 
           {!showHomeDrawer && <button type="button" className="sdt-edge-drawer-trigger" onClick={() => setShowHomeDrawer(true)} aria-label="افتح القائمة الجانبية" title="اسحب أو اضغط لفتح القائمة"><Menu className="h-5 w-5"/></button>}
 
