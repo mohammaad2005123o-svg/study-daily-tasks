@@ -33,6 +33,6 @@ test('drawer backdrop is transparent and has no blur filter', () => {
   assert.match(drawerCss, /background: transparent !important/);
   assert.match(drawerCss, /backdrop-filter: none !important/);
   const backdrop = drawerCss.split('.sdt-drawer-layer .sdt-drawer-backdrop {')[1]?.split('}')[0] ?? '';
-  assert.doesNotMatch(backdrop, /backdrop-filter:\\s*blur/i);
-  assert.match(drawerCss, /sdt-drawer-link-icon[\\s\\S]*?backdrop-filter:\\s*blur/i);
+  assert.ok(!backdrop.includes('backdrop-filter:blur'));
+  assert.ok(drawerCss.includes('backdrop-filter:blur(14px)'));
 });
