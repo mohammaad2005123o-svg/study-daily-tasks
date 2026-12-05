@@ -60,3 +60,12 @@
 - Android applicationId: `com.study.dailytasks`.
 - مصدر النسخة المرجعية: `e8b46a07b1db097796d8a31afc88ba3df15da4eb`.
 - بناء APK الأصلي الناجح: GitHub Actions run `47339076373`.
+
+
+## 2026-12-05 | إعادة تصميم قيد التطوير (ليست إصداراً منشوراً)
+- فرع العمل: `redesign/stady-pharma-premium-ui-2026-12`، مبني على `feature/supabase-firebase-backups`.
+- لم يتم إصدار APK جديد أو نشر إصدار إنتاجي أو دمج التغييرات إلى `main`.
+- تغييرات الواجهة: قائمة جانبية، فصل المهام والتركيز إلى شاشتين مع سحب أفقي، تحسين الحركة، توحيد العلامة التجارية STADY PHARMA، وإضافة نغمات WebAudio أطول.
+- رُبط إصدار Web بقراءة `package.json` عبر Vite، وقراءة إصدار Android المثبت عبر Capacitor App.
+- **تعارض يحتاج حسم قبل الإصدار:** يسجل هذا الملف `package.json = 0.24.0` بينما قيمة `package.json` في فرع التطوير الأساسي `feature/supabase-firebase-backups` هي `0.24.2`. لم أغيّر تاريخ الإصدارات أو أرقام Android لتجنب اختلاق إصدار؛ يجب حسم مصدر الإصدار والـversionCode بعد فحص ملفات Android الفعلية.
+- آخر build preview متاح كان لالتزام أسبق من تغييرات الصوت والإصدار، لذلك لا يُعد إثباتاً لبناء أحدث commit.
