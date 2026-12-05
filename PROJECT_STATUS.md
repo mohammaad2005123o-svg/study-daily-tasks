@@ -1,0 +1,50 @@
+# STADY PHARMA | PROJECT STATUS
+
+Updated: 2026-12-05
+
+## Working state
+
+- Repository: `mohammaad2005123o-svg/study-daily-tasks`
+- Active work branch: `redesign/stady-pharma-premium-ui-2026-12`
+- Base: `feature/supabase-firebase-backups`
+- Package version observed on base: `0.24.2`
+- Android package ID known from existing settings/push registration: `com.study.dailytasks` (must still be verified from APK manifest before release).
+
+## Implemented on the redesign branch
+
+- Added a right-to-left navigation drawer with shortcuts to Tasks/Focus, Pharmacy Library, Notifications, Updates and Settings.
+- Replaced mixed task/timer layout with distinct Tasks and Focus screens.
+- Added touch gestures: swipe right selects Tasks; swipe left selects Focus; added an on-screen swipe cue and animated transition.
+- Added synthesized sound profiles for longer completion and reminder tones.
+- Unified visible app branding to STADY PHARMA in the main shell, settings, splash and document metadata.
+- Web version display reads the package version through Vite; native display reads the installed Android version using Capacitor App.
+
+## Preservation
+
+- No Firebase/Firestore schemas, UIDs, user records, Supabase tables, RLS policies, device tokens, or task data were intentionally changed.
+- No production notification was sent.
+- No production deployment, release merge, or APK publication was performed.
+
+## Verification
+
+- Vercel preview build for commit `2ddbcacfea879d93b922e273d59c185bc3389f87`: Vite transformed 1,633 modules and completed `vite build` successfully.
+- Warnings observed: Firebase/PDF vendor chunks exceed 500 kB; Vercel selected Node 26.x because package engine is `>=24.12.0`.
+- The above build predates the final sound presets and dynamic version changes. A fresh preview build for the latest branch head is still required.
+- No Android Gradle build, APK signature verification, manifest/version extraction, emulator test, or physical-device test was completed in this session.
+- Uploaded APKs were inspected as ZIP/APK containers only; they are not source archives. SHA-256:
+  - `app-release.apk`: `f9bfffab57150003b70c3162a1e48cac40260ba18babd4bd17fef380124ec906`
+  - `تحديث study_ByOrabi`: `4d68473a8b28ef0c6dd3302e25908f05c6647764a532c49af1ccf6a3abbce9ea`
+
+## Notifications archive
+
+The current client filters announcements older than `2026-12-04T12:49:00Z`; the API stores the announcement feed in Vercel Blob at `announcements/latest.json`. The API currently exposes GET and authenticated POST, not an archive-delete operation. Therefore old server-side Blob data has **not** been physically deleted. Device tokens and push idempotency records were not touched.
+
+## Remaining work
+
+1. Run a fresh preview build from the latest branch head and inspect deployment logs.
+2. Verify the drawer, swipe direction, screen reader states, sound previews and update screen in browser/Android.
+3. Verify Android manifest, package ID, installed version, versionCode, signing certificate and OTA compatibility.
+4. Complete native sound resources if custom sounds are required while the app is backgrounded/closed; synthesized WebAudio previews alone do not change Android notification-channel sound files.
+5. Design a separately authenticated, narrowly scoped archive purge and verify it against the Vercel Blob object before executing it.
+6. Build and test a new APK only after native source and version integrity are verified.
+7. Obtain explicit approval before official production deployment or merging to release branches.
