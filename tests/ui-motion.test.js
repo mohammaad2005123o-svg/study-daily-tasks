@@ -31,6 +31,14 @@ test('task cards avoid layout measurement and stagger delays on the interaction 
   assert.ok(!tasks.includes('delay: index * 0.045'));
 });
 
+test('home pull-to-refresh writes per-frame visual values without rerendering the app', () => {
+  assert.ok(app.includes('pullDistanceRef.current = distance'));
+  assert.ok(app.includes('pullIndicatorRef.current'));
+  const moveHandler = app.split('const handleHomeTouchMove = event => {')[1]?.split('const handleHomeTouchEnd =')[0] ?? '';
+  assert.ok(moveHandler.includes('indicator.style.setProperty'));
+  assert.ok(!moveHandler.includes('setPullDistance(Math.min('));
+});
+
 test('drawer pointer movement updates MotionValues without React state renders', () => {
   assert.ok(drawer.includes('shouldOpenRtlDrawer'));
   assert.ok(drawer.includes('shouldCloseRtlDrawer'));
