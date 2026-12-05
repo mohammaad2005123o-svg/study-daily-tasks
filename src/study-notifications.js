@@ -165,6 +165,8 @@ const SOUND_FILES = {
 const TONES = {
   'soft-click': [760, 0.045, 'sine'],
   'digital-tick': [1180, 0.055, 'square'],
+  'mechanical-tick': [1520, 0.052, 'square'],
+  'mechanical-tock': [920, 0.078, 'triangle'],
   'crystal-tap': [1450, 0.12, 'sine'],
   'success-bright': [[660, 880, 1175], 0.48, 'sine'],
   marimba: [[523, 659, 784], 0.62, 'triangle'],
@@ -185,7 +187,7 @@ const TONES = {
   'deep-chime': [[294, 392, 587, 784], 2.0, 'sine'],
 };
 
-function playToneSequence(frequencies, duration, waveform = 'sine') {
+function playToneSequence(frequencies, duration, waveform = 'sine', volume = 1) {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return false;
   const context = new AudioContextClass();
@@ -201,7 +203,7 @@ function playToneSequence(frequencies, duration, waveform = 'sine') {
     oscillator.type = waveform;
     oscillator.frequency.setValueAtTime(frequency, start);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.12 * Math.max(0.001, Math.min(1, volume)), start + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + noteDuration * 0.92);
     activeOscillators.push(oscillator);
     oscillator.connect(gain);
@@ -213,8 +215,10 @@ function playToneSequence(frequencies, duration, waveform = 'sine') {
   return true;
 }
 
-export function playStudySound(kind = 'focus', choice) {
+export function playStudySound(kind = 'focus', choice, volume = 1) {
   if (typeof window === 'undefined') return;
+  const safeVolume = Math.max(0, Math.min(1, Number(volume) || 0));
+  if (safeVolume <= 0) return;
   stopStudySound();
   const now = Date.now();
   if (kind === 'tap' && now - lastTapAt < 65) return;
@@ -226,13 +230,13 @@ export function playStudySound(kind = 'focus', choice) {
   if (!selected || selected === 'classic') selected = DEFAULT_SOUND_CHOICES[kind] || 'soft-click';
   if (TONES[selected]) {
     const [frequencies, duration, waveform] = TONES[selected];
-    try { if (playToneSequence(frequencies, duration, waveform)) return; } catch (error) { console.debug('Tone playback unavailable:', error); }
+    try { if (playToneSequence(frequencies, duration, waveform, safeVolume)) return; } catch (error) { console.debug('Tone playback unavailable:', error); }
   }
   try {
     const audio = new Audio(`/sounds/${SOUND_FILES[kind] || SOUND_FILES.focus}.wav`);
     activeAudio = audio;
     audio.preload = 'auto';
-    audio.volume = kind === 'tap' ? 0.18 : 0.82;
+    audio.volume = (kind === 'tap' ? 0.18 : 0.82) * safeVolume;
     const playback = audio.play();
     if (playback?.catch) playback.catch((error) => { if (activeAudio === audio) activeAudio = null; console.debug('Audio playback blocked:', error); });
   } catch (error) {
