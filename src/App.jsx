@@ -263,7 +263,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
     if (event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0) || workspaceTransitionRef.current) return;
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('button,a,input,textarea,select,[role="button"],[role="dialog"],[contenteditable="true"],[data-no-workspace-swipe],[data-horizontal-scroll]')) return;
-    if (event.clientX >= window.innerWidth - 36) return;
+    // The right half is reserved for the RTL drawer; workspace paging owns only the left half.
+    if (event.clientX >= (window.innerWidth || 360) * 0.5) return;
     workspaceSwipeRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastTime: event.timeStamp, velocityX: 0, axis: null, active: false };
   };
 
