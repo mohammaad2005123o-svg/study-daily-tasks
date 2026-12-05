@@ -449,3 +449,34 @@
 - APK artifact ID `15948753946`; ZIP artifact digest `0e2e1b0c5c04458dc5274fd87fcf140f74adb4c03b59c0836292bb3f4a55cd01`; extracted APK SHA-256 `1bacaf2f70e97341897d4ceabe15696ec170714a3c88d869175a85d85fcf17a9`.
 - Source artifact ID `15948694017`; artifact digest `89dfbecd1f08d8fb57aa86eddfcc2f015482848f599ac6a8499ac888fb0c8527`; source ZIP SHA-256 `591a2f5a7cbb1642fd55b25364cd0ab3fd924503d46712197d1a0f4022fc3d66`.
 - No Android version increment was made because the correction is CSS/test-only. This is a QA artifact, not an official release; no OTA, GitHub Release, production deployment, or merge occurred. Physical-device/emulator testing remains outstanding.
+
+
+## 2026-12-05 | App-wide touch responsiveness optimization candidate (غير منشور)
+- Branch: `feature/app-wide-performance-optimization-2026-12`; Draft PR #12; no merge/release.
+- Drawer swipe now uses MotionValues instead of React state on every pointermove. Horizontal gesture activation toggles React state once; subsequent pointer frames update MotionValues only.
+- Reduced drawer-link stagger and expensive blur; removed global transform/icon pulse animations and changed generic touch feedback to opacity; removed task-card layout animation/stagger; Tasks/Focus transition no longer waits for the outgoing screen.
+- Android versionName remains `0.24.14`, versionCode `1003254`, Package ID `com.study.dailytasks`; no Native/API change.
+- Local complete unit suite: 44/44 passed. GitHub Actions run #580 / `47560359997` is the current CI candidate on app-code SHA `f61c6d4d8baeaf6510781dcdac3abca1d4b90514`; APK build and verification not yet confirmed at documentation time.
+- No physical-device test, emulator test or FPS measurement is claimed. No official APK/OTA/Release/production deployment or data/service change.
+
+## 2026-12-05 | Home pull-to-refresh rendering optimization
+- Home-screen touchmove no longer updates React state every frame. Indicator position/opacity now use CSS custom properties updated directly; state changes only at appearance and threshold transitions.
+- Preserved gesture axis arbitration, refresh threshold, real refresh callback and minimum progress display. Reduced pull-indicator backdrop blur on touch devices.
+- Local full suite: 45/45. CI run #583 `47560766465` pending for latest source commit `09bfd4495d086f97ee9f8e6bc95d9b23f7edb324`.
+- No version, Android package, data/service, release or production deployment changes.
+
+
+## 2026-12-05 | Workspace CSS/Motion ownership conflict fix
+- Removed legacy `sdt-v2-page-in` and `sdt-v2-row-in` CSS animations from React elements already animated by Motion; removed task-row transform transition that could interpolate Motion's live transform.
+- Regression test verifies Motion is the sole owner of page/task transforms.
+- Local Node suite: 46/46. CI run #586 `47560962959` pending on app-code SHA `d08d28902e23cd1eddebc275af6010955a496b91`.
+- No data, native identity, package ID, Firebase/Supabase or release settings changed.
+
+
+## 0.24.15 — Performance QA candidate (غير منشور) | 2026-12-05
+- Package/Web version source: `0.24.15`; Android versionName expected `0.24.15`; workflow-mapped versionCode expected `1003255`; Package ID remains `com.study.dailytasks`.
+- Version increment is required so the new APK can update the already-installed `0.24.14` test build in place, without uninstalling and risking local data.
+- App-wide performance changes: MotionValue-based drawer gesture; no React rerender per pointermove; home pull-to-refresh direct CSS variable updates; removed duplicate CSS/Motion page and task animations; simplified global touch feedback and reduced blur/stagger/layout work.
+- Run #586 / `47560962959` passed all 46 tests, Vite build, Capacitor sync, signed Android build and APK signature/manifest checks for app code on SHA `d08d28902e23cd1eddebc275af6010955a496b91`, but that artifact remained 0.24.14 / 1003254.
+- Versioned run #587 / `47561244793` pending on commit `20244454ee3b2b90e587389f371d4f15f3ae68de`; no new 0.24.15 APK confirmed yet.
+- Not an official release; no OTA, GitHub Release, merge, Vercel production deployment or data/service change.

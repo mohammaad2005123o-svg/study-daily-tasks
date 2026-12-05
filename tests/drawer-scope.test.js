@@ -23,7 +23,7 @@ test('all drawer destinations remain real buttons with actionable callbacks', ()
   for (const label of ['الرئيسية', 'المكتبة الصيدلانية', 'مركز الإشعارات', 'التحديثات', 'الإعدادات والتخصيص']) {
     assert.ok(drawer.includes(label), `Missing drawer destination: ${label}`);
   }
-  assert.ok(drawer.includes('<motion.button key={label} type="button"') && drawer.includes('onClick={action}'));
+  assert.ok(drawer.includes('<button key={label} type="button"') && drawer.includes('onClick={action}'));
   assert.match(drawer, /onNotifications\?\.\(\)/);
   assert.match(drawer, /onUpdates\?\.\(\)/);
   assert.match(drawer, /onSettings\?\.\(\)/);
@@ -34,5 +34,6 @@ test('drawer backdrop is transparent and has no blur filter', () => {
   assert.match(drawerCss, /backdrop-filter: none !important/);
   const backdrop = drawerCss.split('.sdt-drawer-layer .sdt-drawer-backdrop {')[1]?.split('}')[0] ?? '';
   assert.ok(!backdrop.includes('backdrop-filter:blur'));
-  assert.ok(drawerCss.includes('backdrop-filter:blur(14px)'));
+  assert.ok(!drawerCss.includes('backdrop-filter:blur(14px)'));
+  assert.ok(drawerCss.includes('backdrop-filter:none'));
 });

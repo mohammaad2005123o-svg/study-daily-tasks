@@ -575,3 +575,37 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Source artifact ID `15948694017`; artifact digest SHA-256 `89dfbecd1f08d8fb57aa86eddfcc2f015482848f599ac6a8499ac888fb0c8527`; inner source ZIP SHA-256 `591a2f5a7cbb1642fd55b25364cd0ab3fd924503d46712197d1a0f4022fc3d66`.
 - Artifacts were downloaded and ZIP integrity checked locally. This confirms CI APK packaging/signature checks, not installation or interaction on a physical device/emulator. No FPS claim is made.
 - Run #573 did not publish a GitHub Release/OTA: the workflow's release step was skipped on this development branch. PR #11 remains Draft/unmerged. The run's app code is commit `1369f174...`; subsequent branch commits only update project documentation/PR description.
+
+
+## App-wide touch/performance optimization — active QA (2026-12-05)
+- Development branch: `feature/app-wide-performance-optimization-2026-12`; Draft PR #12: https://github.com/mohammaad2005123o-svg/study-daily-tasks/pull/12 (base: existing Motion for React branch).
+- Root cause found in drawer: the old pointermove handler called React `setState` on every move event, causing repeated component renders during finger tracking. Replaced drag position/opacity with MotionValues; React state is now changed only at horizontal-gesture activation and completion. Gesture direction, RTL thresholds, click suppression, drawer scope, focus handling and navigation callbacks are retained.
+- Removed unnecessary staggered motion from drawer links, reduced touch-path blur/filter work, removed global button/icon transform animations, changed common touch feedback to short opacity feedback, removed task-card layout measurement/stagger, shortened Tasks/Focus transition and removed `AnimatePresence mode="wait"`.
+- Passed app-level reduced-motion preference into the drawer's imperative MotionValue animation. Reduced touch-path blur in workspace overlays and controls.
+- Local complete Node test suite on the corresponding corrected source snapshot: 44/44 passed. This is a source/unit-test result, not device FPS evidence.
+- GitHub Actions run #580 / `47560359997` on code commit `f61c6d4d8baeaf6510781dcdac3abca1d4b90514`: test suite, dependency audit, question/PDF validators, Vite build, Capacitor generation/sync and native setup passed; Gradle signed APK build and signature/manifest verification were still running at last inspection.
+- A prior run #574 failed because the newly added test used an incorrectly escaped regular expression; the test was corrected to count occurrences using string splitting. No application build was performed in that failed run.
+- No versionName/versionCode, Package ID, Firebase/Supabase services, identities, user data, backup schemas, secrets or production settings were changed. No OTA, Release, merge or production deployment.
+- No physical-device/emulator test or measured FPS/frame-time profile has been completed. Full-app smoothness remains unproven until real-device QA; this branch is a performance correction candidate, not an official release.
+
+## Home pull-to-refresh touch-path follow-up (2026-12-05)
+- Additional jank source found: the home-screen `touchmove` handler called `setPullDistance` for every finger movement, rerendering the App tree while pulling down.
+- Replaced per-frame React updates with direct CSS custom-property writes on the pull indicator; React state changes only when the indicator first appears or crosses the ready-to-release threshold. Touch-axis lock, 78px refresh threshold, 4-second minimum progress display and real refresh callback are preserved.
+- Removed backdrop blur from the pull indicator on touch/coarse-pointer devices.
+- Local full Node suite after adding regression coverage: 45/45 passed.
+- CI run #580 succeeded on the first performance batch. Run #583 / `47560766465` validates this additional home pull-to-refresh change on app-code SHA `09bfd4495d086f97ee9f8e6bc95d9b23f7edb324`; result and APK remain pending.
+
+
+## Workspace animation ownership correction (2026-12-05)
+- Final source audit found another conflict: `workspace-v2.css` still applied legacy CSS keyframes to `.sdt-v2-page-transition` and `.sdt-v2-task-row`, while Motion for React controlled the same opacity/transform properties. This caused duplicate animation work and could delay direct interaction feedback.
+- Removed the legacy page/task keyframes and task-row transform transition; Motion is now the single owner of these React-managed transforms.
+- Added regression coverage for page/task CSS animation ownership. Full local Node suite now passes 46/46.
+- GitHub Actions run #586 / `47560962959` validates the latest app-code commit `d08d28902e23cd1eddebc275af6010955a496b91`; Vite/Android build and APK verification remain pending.
+
+
+## Performance QA APK build and install compatibility (2026-12-05)
+- Run #586 / `47560962959` succeeded on app-code commit `d08d28902e23cd1eddebc275af6010955a496b91`: full Node tests (46/46), npm audit, Vite production build, Capacitor sync, Gradle signed APK build, APK archive/DEX/manifest and signature checks all passed.
+- Run #586 APK was verified as `0.24.14` / versionCode `1003254` / Package ID `com.study.dailytasks` / minSdk 26 / targetSdk 35; production signer SHA-256 remained `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`; APK Signature Scheme v2 verified. APK SHA-256: `0005e8cdb38ead038696f4be2a3d4b291bf0f2131b01bd2723184cce9434bf62`. Artifact ID `15949613276`.
+- Because the user has already installed a `0.24.14` test build, a same-versionCode APK cannot be relied on as an in-place update. Incremented the package source version to `0.24.15`; workflow mapping will produce Android versionCode `1003255`, preserving Package ID and signer so Android can update in place without uninstalling app data.
+- Latest versioned build run #587 / `47561244793` is validating commit `20244454ee3b2b90e587389f371d4f15f3ae68de`; final APK and signature verification remain pending.
+- No OTA, GitHub Release, production deployment, data/service migration, merge or mass notification.
