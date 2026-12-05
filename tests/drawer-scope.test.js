@@ -32,5 +32,8 @@ test('all drawer destinations remain real buttons with actionable callbacks', ()
 test('drawer backdrop is transparent and has no blur filter', () => {
   assert.match(drawerCss, /background: transparent !important/);
   assert.match(drawerCss, /backdrop-filter: none !important/);
-  const backdrop = drawerCss.match(/\.sdt-drawer-layer \.sdt-drawer-backdrop \{([\s\S]*?)\n\}/)?.[1] ?? '';\n  assert.doesNotMatch(backdrop, /backdrop-filter:\s*blur/i);\n  assert.match(drawerCss, /sdt-drawer-link-icon[\s\S]*?backdrop-filter:\s*blur/i);
+  const backdrop = drawerCss.match(/\.sdt-drawer-layer \.sdt-drawer-backdrop \{([\s\S]*?)
+\}/)?.[1] ?? '';
+  assert.doesNotMatch(backdrop, /backdrop-filter:\s*blur/i);
+  assert.match(drawerCss, /sdt-drawer-link-icon[\s\S]*?backdrop-filter:\s*blur/i);
 });
