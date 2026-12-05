@@ -25,11 +25,22 @@ export default function NavigationDrawer({
 }) {
   const [dragX, setDragX] = useState(0);
   const [edgeDragging, setEdgeDragging] = useState(false);
+  const [isMounted, setIsMounted] = useState(open);
   const gestureRef = useRef(null);
   const panelRef = useRef(null);
   const returnFocusRef = useRef(null);
   const suppressClickRef = useRef(false);
   const widthRef = useRef(360);
+
+  useEffect(() => {
+    if (open) {
+      setIsMounted(true);
+      return undefined;
+    }
+    if (!isMounted) return undefined;
+    const exitTimer = window.setTimeout(() => setIsMounted(false), 430);
+    return () => window.clearTimeout(exitTimer);
+  }, [open, isMounted]);
 
   useEffect(() => {
     widthRef.current = Math.min(370, Math.round((window.innerWidth || 400) * 0.88));
@@ -152,11 +163,11 @@ export default function NavigationDrawer({
     };
   }, [open, onOpenChange]);
 
-  const visible = open || edgeDragging;
+  const visible = isMounted || open || edgeDragging;
   if (!visible) return null;
 
   const width = widthRef.current;
-  const panelTransform = open ? `translate3d(${dragX}px,0,0)` : `translate3d(calc(100% + ${dragX}px),0,0)`;
+  const panelTransform = open || edgeDragging ? `translate3d(${dragX}px,0,0) scale(1)` : `translate3d(calc(100% + ${dragX}px),0,0) scale(.985)`;
   const close = () => {
     if (suppressClickRef.current) return;
     onOpenChange(false);
@@ -185,7 +196,7 @@ export default function NavigationDrawer({
         aria-modal="true"
         aria-label="القائمة الرئيسية"
         className={`sdt-home-drawer ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'}`}
-        style={{ width: `min(88vw, 370px)`, transform: panelTransform, transition: gestureRef.current?.axis === 'horizontal' ? 'none' : 'transform 240ms cubic-bezier(.2,.8,.2,1)' }}
+        style={{ width: `min(88vw, 370px)`, transform: panelTransform, opacity: open || edgeDragging ? 1 : 0, transition: gestureRef.current?.axis === 'horizontal' ? 'none' : 'transform 420ms cubic-bezier(.22,1,.36,1), opacity 280ms ease' }}
       >
         <header className="sdt-drawer-header">
           <div className="sdt-drawer-brand">
