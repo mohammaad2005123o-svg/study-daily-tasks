@@ -2074,9 +2074,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
       {/* إشعار Toast */}
       {toast && (
-        <div className="fixed bottom-5 left-5 z-50 animate-fade-up">
+        <div className="fixed inset-x-4 top-4 z-[100] flex justify-center pointer-events-none" role="status" aria-live="polite">
           <div
-            className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white ${
+            className={`flex w-full max-w-lg items-center justify-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white ${
               toast.type === 'error'
                 ? 'bg-rose-600'
                 : toast.type === 'info'
@@ -2084,7 +2084,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                 : 'bg-emerald-600'
             }`}
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
             <span>{toast.message}</span>
           </div>
         </div>
