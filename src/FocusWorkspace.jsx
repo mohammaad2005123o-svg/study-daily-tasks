@@ -8,6 +8,8 @@ export default function FocusWorkspace({
   tasks,
   formatDateKey,
   timerMode,
+  secondsLeft,
+  handleSwitchTimerMode,
   focusDuration,
   breakDuration,
   showTimerSettings,
@@ -34,7 +36,7 @@ export default function FocusWorkspace({
   saveDailyReminder
 }) {
   return (
-    <aside className={`lg:col-span-12 w-full max-w-4xl mx-auto space-y-5 sdt-focus-page sdt-workspace-pane ${tasksView === 'focus' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'focus'}>
+    <section className="lg:col-span-12 w-full max-w-4xl mx-auto space-y-5 sdt-focus-page sdt-workspace-pane-active" aria-label="مساحة التركيز">
       <section className="sdt-focus-intro">
         <span className="sdt-focus-orb"><Timer className="h-6 w-6"/></span>
         <div><p className="sdt-eyebrow">مساحة العمل العميق</p><h2>جلسة واحدة. مهمة واحدة. انتباه كامل.</h2><p>اختر ما تريد إنجازه، ثم ابدأ جلستك دون تشتيت.</p></div>
@@ -296,6 +298,6 @@ export default function FocusWorkspace({
           <p className={`text-[10px] leading-5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>يمكنك رفض الإذن من Android؛ عندها لن تعمل إشعارات الخلفية. لا يستطيع التطبيق تجاوز اختيارك أو فرض السماح.</p>
         </section>
       </div>
-    </aside>
+    </section>
   );
 }
