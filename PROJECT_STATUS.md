@@ -601,3 +601,11 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Removed the legacy page/task keyframes and task-row transform transition; Motion is now the single owner of these React-managed transforms.
 - Added regression coverage for page/task CSS animation ownership. Full local Node suite now passes 46/46.
 - GitHub Actions run #586 / `47560962959` validates the latest app-code commit `d08d28902e23cd1eddebc275af6010955a496b91`; Vite/Android build and APK verification remain pending.
+
+
+## Performance QA APK build and install compatibility (2026-12-05)
+- Run #586 / `47560962959` succeeded on app-code commit `d08d28902e23cd1eddebc275af6010955a496b91`: full Node tests (46/46), npm audit, Vite production build, Capacitor sync, Gradle signed APK build, APK archive/DEX/manifest and signature checks all passed.
+- Run #586 APK was verified as `0.24.14` / versionCode `1003254` / Package ID `com.study.dailytasks` / minSdk 26 / targetSdk 35; production signer SHA-256 remained `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`; APK Signature Scheme v2 verified. APK SHA-256: `0005e8cdb38ead038696f4be2a3d4b291bf0f2131b01bd2723184cce9434bf62`. Artifact ID `15949613276`.
+- Because the user has already installed a `0.24.14` test build, a same-versionCode APK cannot be relied on as an in-place update. Incremented the package source version to `0.24.15`; workflow mapping will produce Android versionCode `1003255`, preserving Package ID and signer so Android can update in place without uninstalling app data.
+- Latest versioned build run #587 / `47561244793` is validating commit `20244454ee3b2b90e587389f371d4f15f3ae68de`; final APK and signature verification remain pending.
+- No OTA, GitHub Release, production deployment, data/service migration, merge or mass notification.
