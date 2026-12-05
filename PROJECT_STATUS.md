@@ -390,3 +390,5 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - لم يتم التثبيت أو الاختبار على جهاز فعلي أو محاكي. لم يتم نشر GitHub Release أو OTA أو الدمج إلى main/release.
 - رابط البناء: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47498801340
 - الخطوة العملية التالية: مراجعة التشغيل على Android حقيقي، خصوصاً القائمة واللمس والثيم، ثم مواصلة تحسين واجهتي المهام والتركيز مع الحفاظ على جميع عمليات CRUD والبيانات الحالية.
+
+- تم تنزيل Artifact واستخراج APK فعلياً: `app-release.apk` بحجم `8,944,661` bytes؛ SHA-256 للـAPK: `938bf5362c4594282a40fd57f226f7e6cd1a081fc7170661a54646f80c67d9e1`. تم التحقق من وجود AndroidManifest وDEX داخل الحزمة. تحقق التوقيع والتوافق النهائي من CI الناجح؛ لم يتم إجراء تثبيت أو اختبار جهاز.
