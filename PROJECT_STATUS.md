@@ -96,3 +96,14 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - No OTA bundle, latest manifest, announcement, FCM push, archive, token, or user data was changed during this audit.
 - The repository connector could not find tracked Android Gradle project files or the expected Android build workflow paths on this development branch. No claim is made that native build automation is currently configured on this branch.
 - Both supplied APKs still contain the old embedded Capacitor appName `Study Pharma`; the two artifacts also report different Capacitor updater versions (`0.24.2` and `1.3.12`). They are not evidence of the requested renamed build.
+
+
+## APK versus OTA version comparison correction (2026-12-05)
+- Root cause confirmed in `src/app-updates.js`: APK release tags such as `1.3.14` were compared with `CapacitorUpdater.getBuiltinVersion()`, which returns an OTA bundle version, not Android's installed `versionName`.
+- Corrected APK update detection to read the installed native version through `@capacitor/app` (`App.getInfo().version`) and compare only native three-part versions. Missing or malformed native/release versions now fail closed instead of inventing an update.
+- Added pure version utilities and tests for numeric ordering, equal versions, v-prefixed tags, and malformed values.
+- Added a unified `npm test` command and expanded the existing `test:preferences` command to include all `tests/*.test.js`, preserving compatibility with the existing CI step name.
+- Historical GitHub Actions run `47339076373` for reference commit `e8b46a07b1db097796d8a31afc88ba3df15da4eb` confirms its successful Android build used native `versionName 1.3.14` and `versionCode 1003014`; its APK signature, package ID `com.study.dailytasks`, min SDK 26 and target SDK 35 were checked in that run. This is historical build evidence, not proof that the current redesign branch has a fresh APK.
+- The same workflow run did not produce a new release because tag `v1.3.14` already existed; the APK was made available as a workflow artifact.
+- The current redesign HEAD still has no associated GitHub Actions push run. The current branch's native build and its next versionCode remain unverified. Do not reuse or increment the historical versionCode by guesswork.
+- No Firebase, Firestore, Supabase, Blob, FCM, production release, signing secret, or user data was changed. No APK was built or published by this correction.
