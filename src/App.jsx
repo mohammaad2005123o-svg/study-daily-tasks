@@ -1744,6 +1744,7 @@ function App() {
     CapacitorApp.addListener('backButton', onNativeBack).then(handle => { listener = handle; }).catch(() => {});
     return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
   }, []);
+  useEffect(() => { if (section !== 'home') setShowHomeDrawer(false); }, [section]);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
   const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; await initializeRemotePushNotifications(true); } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
   return (
