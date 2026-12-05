@@ -66,11 +66,36 @@ let db = null;
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'study-daily-tasks-app';
 
 try {
-  if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-    const firebaseConfig = JSON.parse(__firebase_config);
+  // Keep compatibility with the hosted runtime injection, while supporting
+  // standard Vite environment variables for Vercel and Android builds.
+  const injectedFirebaseConfig =
+    typeof __firebase_config !== 'undefined' && __firebase_config
+      ? JSON.parse(__firebase_config)
+      : null;
+  const envFirebaseConfig = {
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+  };
+  const hasRequiredFirebaseConfig = [
+    'apiKey',
+    'authDomain',
+    'projectId',
+    'messagingSenderId',
+    'appId',
+  ].every((key) => typeof envFirebaseConfig[key] === 'string' && envFirebaseConfig[key].trim());
+
+  const firebaseConfig = injectedFirebaseConfig || (hasRequiredFirebaseConfig ? envFirebaseConfig : null);
+  if (firebaseConfig) {
     app = initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = getFirestore(app);
+  } else {
+    console.info('Firebase Web config is not set; continuing in local-only mode.');
   }
 } catch (err) {
   console.error('Firebase initialization error:', err);
@@ -401,6 +426,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       },
       (err) => {
         console.error('Subjects listener error:', err);
+        setSyncError('تعذر مزامنة المواد الدراسية مع السحابة.');
+        showToast('فشل تحميل المواد من Firebase.', 'error');
       }
     );
 
@@ -412,6 +439,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       },
       (err) => {
         console.error('Study logs listener error:', err);
+        setSyncError('تعذر مزامنة سجلات الدراسة مع السحابة.');
+        showToast('فشل تحميل سجلات الدراسة من Firebase.', 'error');
       }
     );
 
@@ -448,7 +477,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, linkedTaskId]);
 
   const logStudyMinutes = async (minutes, taskId = '') => {
-    if (minutes <= 0) return;
+    if (minutes <= 0) return false;
     const todayKey = selectedDate;
     const logEntry = {
       date: todayKey,
@@ -474,8 +503,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             );
           }
         }
+        return true;
       } catch (err) {
         console.error('Error logging study time:', err);
+        setSyncError('تعذر تسجيل جلسة الدراسة في السحابة.');
+        showToast('فشل تسجيل وقت الدراسة في Firebase؛ لم نؤكد حفظ الجلسة.', 'error');
+        return false;
       }
     } else {
       setStudyLogs((prev) => [...prev, { id: String(Date.now()), ...logEntry }]);
@@ -488,18 +521,23 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           )
         );
       }
+      return true;
     }
   };
 
-  const handleTimerComplete = () => {
+  const handleTimerComplete = async () => {
     if (timerMode === 'focus') {
       const completedMins = Math.max(
         1,
         Math.round(sessionElapsedSecondsRef.current / 60) || focusDuration
       );
       sessionElapsedSecondsRef.current = 0;
-      logStudyMinutes(completedMins, linkedTaskId);
-      showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
+      const saved = await logStudyMinutes(completedMins, linkedTaskId);
+      if (saved) {
+        showToast(user && db
+          ? `أحسنت! تم حفظ ${completedMins} دقيقة في Firebase.`
+          : `أحسنت! تم تسجيل ${completedMins} دقيقة محلياً.`, 'success');
+      }
       if (soundEnabled) playStudySound('focus');
       showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
       setTimerMode('break');
@@ -513,15 +551,18 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     }
   };
 
-  const handleManualLogTimer = () => {
+  const handleManualLogTimer = async () => {
     const elapsedMins = Math.floor(sessionElapsedSecondsRef.current / 60);
     if (elapsedMins < 1) {
       showToast('أكمل دقيقة واحدة على الأقل لتسجيل الوقت.', 'info');
       return;
     }
+    const saved = await logStudyMinutes(elapsedMins, linkedTaskId);
+    if (!saved) return;
     sessionElapsedSecondsRef.current = 0;
-    logStudyMinutes(elapsedMins, linkedTaskId);
-    showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
+    showToast(user && db
+      ? `تم حفظ ${elapsedMins} دقيقة دراسة في Firebase.`
+      : `تم تسجيل ${elapsedMins} دقيقة دراسة محلياً فقط.`, 'success');
   };
 
   const handleResetTimer = () => {
@@ -600,6 +641,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         );
       } catch (err) {
         console.error('Error adding subject:', err);
+        setSyncError('تعذر حفظ المادة في السحابة. تحقق من الاتصال ثم حاول مجدداً.');
+        showToast('فشل حفظ المادة في Firebase؛ لم نؤكد إضافتها.', 'error');
+        return;
       }
     } else {
       setCustomSubjects((prev) => [...prev, subjectObj]);
@@ -628,10 +672,20 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         name: typedSubject,
         color: SUBJECT_COLOR_PALETTE[customSubjects.length % SUBJECT_COLOR_PALETTE.length],
       };
-      setCustomSubjects((prev) => [...prev, resolvedSubject]);
       if (user && db) {
-        setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id), resolvedSubject)
-          .catch((error) => console.error('Could not save custom category:', error));
+        try {
+          await setDoc(
+            doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id),
+            resolvedSubject
+          );
+        } catch (error) {
+          console.error('Could not save custom category:', error);
+          setSyncError('تعذر حفظ المادة الجديدة في السحابة.');
+          showToast('فشل حفظ المادة الجديدة في Firebase؛ لم نؤكد إضافتها.', 'error');
+          return;
+        }
+      } else {
+        setCustomSubjects((prev) => [...prev, resolvedSubject]);
       }
     }
     const payload = {
@@ -652,13 +706,16 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           );
         } catch (err) {
           console.error('Update task error:', err);
+          setSyncError('تعذر حفظ تعديل المهمة في السحابة. تحقق من الاتصال ثم حاول مجدداً.');
+          showToast('فشل حفظ التعديل في Firebase؛ لم نؤكد حفظه.', 'error');
+          return;
         }
       } else {
         setTasks((prev) =>
           prev.map((t) => (t.id === editingTask.id ? { ...t, ...payload } : t))
         );
       }
-      showToast('تم تحديث المهمة بنجاح.', 'success');
+      showToast(user && db ? 'تم حفظ تعديل المهمة في Firebase.' : 'تم تحديث المهمة محلياً.', 'success');
     } else {
       const newTask = {
         ...payload,
@@ -674,13 +731,17 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           );
         } catch (err) {
           console.error('Add task error:', err);
+          setSyncError('تعذر حفظ المهمة في السحابة. تحقق من الاتصال ثم حاول مجدداً.');
+          showToast('فشل حفظ المهمة في Firebase؛ لم نؤكد وصولها.', 'error');
+          return;
         }
       } else {
         setTasks((prev) => [...prev, { id: String(Date.now()), ...newTask }]);
       }
-      showToast('تمت إضافة المهمة إلى جدولك.', 'success');
+      showToast(user && db ? 'تم حفظ المهمة في Firebase.' : 'تمت إضافة المهمة محلياً فقط.', 'success');
     }
 
+    setSyncError(null);
     setIsTaskModalOpen(false);
     setEditingTask(null);
   };
@@ -695,6 +756,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         );
       } catch (err) {
         console.error('Toggle complete error:', err);
+        setSyncError('تعذر تحديث حالة المهمة في السحابة.');
+        showToast('فشل تحديث المهمة في Firebase؛ لم نؤكد التغيير.', 'error');
+        return;
       }
     } else {
       setTasks((prev) =>
@@ -705,6 +769,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       if (soundEnabled) playStudySound('task');
       showStudyNotification('إنجاز جديد!', `اكتملت المهمة: ${task.title}`, 'task').catch(() => {});
       showToast('رائع! تم تسجيل إنجاز المهمة.', 'success');
+    } else {
+      showToast(user && db ? 'تم تحديث حالة المهمة في Firebase.' : 'تم تحديث حالة المهمة محلياً.', 'info');
     }
   };
 
@@ -723,13 +789,16 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         );
       } catch (err) {
         console.error('Delete task error:', err);
+        setSyncError('تعذر حذف المهمة من السحابة.');
+        showToast('فشل حذف المهمة من Firebase؛ لم نؤكد الحذف.', 'error');
+        return;
       }
     } else {
       setTasks((prev) => prev.filter((t) => t.id !== idToDelete));
     }
 
     setDeleteConfirmTask(null);
-    showToast('تم حذف المهمة.', 'info');
+    showToast(user && db ? 'تم حذف المهمة من Firebase.' : 'تم حذف المهمة محلياً.', 'info');
   };
 
   // التنقل بين التواريخ
@@ -2042,9 +2111,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
       {/* إشعار Toast */}
       {toast && (
-        <div className="fixed bottom-5 left-5 z-50 animate-fade-up">
+        <div className="fixed inset-x-4 top-4 z-[100] flex justify-center pointer-events-none" role="status" aria-live="polite">
           <div
-            className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white ${
+            className={`flex w-full max-w-lg items-center justify-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white ${
               toast.type === 'error'
                 ? 'bg-rose-600'
                 : toast.type === 'info'
@@ -2052,7 +2121,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                 : 'bg-emerald-600'
             }`}
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
             <span>{toast.message}</span>
           </div>
         </div>

@@ -1,8 +1,23 @@
 name: Build study_ByOrabi Android APK
+# Reindexed release validation: keep this workflow path-triggered on the release branch.
 
 on:
   push:
-    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1, feature/app-preferences-v1-3-4, engineering/notification-ota-hardening]
+    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1, feature/app-preferences-v1-3-4, engineering/notification-ota-hardening, release/history-reindex-0.24-final]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'api/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'native/android/**'
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - 'firebase.json'
+      - 'firestore.rules'
+      - '.github/workflows/android-apk.yml'
+  pull_request:
+    branches: [engineering/notification-ota-hardening]
     paths:
       - 'src/**'
       - 'public/**'
@@ -13,6 +28,7 @@ on:
       - 'package.json'
       - 'capacitor.config.ts'
       - '.github/workflows/android-apk.yml'
+      - 'VERSION_HISTORY.md'
   workflow_dispatch:
 
 concurrency:
@@ -45,6 +61,23 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-timeout=300000
 
+      - name: Validate Firestore rules wiring and UID ownership guard
+        run: |
+          set -euo pipefail
+          test -s firebase.json
+          test -s firestore.rules
+          grep -Fq '"rules": "firestore.rules"' firebase.json
+          grep -Fq "request.auth != null" firestore.rules
+          grep -Fq "request.auth.uid == userId" firestore.rules
+
+      - name: Validate serverless push API syntax
+        run: |
+          node --check api/push/register.js
+          node --check api/admin/push.js
+          grep -q "push/devices/" api/push/register.js
+          grep -q "push/devices/" api/admin/push.js
+          grep -Fq 'replace(/^Bearer\s+/i' api/admin/push.js
+
       - name: Test versioned app preferences and legacy migration
         run: npm run test:preferences
 
@@ -61,7 +94,28 @@ jobs:
         run: python scripts/generate_sounds.py public/sounds
 
       - name: Build web application
-        run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_MEASUREMENT_ID: ${{ vars.VITE_FIREBASE_MEASUREMENT_ID }}
+        run: |
+          set -euo pipefail
+          required=(VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_MESSAGING_SENDER_ID VITE_FIREBASE_APP_ID)
+          missing=()
+          for name in "${required[@]}"; do
+            if [[ -z "${!name:-}" ]]; then missing+=("$name"); fi
+          done
+          if (( ${#missing[@]} )); then
+            echo "::warning::Firebase Web config is incomplete for this APK build; the app will use local-only mode. Configure the missing GitHub repository Actions variables."
+            printf 'Missing variable: %s\\n' "${missing[@]}"
+          else
+            echo "Firebase Web configuration is present for this APK build."
+          fi
+          npm run build
 
       - name: Generate Android project
         run: npx cap add android
@@ -189,9 +243,19 @@ jobs:
             echo "Version exceeds Android versionCode mapping range" >&2
             exit 1
           fi
-          VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
-          test "$VERSION_CODE" -gt 4
-          python - "$VERSION" "$VERSION_CODE" <<'PY'
+          # Reindexed public versions 0.NN.0 keep Android versionCode
+          # above the former 1.3.14 code (1003014).
+          if (( MAJOR == 0 )); then
+            VERSION_CODE=$((1003000 + MINOR * 10 + PATCH))
+          else
+            VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
+          fi
+          test "$VERSION_CODE" -gt 1003014
+          DISPLAY_VERSION="$VERSION"
+          if (( MAJOR == 0 && PATCH == 0 )); then
+            DISPLAY_VERSION="0.$MINOR"
+          fi
+          python - "$DISPLAY_VERSION" "$VERSION_CODE" <<'PY'
           from pathlib import Path
           import re, sys
           version, code = sys.argv[1], sys.argv[2]
@@ -205,7 +269,7 @@ jobs:
           PY
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "Android release: $VERSION (versionCode $VERSION_CODE)"
+          echo "Android release: $DISPLAY_VERSION (package $VERSION, versionCode $VERSION_CODE)"
 
       - name: Check whether this version already has a release
         id: release_gate
