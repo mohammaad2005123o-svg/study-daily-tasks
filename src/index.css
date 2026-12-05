@@ -484,3 +484,6 @@ svg { transition: none !important; }
   .sdt-task-header{flex-basis:56px}
   .sdt-task-header>div{height:56px}
 }
+
+/* Keep the inactive workspace pane truly out of layout despite flex pane rules. */
+.sdt-task-list-pane.hidden,.sdt-focus-pane.hidden{display:none!important}
