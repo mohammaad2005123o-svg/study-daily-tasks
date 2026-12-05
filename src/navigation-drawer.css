@@ -60,7 +60,7 @@
 .sdt-home-drawer-dark .sdt-drawer-eyebrow { color:#dfc27e; }
 .sdt-drawer-brand h2 { margin:4px 0 0;font-size:19px;line-height:1.35;font-weight:900;letter-spacing:-.02em; }
 .sdt-drawer-subtitle { margin:3px 0 0;font-size:11px;opacity:.66; }
-.sdt-drawer-close { width:43px;height:43px;flex:0 0 43px;border-radius:15px;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 220ms cubic-bezier(.2,.8,.2,1),box-shadow 220ms ease; }
+.sdt-drawer-close { width:43px;height:43px;flex:0 0 43px;border-radius:15px;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity 100ms ease,box-shadow 120ms ease; }
 .sdt-drawer-close:active { opacity:.86; }
 .sdt-drawer-section-label { margin:22px 2px 12px;color:#927044;font-size:10px;font-weight:900;letter-spacing:.055em; }
 .sdt-home-drawer-dark .sdt-drawer-section-label { color:#d5bd88; }
@@ -101,7 +101,7 @@
 .sdt-drawer-footer p { margin:4px 0 0;font-size:10px;opacity:.58; }
 .sdt-drawer-layer .sdt-home-drawer button { touch-action:manipulation; }
 .sdt-home-toolbar { top:max(14px,env(safe-area-inset-top)) !important;min-height:48px; }
-.sdt-glass-control { position:relative;display:grid;width:48px;height:48px;flex:0 0 48px;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.7);border-radius:16px;box-shadow:0 6px 18px rgba(25,20,48,.1);transition:transform 150ms ease,box-shadow 150ms ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent; }
+.sdt-glass-control { position:relative;display:grid;width:48px;height:48px;flex:0 0 48px;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.7);border-radius:16px;box-shadow:0 6px 18px rgba(25,20,48,.1);transition:opacity 100ms ease,box-shadow 120ms ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent; }
 .sdt-glass-control:active { transform:scale(.94); }
 .sdt-glass-control-light { color:#76539c;background:linear-gradient(145deg,#fffdf8,#eee5f5); }
 .sdt-glass-control-dark { color:#e5d39a;background:linear-gradient(145deg,#352b48,#241e34);border-color:rgba(232,197,105,.28); }
