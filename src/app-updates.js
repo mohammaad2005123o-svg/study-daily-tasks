@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
-import { compareNativeVersions } from './version-utils.js';
+import { isApkUpdateAvailable } from './version-utils.js';
 
 const NativeDownloads = registerPlugin('NativeDownloads');
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
@@ -115,12 +115,13 @@ export async function checkLatestApkUpdate() {
   if (!asset?.browser_download_url) throw new Error('لم يُرفق ملف APK بإصدار GitHub الأخير.');
   // Compare APK release tags only with Android's installed native versionName.
   // CapacitorUpdater versions belong to OTA bundles and are not comparable here.
-  const installed = (await CapacitorApp.getInfo())?.version;
+  const appInfo = await CapacitorApp.getInfo();
+  const installed = appInfo?.version;
   const latest = String(release.tag_name || '').replace(/^v/, '');
   if (!installed) throw new Error('تعذّر قراءة إصدار Android الأصلي المثبّت؛ أُوقف فحص APK لتجنب مقارنة غير صحيحة.');
   if (!latest) throw new Error('إصدار APK المنشور لا يحتوي على رقم إصدار صالح.');
   return {
-    available: compareNativeVersions(latest, installed) > 0,
+    available: isApkUpdateAvailable(latest, appInfo?.build, installed),
     installedVersion: installed,
     latestVersion: latest,
     apkUrl: asset.browser_download_url,
