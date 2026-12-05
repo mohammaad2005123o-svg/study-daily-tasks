@@ -566,3 +566,12 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Android workflow run #572 (`47558599924`) checked out commit `1da8bc5a2ed313f17d7d374cff2bf745c53f687c` and failed at the new drawer CSS assertion: the test's regular expression was over-escaped and therefore did not capture the CSS rule. All 43 other tests passed; the failure was in the assertion implementation, not an application runtime failure.
 - Corrected the test to locate the `.sdt-drawer-link` block by string boundaries and assert exactly one `animation` declaration (the intentional `animation: none !important`). Commit: `1369f1745bf720cfbc0171541bbe9d8cf5cc9550`.
 - Local complete Node suite after correction: 44/44 passed. GitHub Actions run #573 (`47558759371`) is now building this exact commit; final outcome and APK artifacts remain pending until the workflow completes.
+
+
+## Android CI and APK verification completed (2026-12-05)
+- GitHub Actions run #573 / `47558759371` succeeded on app-code commit `1369f1745bf720cfbc0171541bbe9d8cf5cc9550`. Passed: dependency install, Firestore/UID wiring checks, push API syntax, preferences tests, full Node suite (44/44), npm audit, content validators, sound generation, Vite production build, Capacitor Android generation/sync, and Gradle signed release APK build.
+- APK verification passed: ZIP integrity, DEX and manifest presence, Package ID `com.study.dailytasks`, versionName `0.24.14`, versionCode `1003254`, minSdk 26, targetSdk 35, APK Signature Scheme v2, and production certificate SHA-256 `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- APK artifact ID `15948753946`, workflow artifact digest SHA-256 `0e2e1b0c5c04458dc5274fd87fcf140f74adb4c03b59c0836292bb3f4a55cd01`; extracted APK SHA-256 `1bacaf2f70e97341897d4ceabe15696ec170714a3c88d869175a85d85fcf17a9`.
+- Source artifact ID `15948694017`; artifact digest SHA-256 `89dfbecd1f08d8fb57aa86eddfcc2f015482848f599ac6a8499ac888fb0c8527`; inner source ZIP SHA-256 `591a2f5a7cbb1642fd55b25364cd0ab3fd924503d46712197d1a0f4022fc3d66`.
+- Artifacts were downloaded and ZIP integrity checked locally. This confirms CI APK packaging/signature checks, not installation or interaction on a physical device/emulator. No FPS claim is made.
+- Run #573 did not publish a GitHub Release/OTA: the workflow's release step was skipped on this development branch. PR #11 remains Draft/unmerged. The run's app code is commit `1369f174...`; subsequent branch commits only update project documentation/PR description.
