@@ -9,6 +9,7 @@ const tasks = readFileSync(new URL('../src/TaskScreen.jsx', import.meta.url), 'u
 const drawer = readFileSync(new URL('../src/NavigationDrawer.jsx', import.meta.url), 'utf8');
 const editor = readFileSync(new URL('../src/TaskEditor.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/motion-system.css', import.meta.url), 'utf8');
+const drawerCss = readFileSync(new URL('../src/navigation-drawer.css', import.meta.url), 'utf8');
 
 test('Motion for React is pinned and compatible with the existing React 18 app', () => {
   assert.equal(pkg.dependencies.react, '^18.3.1');
@@ -35,6 +36,8 @@ test('drawer keeps its existing RTL pointer gestures and adds staggered React mo
   assert.ok(drawer.includes('<motion.aside'));
   assert.ok(drawer.includes('gestureRef.current?.axis === \'horizontal\' ? 0'));
   assert.ok(drawer.includes('whileTap={{ scale: 0.96 }}'));
+  assert.ok(drawerCss.includes('.sdt-drawer-layer .sdt-home-drawer {\\n  /* Motion for React owns panel transforms/opacity; disable legacy CSS keyframes. */\\n  animation: none !important;'));
+  assert.ok(drawerCss.includes('.sdt-drawer-link {\\n  /* Stagger and entrance are driven by motion.button, not legacy CSS keyframes. */\\n  animation: none !important;'));
 });
 
 test('task editor uses React-driven enter and exit states while retaining close lifecycle', () => {
