@@ -703,7 +703,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     setSecondsLeft((timerMode === 'focus' ? focusDuration : breakDuration) * 60);
   };
 
-  const handleToggleTimerRunning = () => {
+  const handleToggleTimerRunning = async () => {
     if (isTimerRunning) {
       sessionElapsedSecondsRef.current = getElapsedSeconds(
         sessionRunBaseSecondsRef.current,
@@ -712,6 +712,13 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       );
       setIsTimerRunning(false);
     } else {
+      if (Capacitor.isNativePlatform()) {
+        const permission = await requestStudyNotificationPermission();
+        setNotificationPermission(permission);
+        if (permission !== 'granted') {
+          showToast('اسمح بإشعارات التطبيق ليظهر عدّاد المؤقت على شاشة القفل.', 'info');
+        }
+      }
       setIsTimerRunning(true);
     }
   };
@@ -1395,7 +1402,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         {/* الشبكة الرئيسية: قائمة المهام (يمين) + مؤقت بومودورو (يسار) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* عمود المهام والفلاتر */}
-          <div className={`lg:col-span-12 space-y-4 sdt-workspace-pane ${tasksView === 'tasks' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'tasks'}>
+          {tasksView === 'tasks' ? (
+          <div className="lg:col-span-12 space-y-4 sdt-workspace-pane-active">
             <section className="sdt-task-hub">
               <div>
                 <p className="sdt-eyebrow">مساحة الإنجاز</p>
@@ -1763,7 +1771,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
             )}
           </div>
-          {tasksView === 'focus' && <FocusWorkspace
+          ) : (
+          <FocusWorkspace
             darkMode={darkMode}
             tasksView={tasksView}
             studyLogs={studyLogs}
@@ -1796,7 +1805,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             reminderTime={reminderTime}
             setReminderTime={setReminderTime}
             saveDailyReminder={saveDailyReminder}
-          />}
+          />
+          )}
         </div>
         <div className="sdt-swipe-rail" aria-hidden="true"><span className={tasksView === 'tasks' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/><span className={tasksView === 'focus' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/></div>
       </main>
