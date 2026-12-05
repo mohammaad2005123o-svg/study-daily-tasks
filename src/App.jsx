@@ -426,6 +426,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       },
       (err) => {
         console.error('Subjects listener error:', err);
+        setSyncError('تعذر مزامنة المواد الدراسية مع السحابة.');
+        showToast('فشل تحميل المواد من Firebase.', 'error');
       }
     );
 
@@ -437,6 +439,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       },
       (err) => {
         console.error('Study logs listener error:', err);
+        setSyncError('تعذر مزامنة سجلات الدراسة مع السحابة.');
+        showToast('فشل تحميل سجلات الدراسة من Firebase.', 'error');
       }
     );
 
@@ -547,15 +551,18 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     }
   };
 
-  const handleManualLogTimer = () => {
+  const handleManualLogTimer = async () => {
     const elapsedMins = Math.floor(sessionElapsedSecondsRef.current / 60);
     if (elapsedMins < 1) {
       showToast('أكمل دقيقة واحدة على الأقل لتسجيل الوقت.', 'info');
       return;
     }
+    const saved = await logStudyMinutes(elapsedMins, linkedTaskId);
+    if (!saved) return;
     sessionElapsedSecondsRef.current = 0;
-    logStudyMinutes(elapsedMins, linkedTaskId);
-    showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
+    showToast(user && db
+      ? `تم حفظ ${elapsedMins} دقيقة دراسة في Firebase.`
+      : `تم تسجيل ${elapsedMins} دقيقة دراسة محلياً فقط.`, 'success');
   };
 
   const handleResetTimer = () => {
