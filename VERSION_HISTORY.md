@@ -318,3 +318,16 @@
 - Unit tests, preferences migration tests, Firestore UID ownership guard, push API syntax, dependency audit, content/PDF checks, Web build, Capacitor sync, and Android APK validation all passed in this run.
 - Direct APK publishing step was skipped. No GitHub Release, OTA rollout, production deployment, or merge to main/release was performed.
 - No physical-device or emulator installation/interaction/audio test has been performed; runtime UX and sound remain pending device QA.
+
+## 0.24.10 — إعادة إصلاح القائمة وتجربة المهام والتركيز | 2026-12-05
+- فرع العمل: `redesign/drawer-focus-ux-2026-12`، مبني على رأس فرع التطوير السابق `149e742e6c166052c9675a723ca2ff134f6b8ff3`.
+- Version Name: `0.24.10`، Version Code وفق معادلة Workflow: `1003250`، Package ID محفوظ: `com.study.dailytasks`.
+- إصلاح إيماءة القائمة لتبدأ من مساحة الشاشة بدلاً من حافة 24px فقط، مع دعم السحب السريع، وترك التمرير الرأسي للنظام، وإلغاء النقر العرضي بعد اكتمال السحب.
+- إزالة تمويه الخلفية ولوحة القائمة، واستخدام أسطح واضحة غير شفافة.
+- إزالة رابط المهام والتركيز من القائمة الجانبية، وإعادة زر «ابدأ بتنظيم وقتك» الأزرق في الشاشة الترحيبية كمدخل واحد إلى مساحة المهام والتركيز.
+- إعادة ضبط مرئيات مساحة المهام والتركيز: الألوان، البطاقات، أبعاد مناطق اللمس، الأزرار، الحواف والحركة.
+- استبدال مؤثر Tick-Tock الميكانيكي بنبضة جيبية ناعمة منخفضة المستوى، وترحيل تفضيلات النمط القديم إلى النمط الهادئ دون تغيير بيانات المستخدم.
+- لم يتم تغيير Firebase أو Firestore أو Supabase أو FCM أو بيانات المستخدمين أو Package ID.
+- لم يتم نشر OTA أو GitHub Release أو Vercel Production، ولم يحدث دمج إلى main/release.
+- حالة الاختبارات والبناء: بانتظار GitHub Actions لهذا الفرع؛ لا يوجد APK جديد مثبت أو متحقق منه بعد.
+- الاختبار على هاتف فعلي أو محاكي: لم يُنفذ بعد.
