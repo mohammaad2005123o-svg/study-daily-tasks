@@ -1,0 +1,3 @@
+# Firebase ID tokens are verified inside the function using Google's secure token JWKS.
+[functions.firebase-backup]
+verify_jwt = false
