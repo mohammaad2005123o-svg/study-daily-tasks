@@ -1362,12 +1362,21 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
               <div>
                 <p className="sdt-eyebrow">مساحة الإنجاز</p>
                 <h2>رتّب أولوياتك، وأنجز الأهم</h2>
-                <p>كل مهامك الدراسية في مساحة واضحة ومرنة.</p>
+                <p>التقط أفكارك، رتّب يومك، وتابع ما أنجزته من مساحة واحدة.</p>
               </div>
               <div className="sdt-task-scopes" role="tablist" aria-label="نطاق عرض المهام">
-                <button type="button" role="tab" aria-selected={taskListMode === 'day'} className={taskListMode === 'day' ? 'active' : ''} onClick={() => { setTaskListMode('day'); setSelectedDate(formatDateKey(new Date())); }}>اليوم</button>
-                <button type="button" role="tab" aria-selected={taskListMode === 'upcoming'} className={taskListMode === 'upcoming' ? 'active' : ''} onClick={() => setTaskListMode('upcoming')}>القادمة</button>
-                <button type="button" role="tab" aria-selected={taskListMode === 'all'} className={taskListMode === 'all' ? 'active' : ''} onClick={() => setTaskListMode('all')}>كل المهام</button>
+                {[
+                  { id: 'day', label: 'اليوم' },
+                  { id: 'inbox', label: 'الوارد' },
+                  { id: 'upcoming', label: 'القادمة' },
+                  { id: 'overdue', label: 'المتأخرة' },
+                  { id: 'all', label: 'الكل' },
+                ].map((scope) => (
+                  <button key={scope.id} type="button" role="tab" aria-selected={taskListMode === scope.id} className={taskListMode === scope.id ? 'active' : ''} onClick={() => { setTaskListMode(scope.id); if (scope.id === 'day') setSelectedDate(formatDateKey(new Date())); }}>
+                    <span>{scope.label}</span>
+                    <span className="sdt-scope-count">{getTasksForView(tasks, scope.id, selectedDate, formatDateKey(new Date())).length}</span>
+                  </button>
+                ))}
               </div>
             </section>
             {/* شريط البحث والفلاتر */}
