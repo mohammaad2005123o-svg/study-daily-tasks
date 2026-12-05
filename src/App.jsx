@@ -15,6 +15,7 @@ import TaskScreen from './TaskScreen.jsx';
 import './workspace-v2.css';
 import { getTasksForView } from './task-view.js';
 import { getElapsedSeconds } from './timer-utils.js';
+import { createSingleFlight } from './single-flight.js';
 import { readLockScreenTimerState, startLockScreenTimer, stopLockScreenTimer } from './timer-lockscreen.js';
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
 import { playStudySound, playClockTick, unlockStudyAudio, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
@@ -34,6 +35,7 @@ import {
   deleteDoc,
   onSnapshot,
   setDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   BookOpen,
@@ -224,6 +226,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
   const workspaceX = useMotionValue(0);
   const workspaceSwipeRef = useRef(null);
   const workspaceTransitionRef = useRef(false);
+  const studyLogSingleFlightRef = useRef(null);
+  if (!studyLogSingleFlightRef.current) studyLogSingleFlightRef.current = createSingleFlight();
   const tasksViewRef = useRef(tasksView);
   tasksViewRef.current = tasksView;
 
@@ -673,8 +677,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
     return () => clearInterval(interval);
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, linkedTaskId]);
 
-  const logStudyMinutes = async (minutes, taskId = '') => {
-    if (minutes <= 0) return false;
+  const logStudyMinutes = async (minutes, taskId = '') => studyLogSingleFlightRef.current(async () => {
+    if (!Number.isFinite(minutes) || minutes <= 0) return false;
     const todayKey = formatDateKey(new Date());
     const logEntry = {
       date: todayKey,
@@ -685,21 +689,22 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
 
     if (user && db) {
       try {
-        await addDoc(
-          collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs'),
-          logEntry
-        );
+        // Keep the log and its linked task total in one atomic Firestore write.
+        // A partial success can otherwise leave an orphaned log or a stale task.
+        const logsRef = collection(db, 'artifacts', appId, 'users', user.uid, 'studyLogs');
+        const logRef = doc(logsRef);
+        const batch = writeBatch(db);
+        batch.set(logRef, logEntry);
         if (taskId) {
           const targetTask = tasks.find((t) => t.id === taskId);
           if (targetTask) {
-            await updateDoc(
+            batch.update(
               doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', taskId),
-              {
-                loggedMinutes: (targetTask.loggedMinutes || 0) + minutes,
-              }
+              { loggedMinutes: (targetTask.loggedMinutes || 0) + minutes }
             );
           }
         }
+        await batch.commit();
         return true;
       } catch (err) {
         console.error('Error logging study time:', err);
@@ -707,20 +712,20 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
         showToast('فشل تسجيل وقت الدراسة في Firebase؛ لم نؤكد حفظ الجلسة.', 'error');
         return false;
       }
-    } else {
-      setStudyLogs((prev) => [...prev, { id: String(Date.now()), ...logEntry }]);
-      if (taskId) {
-        setTasks((prev) =>
-          prev.map((t) =>
-            t.id === taskId
-              ? { ...t, loggedMinutes: (t.loggedMinutes || 0) + minutes }
-              : t
-          )
-        );
-      }
-      return true;
     }
-  };
+
+    setStudyLogs((prev) => [...prev, { id: String(Date.now()), ...logEntry }]);
+    if (taskId) {
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === taskId
+            ? { ...t, loggedMinutes: (t.loggedMinutes || 0) + minutes }
+            : t
+        )
+      );
+    }
+    return true;
+  });
 
   const handleTimerComplete = async () => {
     if (timerMode === 'focus') {
