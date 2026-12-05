@@ -277,3 +277,19 @@
 .sdt-drawer-layer .sdt-drawer-backdrop{background:rgba(8,18,15,.28)!important}
 .sdt-drawer-layer .sdt-home-drawer-light{background:#f2f8f2!important}
 .sdt-drawer-layer .sdt-home-drawer-dark{background:#102d26!important}
+
+
+/* Reliable full-surface RTL gesture handling and a clear, non-blurred backdrop. */
+.sdt-drawer-gesture-root,
+.sdt-drawer-gesture-root > * {
+  touch-action: pan-y;
+}
+.sdt-drawer-layer .sdt-drawer-backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(8, 18, 15, .12) !important;
+}
+.sdt-drawer-layer .sdt-home-drawer {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
