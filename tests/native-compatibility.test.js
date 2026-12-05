@@ -13,6 +13,7 @@ test('native compatibility version is valid and independent of the package/web v
 
 test('Capacitor updater and OTA manifest consume the same native compatibility source', () => {
   assert.match(capacitor, /native-compatibility\.json/);
+  assert.ok(capacitor.includes(`const nativeCompatibilityVersion = '${native.compatibilityVersion}'`));
   assert.match(capacitor, /version: nativeCompatibilityVersion/);
   assert.match(publisher, /native-compatibility\.json/);
   assert.match(publisher, /nativeMinVersion: nativeCompatibility\.compatibilityVersion/);
