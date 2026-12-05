@@ -337,13 +337,19 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
   useEffect(() => {
     if (!isTimerRunning) {
-      stopLockScreenTimer().catch((error) => console.warn('Native timer stop:', error));
       cancelTimerNotification().catch((error) => console.warn('Timer notification cancel:', error));
       return;
     }
     scheduleTimerNotification(secondsLeft, timerMode).catch((error) => console.warn('Timer notification schedule:', error));
-    startLockScreenTimer(secondsLeft, timerMode, soundEnabled).catch((error) => console.warn('Native lock-screen timer start:', error));
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, soundChoices.focus, soundChoices.reminder]);
+
+  useEffect(() => {
+    if (isTimerRunning) {
+      startLockScreenTimer(secondsLeft, timerMode, soundEnabled).catch((error) => console.warn('Native lock-screen timer start:', error));
+    } else {
+      stopLockScreenTimer().catch((error) => console.warn('Native timer stop:', error));
+    }
+  }, [isTimerRunning, timerMode]);
 
   // Foreground tick feedback. Android lock-screen playback needs a native
   // foreground service and is intentionally not simulated by this web timer.
