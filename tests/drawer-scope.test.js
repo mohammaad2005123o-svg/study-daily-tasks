@@ -40,7 +40,7 @@ test('drawer backdrop is transparent and has no blur filter', () => {
 
 test('closed RTL drawer captures opening swipes from the entire right half only', () => {
   const pointerDown = drawer.split('const onPointerDown = (event) => {')[1]?.split('const onPointerMove =')[0] ?? '';
-  assert.match(pointerDown, /const rightHalfStart = \\(window\\.innerWidth \\|\\| 360\\) \\* 0\\.5/);
-  assert.match(pointerDown, /event\\.clientX < rightHalfStart\\) return/);
+  assert.ok(pointerDown.includes('const rightHalfStart = (window.innerWidth || 360) * 0.5'));
+  assert.ok(pointerDown.includes('if (event.clientX < rightHalfStart) return;'));
   assert.ok(pointerDown.indexOf('event.clientX < rightHalfStart') < pointerDown.indexOf("gestureRef.current = { mode: 'open'"));
 });
