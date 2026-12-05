@@ -523,3 +523,12 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - لم يتم نشر OTA أو GitHub Release أو Vercel production أو إشعارات FCM. لم تتغير خدمات Firebase/Supabase أو بيانات المستخدمين أو Package ID.
 - المتبقي: اختبار تثبيت وتشغيل على هاتف Android فعلي، والتحقق من التفاعلات والحركة عملياً. لا يوجد قياس FPS فعلي ولا ادعاء بتحقيق 60fps.
 - ملاحظة مراجعة: motion runtime يستهدف عناصر الصفحات والبطاقات والـtooltips/listboxes عبر selectors موجودة في المصدر؛ التغطية البصرية والسلوكية لكل شاشة تحتاج QA يدوي قبل إعلان اكتمال جميع الانتقالات.
+
+
+## Motion for React integration — active development (2026-12-05)
+- Branch: `feature/motion-react-integration-2026-12`, based on verified motion-system source commit `bc0882d93669824482cfea21ea995976d3491674`.
+- Added the MIT-licensed `motion` package pinned to `14.14.0`; the application remains on React `18.3.1`.
+- Replaced the global MutationObserver/WAAPI runtime with React-owned transitions for Tasks/Focus page changes, task-card layout/entrance, drawer-link stagger and task-editor enter/exit. Existing RTL drawer pointer gesture handlers and close/focus management remain intact.
+- `MotionConfig` follows the OS reduced-motion preference and the app's own reduced-motion setting. Shared CSS timing tokens remain for the drawer and legacy surfaces.
+- No Firebase, Firestore, Supabase, user data, Package ID, Android version, OTA manifest, or production settings were changed.
+- Automated test/build/Android validation is pending; no APK, OTA, production deployment, merge, or release has been created from this branch. Device-level gesture/performance checks remain required.
