@@ -50,3 +50,106 @@
 @media (prefers-reduced-motion: reduce) {
   .sdt-drawer-layer .sdt-drawer-backdrop { transition: none; }
 }
+
+
+/* Pharma Plus glass controls and green/gold navigation surface. */
+.sdt-home-toolbar {
+  top: max(14px, env(safe-area-inset-top)) !important;
+  min-height: 48px;
+}
+.sdt-glass-control {
+  position: relative;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.54);
+  border-radius: 17px;
+  box-shadow: 0 8px 24px rgba(25, 20, 48, .12), inset 0 1px 0 rgba(255,255,255,.68);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease, border-color 180ms ease;
+  touch-action: manipulation;
+}
+.sdt-glass-control::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px auto;
+  height: 42%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,.34), transparent);
+  pointer-events: none;
+}
+.sdt-glass-control:active {
+  transform: scale(.93);
+  box-shadow: 0 3px 10px rgba(25,20,48,.12), inset 0 1px 2px rgba(255,255,255,.42);
+}
+.sdt-glass-control-light {
+  color: #4b3474;
+  background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(238,231,255,.68));
+  border-color: rgba(255,255,255,.82);
+}
+.sdt-glass-control-dark {
+  color: #f4e7b4;
+  background: linear-gradient(145deg, rgba(46,35,74,.88), rgba(20,27,42,.78));
+  border-color: rgba(232,197,105,.28);
+}
+.sdt-glass-control-gold { color: #e8c86c; }
+.sdt-glass-control-contact {
+  color: #176b48;
+  background: linear-gradient(145deg, rgba(234,255,242,.94), rgba(191,235,208,.72));
+  border-color: rgba(45,145,94,.22);
+}
+.sdt-menu-trigger { border-radius: 18px; }
+.sdt-drawer-layer .sdt-home-drawer-light {
+  color: #183b2c;
+  background: linear-gradient(155deg, rgba(248,255,250,.96), rgba(232,246,237,.91) 58%, rgba(255,249,229,.94)) !important;
+  border: 1px solid rgba(199,160,65,.34);
+  box-shadow: -22px 0 72px rgba(12,45,31,.24), inset 1px 0 0 rgba(255,255,255,.7);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+}
+.sdt-drawer-layer .sdt-home-drawer-dark {
+  color: #edf7ee;
+  background: linear-gradient(155deg, rgba(17,48,36,.96), rgba(13,35,32,.96) 58%, rgba(48,39,22,.94)) !important;
+  border: 1px solid rgba(219,183,91,.25);
+  box-shadow: -22px 0 72px rgba(0,0,0,.42), inset 1px 0 0 rgba(255,255,255,.08);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(145%);
+}
+.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link {
+  color: inherit;
+  border-color: rgba(57,121,83,.16);
+  background: linear-gradient(105deg, rgba(255,255,255,.66), rgba(255,255,255,.32));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.58), 0 5px 16px rgba(24,65,43,.045);
+  opacity: 0;
+  animation: sdt-drawer-link-enter 340ms cubic-bezier(.2,.8,.2,1) both;
+  animation-delay: calc(55ms + var(--drawer-index, 0) * 42ms);
+}
+.sdt-drawer-layer .sdt-home-drawer-dark .sdt-drawer-link {
+  background: linear-gradient(105deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+  border-color: rgba(218,184,97,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.055);
+}
+.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link svg:first-child { color: #32845b; }
+.sdt-drawer-layer .sdt-home-drawer-dark .sdt-drawer-link svg:first-child { color: #8bc49a; }
+.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link svg:last-child { color: #b58b32; }
+.sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link:active { transform: translateX(-2px) scale(.985); }
+.sdt-drawer-layer .sdt-drawer-backdrop {
+  background: rgba(8, 18, 15, .38);
+  -webkit-backdrop-filter: blur(10px) saturate(118%);
+  backdrop-filter: blur(10px) saturate(118%);
+}
+@keyframes sdt-drawer-link-enter {
+  from { opacity: 0; transform: translate3d(12px, 7px, 0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link {
+    opacity: 1;
+    animation: none !important;
+  }
+  .sdt-glass-control { transition: none; }
+}
