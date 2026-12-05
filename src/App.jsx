@@ -473,7 +473,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, linkedTaskId]);
 
   const logStudyMinutes = async (minutes, taskId = '') => {
-    if (minutes <= 0) return;
+    if (minutes <= 0) return false;
     const todayKey = selectedDate;
     const logEntry = {
       date: todayKey,
@@ -499,8 +499,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             );
           }
         }
+        return true;
       } catch (err) {
         console.error('Error logging study time:', err);
+        setSyncError('تعذر تسجيل جلسة الدراسة في السحابة.');
+        showToast('فشل تسجيل وقت الدراسة في Firebase؛ لم نؤكد حفظ الجلسة.', 'error');
+        return false;
       }
     } else {
       setStudyLogs((prev) => [...prev, { id: String(Date.now()), ...logEntry }]);
@@ -513,18 +517,23 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           )
         );
       }
+      return true;
     }
   };
 
-  const handleTimerComplete = () => {
+  const handleTimerComplete = async () => {
     if (timerMode === 'focus') {
       const completedMins = Math.max(
         1,
         Math.round(sessionElapsedSecondsRef.current / 60) || focusDuration
       );
       sessionElapsedSecondsRef.current = 0;
-      logStudyMinutes(completedMins, linkedTaskId);
-      showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
+      const saved = await logStudyMinutes(completedMins, linkedTaskId);
+      if (saved) {
+        showToast(user && db
+          ? `أحسنت! تم حفظ ${completedMins} دقيقة في Firebase.`
+          : `أحسنت! تم تسجيل ${completedMins} دقيقة محلياً.`, 'success');
+      }
       if (soundEnabled) playStudySound('focus');
       showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
       setTimerMode('break');
