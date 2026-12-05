@@ -6,6 +6,7 @@ import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resol
 import { DownloadCloud, RefreshCw, Menu } from 'lucide-react';
 import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
+import NavigationDrawer from './NavigationDrawer.jsx';
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
@@ -2623,7 +2624,16 @@ function App() {
               <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-amber-300":"border-slate-200 bg-white text-slate-700"}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
             </div>
           </div>
-          {showHomeDrawer && <div className="sdt-drawer-backdrop" onClick={() => setShowHomeDrawer(false)} role="presentation"><aside dir="rtl" className={`sdt-home-drawer ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'}`} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="القائمة الرئيسية"><div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.22em] text-indigo-500">Pharma Plus</p><h2 className="mt-1 text-xl font-black">القائمة الرئيسية</h2></div><button type="button" onClick={() => setShowHomeDrawer(false)} className="grid h-10 w-10 place-items-center rounded-xl border border-current/10" aria-label="إغلاق القائمة"><X className="h-5 w-5"/></button></div><div className="mt-7 space-y-2"><button type="button" onClick={() => { setShowHomeDrawer(false); navigate('tasks'); }} className="sdt-drawer-link"><Target className="h-5 w-5"/><span>المهام والتركيز</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); navigate('pharmacy'); }} className="sdt-drawer-link"><BookOpen className="h-5 w-5"/><span>المكتبة الصيدلانية</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); setShowNotificationCenter(true); }} className="sdt-drawer-link"><Bell className="h-5 w-5"/><span>مركز الإشعارات</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); setAppSettingsMode('update'); setShowAppSettings(true); }} className="sdt-drawer-link"><DownloadCloud className="h-5 w-5"/><span>التحديثات</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); setAppSettingsMode('all'); setShowAppSettings(true); }} className="sdt-drawer-link"><Settings className="h-5 w-5"/><span>الإعدادات والتخصيص</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button></div><div className="mt-auto rounded-2xl border border-indigo-500/15 bg-indigo-500/5 p-4"><p className="text-xs font-bold">Pharma Plus</p><p className="mt-1 text-[11px] leading-6 opacity-65">مساحتك الذكية للدراسة والإنجاز</p><p className="mt-3 text-[10px] opacity-45">إدارة المهام · التركيز · مكتبة الصيدلة</p></div></aside></div>}
+          <NavigationDrawer
+            open={showHomeDrawer}
+            onOpenChange={setShowHomeDrawer}
+            active={setupDone && section === 'home'}
+            darkMode={darkMode}
+            onNavigate={navigate}
+            onNotifications={() => setShowNotificationCenter(true)}
+            onUpdates={() => { setAppSettingsMode('update'); setShowAppSettings(true); }}
+            onSettings={() => { setAppSettingsMode('all'); setShowAppSettings(true); }}
+          />
           <div className="sdt-home-content w-full max-w-md space-y-4">
             {isRefreshing && <div className="mx-auto mb-3 flex items-center justify-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-2 text-xs font-bold text-cyan-600" role="status"><RefreshCw className="h-4 w-4 animate-spin"/> جارٍ تحديث المحتوى وفحص الإصدارات...</div>}
             <div className="text-center mb-8">
