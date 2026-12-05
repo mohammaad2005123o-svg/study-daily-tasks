@@ -358,9 +358,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   }, [isTimerRunning, timerMode]);
 
   // Foreground mechanical clock follows the actual running timer.
-  // Android background/lock-screen audio is not simulated by this web-only loop.
+  // Android background/lock-screen audio is not simulated by this foreground loop.
   useEffect(() => {
-    if (!isTimerRunning || !soundEnabled || !clockSoundEnabled || Capacitor.isNativePlatform()) return undefined;
+    if (!isTimerRunning || !soundEnabled || !clockSoundEnabled) return undefined;
     let beat = 0;
     const tickSound = window.setInterval(() => {
       const choice = clockSoundMode === 'digital' ? 'digital-tick' : (beat % 2 === 0 ? 'mechanical-tick' : 'mechanical-tock');
