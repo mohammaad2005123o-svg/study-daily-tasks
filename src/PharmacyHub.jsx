@@ -261,7 +261,8 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme }) {
   const [file,setFile]=useState(null);
   const [zoom,setZoom]=useState(1);
   const viewerRef=useRef(null);
-  const viewerGestureRef=useRef({distance:0,zoom:1,lastUpdate:0});
+  const viewerPreviewRef=useRef(null);
+  const viewerGestureRef=useRef({distance:0,zoom:1,currentZoom:1});
   const [loading,setLoading]=useState(false);
   const [loadError,setLoadError]=useState('');
   const [downloadState,setDownloadState]=useState({});
@@ -310,25 +311,33 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme }) {
         viewerGestureRef.current = {
           distance: getDistance(event.touches),
           zoom,
-          lastUpdate: 0
+          currentZoom: zoom
         };
+        if (viewerPreviewRef.current) viewerPreviewRef.current.style.transform = 'scale(1)';
       }
     };
     const onMove = event => {
-      if (event.touches.length !== 2 || !viewerGestureRef.current.distance) return;
+      const gesture = viewerGestureRef.current;
+      if (event.touches.length !== 2 || !gesture.distance) return;
       event.preventDefault();
-      const now = performance.now();
-      if (now - viewerGestureRef.current.lastUpdate < 16) return;
       const next = Math.max(0.5, Math.min(
         4,
-        viewerGestureRef.current.zoom *
-          (getDistance(event.touches) / viewerGestureRef.current.distance)
+        gesture.zoom * (getDistance(event.touches) / gesture.distance)
       ));
-      setZoom(Number(next.toFixed(2)));
-      viewerGestureRef.current.lastUpdate = now;
+      gesture.currentZoom = next;
+      const previewScale = next / gesture.zoom;
+      if (viewerPreviewRef.current) {
+        viewerPreviewRef.current.style.transform = 'scale(' + previewScale + ')';
+      }
     };
     const onEnd = event => {
-      if (event.touches.length < 2) viewerGestureRef.current.distance = 0;
+      const gesture = viewerGestureRef.current;
+      if (event.touches.length < 2 && gesture.distance) {
+        gesture.distance = 0;
+        const committedZoom = Number(gesture.currentZoom.toFixed(2));
+        if (viewerPreviewRef.current) viewerPreviewRef.current.style.transform = 'scale(1)';
+        setZoom(committedZoom);
+      }
     };
 
     node.addEventListener('touchstart', onStart, { passive: true });
@@ -556,7 +565,9 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme }) {
 
     {page==='viewer'&&file&&<section className="pdf-viewer-shell mx-auto flex h-[calc(100dvh-64px)] min-h-0 max-w-5xl flex-col overflow-hidden p-0">
       <div ref={viewerRef} dir="ltr" className={`pdf-viewer-scroll min-h-0 min-w-0 w-full flex-1 overflow-x-auto overflow-y-auto overscroll-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{height:'100%',WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y',overscrollBehavior:'contain',overscrollBehaviorX:'contain',overscrollBehaviorY:'contain'}}>
-        <PDFReader file={file} zoom={zoom} />
+        <div ref={viewerPreviewRef} className="pdf-zoom-preview" style={{transform:'scale(1)',transformOrigin:'top center',willChange:'transform'}}>
+          <PDFReader file={file} zoom={zoom} />
+        </div>
       </div>
       <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
         <div className="mx-auto flex max-w-3xl items-center justify-center gap-3">

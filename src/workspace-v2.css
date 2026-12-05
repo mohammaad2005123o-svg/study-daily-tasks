@@ -182,3 +182,16 @@
 .sdt-welcome-entry{min-height:112px;border-radius:22px!important;box-shadow:0 14px 30px rgba(37,99,235,.2)!important}.sdt-welcome-entry:active{transform:scale(.985)}
 @media(max-width:560px){.sdt-v2-screen{border-radius:18px}.sdt-v2-task-row{min-height:56px;padding:7px 9px}.sdt-v2-complete{width:35px;height:35px}.sdt-v2-task-actions button{width:34px;height:34px}.sdt-v2-main-control{min-height:48px}}
 @media(prefers-reduced-motion:reduce){.sdt-v2-task-row,.sdt-v2-page-transition,.sdt-v2-scope-rail button,.sdt-v2-timer-progress,.sdt-v2-main-control{animation:none!important;transition:none!important}}
+
+
+/* Direct-manipulation workspace gesture: keep the finger-driven layer on the compositor. */
+.sdt-v2-app-shell.is-workspace-dragging {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior-x: contain;
+}
+.sdt-v2-app-shell.is-workspace-dragging .sdt-v2-page-transition {
+  transition: none !important;
+  will-change: transform;
+}

@@ -609,3 +609,26 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Because the user has already installed a `0.24.14` test build, a same-versionCode APK cannot be relied on as an in-place update. Incremented the package source version to `0.24.15`; workflow mapping will produce Android versionCode `1003255`, preserving Package ID and signer so Android can update in place without uninstalling app data.
 - Latest versioned build run #587 / `47561244793` is validating commit `20244454ee3b2b90e587389f371d4f15f3ae68de`; final APK and signature verification remain pending.
 - No OTA, GitHub Release, production deployment, data/service migration, merge or mass notification.
+
+
+## Motion 15 and direct workspace gesture correction — 2026-12-05
+- Branch: `feature/motion-15-native-workspace-gestures-2026-12`; Draft PR #13: https://github.com/mohammaad2005123o-svg/study-daily-tasks/pull/13 (base: performance QA branch; not merged).
+- Reviewed upstream `motiondivision/motion` main: package `framer-motion` version 15.0.1, React peer support `^18 || ^19`, changelog dated 2026-12-04. The app already used `motion/react`; dependency upgraded from 14.14.0 to 15.0.1, no copied library source or duplicate engine.
+- Additional root cause: Tasks/Focus swipe only inspected touchstart/touchend, so content did not track the finger. Replaced with Pointer Events, axis lock, pointer capture, direct MotionValue transform, velocity-aware spring settling and resistant boundary behavior.
+- Tasks/Focus transitions now use one moving page layer; tab presses use the same spring transition. Reduced-motion preference is respected.
+- Pomodoro tick previously called `setSecondsLeft` every 500ms even while Tasks was shown. It now updates only while Focus is visible and at 1-second intervals; elapsed time remains based on the wall-clock deadline.
+- Version source bumped to 0.24.16; Motion dependency 15.0.1. Android versionCode expected from workflow mapping; must verify actual APK metadata after CI.
+- CI run #590 / 47563049446 was queued/running on commit d7a98cb284a055d4e7dd57d1b56f23d648a393c3 at documentation time. No test/build/APK success claimed until final result.
+- No real device/emulator test or FPS/frame-time profile yet. No Package ID, Firebase/Supabase, user data, signing key, permissions or production configuration changes. No OTA/Release/production deployment or merge.
+
+- Additional gesture path audited in PharmacyHub: PDF pinch-zoom previously called `setZoom` at up to ~60 updates/second, causing every PDFPage to rerender/repaint its canvas. Pinch now updates a compositor preview transform directly and commits the zoom state once when the gesture ends; PDF canvas rendering occurs once per completed pinch. Regression test added.
+- Latest full validation run #592 / 47563242956 is queued/pending on source commit d4e00f59e673c0daa3a2d439925c72f49709b227; previous run #590 was interrupted by subsequent source updates. Await final test/build/APK checks.
+
+
+## Final CI verification — 0.24.16 Motion QA candidate (2026-12-05)
+- GitHub Actions run #592 / ID `47563242956` completed successfully for application source commit `d4e00f59e673c0daa3a2d439925c72f49709b227` (branch `feature/motion-15-native-workspace-gestures-2026-12`). Complete unit test suite, dependency audit, Vite production build, Capacitor sync, Gradle release build, APK integrity/manifest/signature verification and source archive packaging all succeeded.
+- Android: versionName `0.24.16`; versionCode `1003256`; Package ID `com.study.dailytasks`; minSdk 26; targetSdk 35.
+- APK SHA-256: `43c959933b2fecc12e47c3e9da5019b74b840e315c4af0dc0d626e7fcff0a521`. Signature Scheme v2 verified; production certificate fingerprint remains `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- APK artifact ID `15950673841` (8,371,471-byte ZIP). Source artifact ID `15950683840` (214,441-byte ZIP); source archive SHA-256 `31428106fdd32c42c6550d7dbaa95d42c95384a0e42067b68cb5292b78feae47`. Both archives downloaded and ZIP integrity checked locally; extracted APK SHA-256 matches CI output.
+- APK and source are QA artifacts, not official releases. Direct publish step was skipped on the development branch. No OTA, GitHub Release, production deployment, merge, Firebase/Supabase/data migration, or physical-device/emulator QA was performed.
+- Required next validation: install APK over 0.24.15 without uninstalling, then test finger-following Tasks/Focus swipes, drawer gestures, rapid button presses, and PDF pinch zoom on the user's Android device. Smoothness/FPS is not yet proven on hardware.

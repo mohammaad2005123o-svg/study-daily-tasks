@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
-import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { animate, motion, MotionConfig, useMotionValue } from 'motion/react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 const AppSettings = lazy(() => import('./AppSettings.jsx'));
@@ -221,23 +221,94 @@ function readLocalData(key, fallback) {
 function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, setSoundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode }) {
   // حالة المصادقة والمستخدم
   const [tasksView, setTasksView] = useState('tasks');
+  const workspaceX = useMotionValue(0);
+  const workspaceSwipeRef = useRef(null);
+  const workspaceTransitionRef = useRef(false);
+  const tasksViewRef = useRef(tasksView);
+  tasksViewRef.current = tasksView;
+
+  // One compositor transform handles finger tracking, exit and entry.
+  const switchTasksView = (nextView, direction = (nextView === 'focus' ? -1 : 1)) => {
+    if (nextView === tasksViewRef.current || workspaceTransitionRef.current) return;
+    workspaceTransitionRef.current = true;
+    const sign = direction < 0 ? -1 : 1;
+    const reduceMotion = document.documentElement?.classList.contains('sdt-reduce-motion') || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    if (reduceMotion) {
+      tasksViewRef.current = nextView;
+      setTasksView(nextView);
+      workspaceX.set(0);
+      workspaceTransitionRef.current = false;
+      if (nextView === 'focus' && timerDeadlineRef.current) setSecondsLeft(Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000)));
+      return;
+    }
+    const width = Math.max(320, document.documentElement?.clientWidth || window.innerWidth || 360);
+    if (nextView === 'focus' && timerDeadlineRef.current) {
+      setSecondsLeft(Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000)));
+    }
+    const exit = animate(workspaceX, sign * width, { type: 'spring', stiffness: 430, damping: 43, mass: 0.82 });
+    exit.then(() => {
+      tasksViewRef.current = nextView;
+      setTasksView(nextView);
+      workspaceX.set(-sign * width * 0.18);
+      const enter = animate(workspaceX, 0, { type: 'spring', stiffness: 370, damping: 39, mass: 0.82 });
+      enter.then(() => { workspaceTransitionRef.current = false; });
+    });
+  };
+
+  const handleTasksPointerDown = event => {
+    if (event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0) || workspaceTransitionRef.current) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('button,a,input,textarea,select,[role="button"],[role="dialog"],[contenteditable="true"],[data-no-workspace-swipe],[data-horizontal-scroll]')) return;
+    if (event.clientX >= window.innerWidth - 36) return;
+    workspaceSwipeRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastTime: event.timeStamp, velocityX: 0, axis: null, active: false };
+  };
+
+  const handleTasksPointerMove = event => {
+    const gesture = workspaceSwipeRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    if (!gesture.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= 8) {
+      gesture.axis = Math.abs(dx) > Math.abs(dy) * 1.12 ? 'horizontal' : 'vertical';
+    }
+    if (gesture.axis !== 'horizontal') return;
+    if (!gesture.active) {
+      gesture.active = true;
+      event.currentTarget.classList.add('is-workspace-dragging');
+      try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
+    }
+    event.preventDefault();
+    const elapsed = Math.max(1, event.timeStamp - gesture.lastTime);
+    gesture.velocityX = (event.clientX - gesture.lastX) / elapsed * 1000;
+    gesture.lastX = event.clientX;
+    gesture.lastTime = event.timeStamp;
+    const width = Math.max(320, document.documentElement?.clientWidth || window.innerWidth || 360);
+    const allowedDirection = tasksViewRef.current === 'tasks' ? -1 : 1;
+    const resistedDx = Math.sign(dx) === allowedDirection ? dx : dx * 0.22;
+    workspaceX.set(Math.max(-width, Math.min(width, resistedDx)));
+  };
+
+  const finishTasksPointerGesture = (event, cancelled = false) => {
+    const gesture = workspaceSwipeRef.current;
+    if (!gesture || (event?.pointerId != null && gesture.pointerId !== event.pointerId)) return;
+    workspaceSwipeRef.current = null;
+    event?.currentTarget?.classList.remove('is-workspace-dragging');
+    if (!gesture.active) return;
+    if (cancelled) { animate(workspaceX, 0, { type: 'spring', stiffness: 500, damping: 43 }); return; }
+    const dx = (event?.clientX ?? gesture.lastX) - gesture.startX;
+    const width = Math.max(320, document.documentElement?.clientWidth || window.innerWidth || 360);
+    const projected = dx + gesture.velocityX * 0.16;
+    const direction = (Math.abs(projected) > Math.abs(dx) ? projected : dx) < 0 ? -1 : 1;
+    const nextView = direction < 0 ? 'focus' : 'tasks';
+    const shouldCommit = Math.abs(dx) > Math.max(68, width * 0.18) || Math.abs(projected) > width * 0.28;
+    if (shouldCommit && nextView !== tasksViewRef.current) switchTasksView(nextView, direction);
+    else animate(workspaceX, 0, { type: 'spring', stiffness: 500, damping: 43, velocity: gesture.velocityX });
+  };
+  const handleTasksPointerUp = event => finishTasksPointerGesture(event, false);
+  const handleTasksPointerCancel = event => finishTasksPointerGesture(event, true);
+
   const [taskListMode, setTaskListMode] = useState('day');
   const [taskPresentation, setTaskPresentation] = useState('list');
-  const taskSwipeStartRef = useRef(null);
-  const handleTasksTouchStart = event => {
-    if (event.touches.length !== 1 || event.touches[0].clientX >= window.innerWidth - 36) { taskSwipeStartRef.current = null; return; }
-    const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest('button,a,input,textarea,select,[role="button"],[role="dialog"],[data-no-workspace-swipe]')) { taskSwipeStartRef.current = null; return; }
-    taskSwipeStartRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-  };
-  const handleTasksTouchEnd = event => {
-    const start = taskSwipeStartRef.current;
-    taskSwipeStartRef.current = null;
-    if (!start || !event.changedTouches?.length) return;
-    const dx = event.changedTouches[0].clientX - start.x;
-    const dy = event.changedTouches[0].clientY - start.y;
-    if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.25) setTasksView(dx > 0 ? 'tasks' : 'focus');
-  };
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [syncError, setSyncError] = useState(null);
@@ -590,7 +661,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
       const elapsedThisRun = Math.max(0, Math.floor((now - runStartedAt) / 1000));
       sessionElapsedSecondsRef.current = elapsedBeforeRun + elapsedThisRun;
       const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - now) / 1000));
-      setSecondsLeft(remaining);
+      if (tasksViewRef.current === 'focus') setSecondsLeft(remaining);
       if (remaining === 0 && !completed) {
         completed = true;
         sessionElapsedSecondsRef.current = elapsedBeforeRun + Math.max(0, Math.floor((timerDeadlineRef.current - runStartedAt) / 1000));
@@ -598,7 +669,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
         handleTimerComplete();
       }
     };
-    const interval = setInterval(tick, 500);
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, linkedTaskId]);
 
@@ -1173,13 +1244,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
       )}
 
       {/* المحتوى الرئيسي */}
-      <main onTouchStart={handleTasksTouchStart} onTouchEnd={handleTasksTouchEnd} className={`sdt-v2-app-shell ${darkMode ? 'is-dark' : 'is-light'}`}>
+      <main onPointerDown={handleTasksPointerDown} onPointerMove={handleTasksPointerMove} onPointerUp={handleTasksPointerUp} onPointerCancel={handleTasksPointerCancel} onLostPointerCapture={handleTasksPointerCancel} className={`sdt-v2-app-shell ${darkMode ? 'is-dark' : 'is-light'}`}>
         <nav className="sdt-v2-workspace-switch" aria-label="التبديل بين المهام والتركيز">
-          <button type="button" onClick={() => setTasksView('tasks')} aria-pressed={tasksView === 'tasks'} className={tasksView === 'tasks' ? 'active' : ''}><CheckCircle2 size={16}/> المهام</button>
-          <button type="button" onClick={() => setTasksView('focus')} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'active' : ''}><Timer size={16}/> التركيز</button>
+          <button type="button" onClick={() => switchTasksView('tasks', 1)} aria-pressed={tasksView === 'tasks'} className={tasksView === 'tasks' ? 'active' : ''}><CheckCircle2 size={16}/> المهام</button>
+          <button type="button" onClick={() => switchTasksView('focus', -1)} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'active' : ''}><Timer size={16}/> التركيز</button>
         </nav>
-        <AnimatePresence initial={false}>
-          <motion.div key={tasksView} className={`sdt-v2-page-transition ${tasksView === 'tasks' ? 'show-tasks' : 'show-focus'}`} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.16, ease: 'easeOut' }}>
+        <motion.div className={`sdt-v2-page-transition ${tasksView === 'tasks' ? 'show-tasks' : 'show-focus'}`} style={{ x: workspaceX, willChange: 'transform' }}>
           {tasksView === 'tasks' ? (
             <TaskScreen
               darkMode={darkMode}
@@ -1206,7 +1276,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
               onEdit={openEditTaskModal}
               onDelete={setDeleteConfirmTask}
               onToggleComplete={handleToggleTaskComplete}
-              onFocus={(task) => { setLinkedTaskId(task.id); setTasksView('focus'); }}
+              onFocus={(task) => { setLinkedTaskId(task.id); switchTasksView('focus', -1); }}
             />
           ) : (
             <FocusWorkspace
@@ -1246,8 +1316,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
               saveDailyReminder={saveDailyReminder}
             />
           )}
-          </motion.div>
-        </AnimatePresence>
+        </motion.div>
       </main>
 
       {/* ==========================================
