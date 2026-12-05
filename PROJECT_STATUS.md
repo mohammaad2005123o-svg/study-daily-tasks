@@ -120,3 +120,12 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - آخر commit للفرع: `76124b1738f011004535cade3caaf196613206a6`. الفرع متقدم 36 commit عن `feature/supabase-firebase-backups` ومتأخر 0، ولم يحدث دمج.
 - استعلام GitHub Actions عن آخر commit لم يُظهر تشغيل push workflow. لذلك لا يوجد build أو APK جديد أو تحقق native لهذه التغييرات حتى الآن.
 - لم يتم تشغيل `npm run build` أو `npm test` في المستودع، تجنباً لتشغيل lifecycle/نشر OTA أو الادعاء باختبار غير منفذ. لا يوجد نشر Vercel جديد أو OTA أو FCM.
+
+
+## Android build environment re-check (2026-12-05)
+- Rechecked the active execution environment: Node.js is `v22.16.0`, while the project declares `engines.node >=24.12.0`. This runtime does not satisfy the repository's declared Node engine.
+- Java is present, but Gradle, Android SDK command-line tools, and ADB are not available in this environment. There is no checked-out project workspace under `/mnt/data`; only the two previously supplied APK files are present.
+- Rechecked common Android workflow paths on both the development branch and the historical reference commit; none of the inspected paths exists. No new workflow was invented because native Gradle project files, signing configuration, and a verified release versionCode are not available on the branch.
+- The update comparison source now uses the native Android App plugin for APK version checks. OTA bundle version logic remains separate in `checkRemoteUpdate`.
+- Build remains blocked pending a connected development machine or a verified Android build environment with Node >=24.12.0, Gradle/Android SDK, the existing signing identity, and the complete native project. Do not expose keystore contents or secrets.
+- No build, OTA publish, FCM send, production deploy, merge, or data migration was performed.
