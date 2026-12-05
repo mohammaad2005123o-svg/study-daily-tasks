@@ -23,7 +23,7 @@ test('all drawer destinations remain real buttons with actionable callbacks', ()
   for (const label of ['الرئيسية', 'المكتبة الصيدلانية', 'مركز الإشعارات', 'التحديثات', 'الإعدادات والتخصيص']) {
     assert.ok(drawer.includes(label), `Missing drawer destination: ${label}`);
   }
-  assert.match(drawer, /<motion\.button key=\{label\} type="button"[^>]*onClick=\{action\}/);
+  assert.match(drawer, /<(?:motion\\.)?button key=\\{label\\} type="button"[^>]*onClick=\\{action\\}/);
   assert.match(drawer, /onNotifications\?\.\(\)/);
   assert.match(drawer, /onUpdates\?\.\(\)/);
   assert.match(drawer, /onSettings\?\.\(\)/);
