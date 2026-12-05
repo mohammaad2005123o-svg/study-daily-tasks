@@ -87,3 +87,12 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - APK inspection tools available in this runtime do not include `apksigner`, `aapt`, `aapt2`, or `apktool`; certificate continuity and Android manifest/version fields remain unverified.
 - Version integrity remains blocked by conflicting historical records: `package.json` and Capacitor OTA config on this branch are `0.24.2`, while an older section of `VERSION_HISTORY.md` records `0.24.0` and a historical Android versionCode. Do not assign a new Android versionCode until the actual native build configuration and release artifact are inspected.
 - No APK was built, no OTA bundle was published, no data/services were modified, and no production deployment or merge occurred.
+
+
+## OTA publication and notification side-effect audit (2026-12-05)
+- Inspected `scripts/publish-ota.mjs` directly. In addition to uploading `ota/<version>.zip` and overwriting `ota/latest.json` in Vercel Blob, it can POST an announcement that fans out through FCM when `ANNOUNCEMENTS_ADMIN_TOKEN` is present.
+- Therefore `npm run build` in an environment carrying production Blob/admin secrets is a release operation with external side effects, not a harmless compile check.
+- The Android sync script now deliberately bypasses npm's `postbuild` lifecycle. Do not invoke the publish script or a production build as part of verification without explicit release authorization.
+- No OTA bundle, latest manifest, announcement, FCM push, archive, token, or user data was changed during this audit.
+- The repository connector could not find tracked Android Gradle project files or the expected Android build workflow paths on this development branch. No claim is made that native build automation is currently configured on this branch.
+- Both supplied APKs still contain the old embedded Capacitor appName `Study Pharma`; the two artifacts also report different Capacitor updater versions (`0.24.2` and `1.3.12`). They are not evidence of the requested renamed build.
