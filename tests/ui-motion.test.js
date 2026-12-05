@@ -46,5 +46,5 @@ test('navigation drawer uses the specified asymmetric open and close timing', ()
   assert.match(drawer, /var\(--motion-drawer-enter-duration\)/);
   assert.match(drawer, /var\(--motion-drawer-exit-duration\)/);
   assert.match(drawer, /var\(--motion-drawer-opacity-enter-duration\)/);
-  assert.match(drawerCss, /--motion-drawer-ease: cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
+  assert.match(css, /--motion-drawer-ease: cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
 });
