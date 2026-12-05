@@ -490,3 +490,5 @@
 - Respects reduced-motion setting and retains RTL drawer edge exclusion.
 - Draft PR #13: https://github.com/mohammaad2005123o-svg/study-daily-tasks/pull/13. CI run #590 / 47563049446 pending at the time of writing. Not an official release.
 - No physical-device/emulator QA or FPS evidence yet. No user data/service/package identity changes, OTA, GitHub Release, merge or production deployment.
+
+- Additional PharmacyHub PDF pinch path: removed per-touchmove React setZoom updates that caused PDF page canvases to rerender repeatedly. Live pinch is a direct preview transform; commit final zoom once on touchend/cancel. Added regression test; CI run #592 / 47563242956 pending on d4e00f59e673c0daa3a2d439925c72f49709b227.
