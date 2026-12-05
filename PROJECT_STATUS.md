@@ -67,3 +67,11 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Verified that the previous brand string no longer appears in the active app source/config files checked.
 - Android native resources are generated during `npx cap sync android`. The Android directory is not present as editable tracked source in the current branch, so the launcher label still requires Capacitor sync and a native build to verify on a device.
 - No APK build, production deployment, or device test was performed for this rename.
+
+
+## Native build follow-up after rename (2026-12-05)
+- Inspected both uploaded APKs. Their embedded `assets/capacitor.config.json` still reports `appName: "Study Pharma"`; therefore neither uploaded APK contains the new launcher name.
+- Both inspected APKs retain `appId: com.study.dailytasks`. Their Capacitor updater versions differ (`0.24.2` and `1.3.12`), so they must not be treated as interchangeable release artifacts.
+- The current development branch has `capacitor.config.ts` set to `appName: 'نبض الصيدلة'`, while the Android native project directory/resources are not tracked in the branch. Capacitor must generate/sync the Android project before a native build.
+- No APK was rebuilt. No signing key or certificate was changed. A compatible update APK must be signed with the same release key as the installed production app; a debug-signed build is not a safe replacement.
+- Next required checks: establish the existing release-signing configuration without exposing private key material, generate/sync Android native resources, build, then verify APK manifest label, package ID, versionName/versionCode and signing-certificate continuity before distribution.
