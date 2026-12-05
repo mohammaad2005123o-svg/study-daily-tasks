@@ -8,7 +8,7 @@ const CHANNELS = {
   task: { id: 'study_tasks_v6', name: 'إنجاز المهام', sound: 'success_bright' },
   reminder: { id: 'study_reminders_v6', name: 'التذكيرات والاستراحة', sound: 'reminder_double_chime' },
 };
-export const DEFAULT_SOUND_CHOICES = { tap: 'soft-click', focus: 'focus-bell', task: 'success-bright', reminder: 'double-chime' };
+export const DEFAULT_SOUND_CHOICES = { tap: 'sonar-tap', focus: 'deep-chime', task: 'victory-bells', reminder: 'soft-pulse' };
 const NOTIFICATION_SOUND_CHOICES = {
   focus: { 'focus-bell': 'focus_bell', ascending: 'focus_ascending', 'soft-bell': 'focus_soft_bell' },
   task: { 'success-bright': 'success_bright', marimba: 'success_marimba', 'crystal-success': 'success_crystal' },
