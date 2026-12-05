@@ -3,7 +3,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 const AppSettings = lazy(() => import('./AppSettings.jsx'));
 import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resolveThemeMode } from './app-preferences.js';
-import { DownloadCloud, RefreshCw } from 'lucide-react';
+import { DownloadCloud, RefreshCw, Menu } from 'lucide-react';
 import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
