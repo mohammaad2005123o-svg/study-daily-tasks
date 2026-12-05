@@ -1766,12 +1766,14 @@ function App() {
             <div className="text-center mb-8">
               <div className="sdt-home-mark mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">⚕</div>
               <h1 className="text-2xl font-black tracking-tight">Pharma Plus</h1>
-              <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مساحتك الذكية للدراسة والإنجاز</p>
+              <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مركزك اليومي للتعلّم</p>
+              <p className={`mt-2 text-xs leading-6 ${darkMode?"text-slate-300":"text-slate-600"}`}>كل ما تحتاجه لدراستك، في مكان واحد.</p>
+              <p className={`mt-2 text-xs leading-6 ${darkMode?"text-slate-400":"text-slate-500"}`}>انتقل بين تنظيم المهام وجلسات التركيز ومراجع الصيدلة من مساحة واحدة واضحة وسهلة الاستخدام.</p>
               <p className={`mt-2 inline-flex items-center gap-1 text-[10px] ${darkMode?"text-slate-400":"text-slate-500"}`}><RefreshCw className="h-3 w-3"/> اسحب الشاشة للأسفل للتحديث اليدوي</p>
             </div>
             <button type="button" onClick={() => navigate('tasks')} data-no-pull-refresh style={{background:darkMode?'linear-gradient(115deg,#243fbd,#4f46e5 58%,#6d5be8)':'linear-gradient(115deg,#2563eb,#4f46e5 58%,#6758df)',color:'#fff'}} className="sdt-home-card sdt-home-card-one sdt-welcome-entry w-full p-5 rounded-2xl text-right border border-blue-300/40 shadow-lg hover:scale-[1.01] transition">
               <span className="flex items-center justify-between gap-3"><Target className="h-7 w-7"/><span className="rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold">ابدأ الآن</span></span>
-              <span className="block text-lg font-extrabold mt-2">ابدأ بتنظيم وقتك</span>
+              <span className="block text-lg font-extrabold mt-2">ابدأ بتنظيم يومك</span>
               <span className="block text-xs mt-1 opacity-90">خطّط لمهامك وابدأ جلسة تركيز من مساحة واحدة</span>
             </button>
             <button onClick={() => navigate('pharmacy')} style={{background:darkMode?'linear-gradient(110deg,#416c55,#8c7748)':'linear-gradient(110deg,#ccefd8,#f6e7b5)',color:darkMode?'#fff':'#244735'}} className="sdt-home-card sdt-home-card-two w-full p-5 rounded-2xl text-right border border-emerald-300/50 shadow-lg hover:scale-[1.01] transition">
