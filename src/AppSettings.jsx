@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Volume2, Sun, Moon, Check, RefreshCw, DownloadCloud, Palette, Bell, Accessibility, Info, Database, Type, VolumeX, RotateCcw, Monitor, ShieldCheck } from 'lucide-react';
+import { X, Volume2, Sun, Moon, Check, RefreshCw, DownloadCloud, Palette, Bell, Accessibility, Info, Database, VolumeX, Monitor, ShieldCheck } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -145,10 +145,9 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
           <div className="grid grid-cols-3 gap-2">
             {[['light','فاتح',Sun],['dark','داكن',Moon],['system','حسب النظام',Monitor]].map(([value,label,Icon]) => <button key={value} type="button" aria-pressed={themeMode === value} onClick={() => onThemeModeChange(value)} className={'flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-bold ' + (themeMode === value ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500' : 'border-slate-500/20')}><Icon className="h-4 w-4"/>{label}</button>)}
           </div>
-          <div className="mt-4 flex items-center justify-between gap-3"><label htmlFor="font-scale" className="flex items-center gap-2 text-xs font-bold"><Type className="h-4 w-4 text-indigo-500"/> حجم النصوص</label><span className="text-xs tabular-nums">{Math.round((appPreferences.fontScale || 1) * 100)}%</span></div>
-          <input id="font-scale" type="range" min="0.9" max="1.15" step="0.05" value={appPreferences.fontScale || 1} onChange={event => onUpdatePreferences({ fontScale: Number(event.target.value) })} className="mt-2 w-full accent-indigo-600"/>
+          <p className="mt-4 text-xs font-bold opacity-70">حجم الخط ثابت على 90% في جميع الشاشات.</p>
           <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-xs"><span className="flex items-center gap-2"><Accessibility className="h-4 w-4 text-indigo-500"/> تقليل الحركة والانتقالات</span><input type="checkbox" checked={!!appPreferences.reducedMotion} onChange={event => onUpdatePreferences({ reducedMotion: event.target.checked })} className="h-5 w-5 accent-indigo-600"/></label>
-          <button type="button" onClick={() => onUpdatePreferences({ themeMode: 'light', fontScale: 1, reducedMotion: false })} className={'mt-2 inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold ' + field}><RotateCcw className="h-3.5 w-3.5"/> استعادة إعدادات العرض الافتراضية</button>
+          <button type="button" onClick={() => onUpdatePreferences({ themeMode: 'light', fontScale: 0.9, reducedMotion: false })} className={'mt-2 inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold ' + field}>استعادة إعدادات العرض الافتراضية</button>
         </div>
       </section>
       <section className="mb-5">
