@@ -1,3 +1,4 @@
+# Version correction build trigger: package 0.24.4 / Android code 1003244.
 #!/usr/bin/env python3
 """Generate original, license-safe WAV cues for study_ByOrabi."""
 import math
