@@ -16,7 +16,7 @@ import { getTasksForView } from './task-view.js';
 import { getElapsedSeconds } from './timer-utils.js';
 import { readLockScreenTimerState, startLockScreenTimer, stopLockScreenTimer } from './timer-lockscreen.js';
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
-import { playStudySound, playClockTick, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
+import { playStudySound, playClockTick, unlockStudyAudio, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -721,6 +721,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenMenu, soundChoices, sou
       );
       setIsTimerRunning(false);
     } else {
+      // Unlock WebAudio synchronously inside the user's tap before any permission await.
+      if (soundEnabled && clockSoundEnabled) unlockStudyAudio();
       if (Capacitor.isNativePlatform()) {
         const permission = await requestStudyNotificationPermission();
         setNotificationPermission(permission);
