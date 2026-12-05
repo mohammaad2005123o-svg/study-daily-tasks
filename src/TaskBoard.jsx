@@ -1,18 +1,20 @@
 import React from 'react';
 import { CheckCircle2, Circle, Timer, Edit3, Trash2 } from 'lucide-react';
+import { groupTasksByCompletion } from './task-view.js';
 
 const priorityLabels = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
 
 export default function TaskBoard({ tasks, darkMode, getSubjectById, onToggleComplete, onEdit, onDelete, onFocus }) {
+  const grouped = groupTasksByCompletion(tasks);
   const columns = [
-    { id: 'pending', title: 'قيد الإنجاز', completed: false },
-    { id: 'completed', title: 'مكتملة', completed: true },
+    { id: 'pending', title: 'قيد الإنجاز', items: grouped.pending, completed: false },
+    { id: 'completed', title: 'مكتملة', items: grouped.completed, completed: true },
   ];
 
   return (
     <div className="sdt-kanban-board" dir="rtl">
       {columns.map((column) => {
-        const items = tasks.filter((task) => Boolean(task.completed) === column.completed);
+        const items = column.items;
         return (
           <section key={column.id} className={`sdt-kanban-column ${darkMode ? 'sdt-kanban-dark' : 'sdt-kanban-light'}`}>
             <header>
