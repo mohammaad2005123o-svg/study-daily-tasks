@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
-import { ArrowRight, BookOpen, BookOpenCheck, Microscope, Leaf, Pill, FlaskConical, Atom, ClipboardCheck, NotebookPen, FileStack, Workflow, FolderOpen, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
+import { ArrowRight, Menu, BookOpen, BookOpenCheck, Microscope, Leaf, Pill, FlaskConical, Atom, ClipboardCheck, NotebookPen, FileStack, Workflow, FolderOpen, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const SUBJECTS = [
@@ -252,7 +252,7 @@ const STUDY_NOTES = [
   }
 ];
 
-export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onOpenSettings }) {
+export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onOpenMenu }) {
   const [page,setPage]=useState('subjects');
   const [subject,setSubject]=useState('');
   const [selectedStudyId,setSelectedStudyId]=useState('microbiology-original');
@@ -440,7 +440,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     <header className={`sticky top-0 z-40 flex items-center gap-3 border-b px-4 py-3 backdrop-blur-xl ${darkMode?'bg-slate-950/90 border-slate-800':'bg-white/90 border-slate-200'}`}>
       {page!=='subjects'&&<button onClick={back} aria-label="رجوع" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700':'bg-slate-50 border-slate-200'}`}><ArrowRight className="h-5 w-5"/></button>}
       <div className="min-w-0 flex-1"><div className="truncate font-extrabold">{page==='subjects'?'المكتبة الصيدلانية':page==='viewer'?file?.name:page==='study-detail'?selectedStudy.title:subject}</div><div className={`text-[11px] ${muted}`}>Study Pharma • Pharmacy Library</div></div>
-      <button onClick={onOpenSettings} aria-label="الإعدادات" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700 text-indigo-300':'bg-slate-50 border-slate-200 text-indigo-700'}`}><Settings className="h-5 w-5"/></button>
+      <button type="button" onClick={onOpenMenu} aria-label="فتح القائمة الجانبية" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700 text-emerald-300':'bg-emerald-50 border-emerald-200 text-emerald-700'}`}><Menu className="h-5 w-5"/></button>
       <button onClick={onToggleTheme} aria-label="تبديل المظهر" className={`grid h-10 w-10 place-items-center rounded-xl border ${darkMode?'bg-slate-900 border-slate-700 text-amber-300':'bg-slate-50 border-slate-200 text-slate-700'}`}>{darkMode?<Sun className="h-5 w-5"/>:<Moon className="h-5 w-5"/>}</button>
 
     </header>
