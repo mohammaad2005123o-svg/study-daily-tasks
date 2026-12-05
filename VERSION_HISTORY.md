@@ -431,3 +431,11 @@
 - commits: `1035fc21a25d08842f5484e851b4174e0091e70a` (CSS) ثم `3603f37621420ae3ecfa825de1d8224d255f3e79` و`dd67e86664785ba308cd0140133cd7f9c0104117` (tests).
 - تحقق محلي من ملفات المصدر المحدثة: 10/10 اختبارات مستهدفة للقائمة والحركة نجحت باستخدام Node 22. لم يُنفذ Vite build أو Android build بعد هذا التصحيح؛ APK السابق مبني من commit أقدم ولا يحتوي إصلاح CSS هذا.
 - يجب إعادة تشغيل CI وبناء APK جديد قبل استخدامه للاختبار على الهاتف. لم يتغير إصدار Android أو Package ID، ولا توجد تغييرات بيانات أو خدمات أو نشر.
+
+
+## 2026-12-05 | Motion for React drawer animation regression fix (QA branch only)
+- Branch: `feature/motion-react-integration-2026-12`; PR #11 remains Draft and unmerged.
+- Commits: `7fccd870add45402c0a97f1ffd8a5e59cce49247` removes conflicting legacy drawer-item keyframes; `1da8bc5a2ed313f17d7d374cff2bf745c53f687c` adds a regression assertion that Motion is the sole owner of drawer-item animation.
+- Version: unchanged at package/Web candidate `0.24.14`; no Android versionName/versionCode or OTA release was created for this CSS/test-only correction.
+- Verification: full local Node suite passed 44/44 against the corrected source snapshot. No new Vite/Android build or APK signature/manifest verification has yet been performed for these commits; no emulator or physical-device test is claimed.
+- CI: no GitHub Actions push or pull_request run was returned for commit `1da8bc5a2ed313f17d7d374cff2bf745c53f687c` when checked. The previously successful APK artifact predates this correction and must not be used as proof of the fix.
