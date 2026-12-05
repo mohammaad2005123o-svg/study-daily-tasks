@@ -531,12 +531,15 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Replaced the global MutationObserver/WAAPI runtime with React-owned transitions for Tasks/Focus page changes, task-card layout/entrance, drawer-link stagger and task-editor enter/exit. Existing RTL drawer pointer gesture handlers and close/focus management remain intact.
 - `MotionConfig` follows the OS reduced-motion preference and the app's own reduced-motion setting. Shared CSS timing tokens remain for the drawer and legacy surfaces.
 - No Firebase, Firestore, Supabase, user data, Package ID, Android version, OTA manifest, or production settings were changed.
-- Automated test/build/Android validation is pending; no APK, OTA, production deployment, merge, or release has been created from this branch. Device-level gesture/performance checks remain required.
+- GitHub Actions run #567 / `47557397758` على commit `5bada0b1220760ded4f8ad4d0df6cbd79c3c7d70`: اكتمل بنجاح؛ الاختبارات، تدقيق الاعتماديات، Vite build، Capacitor sync، Gradle signed release APK، فحص APK والتوقيع، ورفع APK وأرشيف المصدر نجحت.
+- APK artifact ID `15948556850` (archive SHA-256 `d11635296095ee5ec272bf1988e546ec5b94222d46dc4ad4be753737482056b9`); source artifact ID `15948751359` (archive SHA-256 `d3207d8dee868173a975145c8cd792f34fbc1efb2df2f1ebda2d8e9160a96b43`). APK SHA-256: `96e112d257261011ebe60fc3f3b932b9f28ee323cecc04503538ab35384ea6c7`.
+- تحقق CI من APK Signature Scheme v2 وبصمة شهادة الإنتاج، Package ID `com.study.dailytasks`، versionName `0.24.14`، versionCode `1003254`، وSDK target 35. لم يتم اختبار التثبيت أو التشغيل على هاتف/محاكي فعلي.
+- فحص Vercel ما زال يعرض build-rate-limit؛ لم يُنشر أي تحديث عبر Vercel. لا OTA أو GitHub Release أو دمج أو نشر رسمي. PR #11 ما زال Draft ومفتوحاً.
 
 
 ## CI follow-up — Motion for React integration
 - PR #11: https://github.com/mohammaad2005123o-svg/study-daily-tasks/pull/11 (Draft; base is the existing motion-system development branch).
 - Run #564 / `47557041233` reached the existing drawer-scope test and failed because that test required a literal `<button>` tag. The implementation changed the element to `motion.button` while preserving its button semantics and callback; the stale test assertion was updated in commit `64129dfd582e4751d215d9a8343b7b53e5aa6c79`.
-- Run #565 / `47557170020` is currently in progress at dependency installation. Its unit tests, dependency audit, Vite build, Android build, APK verification and artifact upload have not yet completed.
+- Run #565 / `47557170020` أُلغي قبل اكتمال التحقق، ولا يُستخدم كدليل نجاح. التشغيل النهائي Run #567 / `47557397758` اكتمل بنجاح كما هو موثق أعلاه.
 - Vercel check currently reports the project's deployment build-rate limit; no Vercel deployment was attempted or published from this branch.
 - No APK, OTA, GitHub Release, production deployment, or merge has been made from this branch.
