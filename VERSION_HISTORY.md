@@ -480,3 +480,13 @@
 - Run #586 / `47560962959` passed all 46 tests, Vite build, Capacitor sync, signed Android build and APK signature/manifest checks for app code on SHA `d08d28902e23cd1eddebc275af6010955a496b91`, but that artifact remained 0.24.14 / 1003254.
 - Versioned run #587 / `47561244793` pending on commit `20244454ee3b2b90e587389f371d4f15f3ae68de`; no new 0.24.15 APK confirmed yet.
 - Not an official release; no OTA, GitHub Release, merge, Vercel production deployment or data/service change.
+
+
+## 0.24.16 — Motion 15 / direct workspace gesture QA candidate (غير منشور) | 2026-12-05
+- Web/package version: 0.24.16. Motion dependency pinned to 15.0.1 (React 18/19 peer compatibility from upstream manifest). Android versionName/versionCode await CI metadata verification.
+- Upstream review: https://github.com/motiondivision/motion/tree/main; latest inspected package manifest 15.0.1 and changelog 2026-12-04.
+- Replaced touchend-only Tasks/Focus switching with finger-tracked Pointer Events + MotionValue + velocity-aware spring transition. One moving content layer preserves direct manipulation through release and transition.
+- Reduced background rerenders: Pomodoro tick no longer updates React state while Tasks view is visible; displayed timer updates once per second while Focus is visible.
+- Respects reduced-motion setting and retains RTL drawer edge exclusion.
+- Draft PR #13: https://github.com/mohammaad2005123o-svg/study-daily-tasks/pull/13. CI run #590 / 47563049446 pending at the time of writing. Not an official release.
+- No physical-device/emulator QA or FPS evidence yet. No user data/service/package identity changes, OTA, GitHub Release, merge or production deployment.
