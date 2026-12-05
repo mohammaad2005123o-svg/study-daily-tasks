@@ -221,7 +221,6 @@ function readLocalData(key, fallback) {
 function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, setSoundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode }) {
   // حالة المصادقة والمستخدم
   const [tasksView, setTasksView] = useState('tasks');
-  const [workspaceDirection, setWorkspaceDirection] = useState(-1);
   const workspaceX = useMotionValue(0);
   const workspaceSwipeRef = useRef(null);
   const workspaceTransitionRef = useRef(false);
@@ -233,8 +232,16 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
     if (nextView === tasksViewRef.current || workspaceTransitionRef.current) return;
     workspaceTransitionRef.current = true;
     const sign = direction < 0 ? -1 : 1;
+    const reduceMotion = document.documentElement?.classList.contains('sdt-reduce-motion') || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    if (reduceMotion) {
+      tasksViewRef.current = nextView;
+      setTasksView(nextView);
+      workspaceX.set(0);
+      workspaceTransitionRef.current = false;
+      if (nextView === 'focus' && timerDeadlineRef.current) setSecondsLeft(Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000)));
+      return;
+    }
     const width = Math.max(320, document.documentElement?.clientWidth || window.innerWidth || 360);
-    setWorkspaceDirection(sign);
     if (nextView === 'focus' && timerDeadlineRef.current) {
       setSecondsLeft(Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000)));
     }
@@ -267,6 +274,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
     if (gesture.axis !== 'horizontal') return;
     if (!gesture.active) {
       gesture.active = true;
+      event.currentTarget.classList.add('is-workspace-dragging');
       try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
     }
     event.preventDefault();
@@ -282,6 +290,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
     const gesture = workspaceSwipeRef.current;
     if (!gesture || (event?.pointerId != null && gesture.pointerId !== event.pointerId)) return;
     workspaceSwipeRef.current = null;
+    event?.currentTarget?.classList.remove('is-workspace-dragging');
     if (cancelled || !gesture.active) { animate(workspaceX, 0, { type: 'spring', stiffness: 500, damping: 43 }); return; }
     const dx = (event?.clientX ?? gesture.lastX) - gesture.startX;
     const width = Math.max(320, document.documentElement?.clientWidth || window.innerWidth || 360);
