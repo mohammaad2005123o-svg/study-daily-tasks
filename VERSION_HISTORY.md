@@ -157,3 +157,16 @@
 - APK SHA-256: `03badc1d080cf4e6e6173ad3c993b0e43e33ab4c01c314406081bede0a600355`.
 - Artifact ID `15917375212`، مدة الاحتفاظ حتى 2027-01-04. لم ينشر GitHub Release ولم يتم OTA.
 - لا يوجد اختبار تثبيت على جهاز حقيقي أو محاكي حتى الآن.
+
+
+## 2026-12-05 | Android 0.24.3: فصل المهام والتركيز ومؤقت شاشة القفل
+- Version Name: `0.24.3`; Version Code: `1003243`; Package ID: `com.study.dailytasks`; minSdk 26; targetSdk 35.
+- Commit المصدر: `ae90404386d79602b1c6a967c2cec44f10d1d24a`; الفرع: `redesign/pharma-plus-product-rebuild-2026-12`.
+- GitHub Actions run #413 / ID `47484181873` اكتمل بنجاح.
+- APK SHA-256: `863668e0ff0bc0fdb778d2c3a93da92ffd333c1ae6114d358c16b340e8267a8a`.
+- Artifact ZIP ID: `15917621601`; SHA-256: `cbbf2378c7f6c0b14668e2a34df8769b2b45632ee04925ff59cda3f6a7a651e3`; الحجم: 8,297,113 bytes; الاحتفاظ حتى 2027-01-04.
+- تحقق CI من توقيع v2 وبصمة شهادة الإنتاج `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`، Package ID، DEX، min/target SDK، سلامة APK.
+- تم تنزيل artifact واستخراج APK محلياً والتحقق من ZIP الداخلي؛ كما تأكد وجود `TimerForegroundService` و`TimerLockScreenPlugin` داخل DEX.
+- بناء الويب، توليد Android، Capacitor Sync، بناء APK والتحقق والرفع: ناجحة.
+- لم يتم التثبيت أو الاختبار على هاتف/محاكي، لذلك عرض شاشة القفل والصوت الحقيقيان لم يتم إثباتهما ميدانياً.
+- لا GitHub Release عام، ولا OTA، ولا دمج إلى main/release، ولا نشر رسمي.
