@@ -600,6 +600,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
   // لا يغيّر هذا المسار بيانات Firebase ولا يقرأ إلا بيانات المستخدم المسجّل نفسه.
   useEffect(() => {
     if (!user || !db || !backupTasksReady || !backupSubjectsReady || !backupLogsReady) return;
+    // Do not send an all-empty snapshot: it cannot restore user data and may
+    // overwrite a useful same-day backup for this UID.
+    if (tasks.length === 0 && customSubjects.length === 0 && studyLogs.length === 0) return;
 
     const todayKey = new Date().toISOString().slice(0, 10);
     const storageKey = `sdt_supabase_backup_${user.uid}_${todayKey}`;
