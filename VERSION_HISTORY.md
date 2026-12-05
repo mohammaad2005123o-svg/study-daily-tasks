@@ -344,3 +344,18 @@
 - فحص محتوى APK أكد `appName: نبض الصيدلة` و`appId: com.study.dailytasks` وCapacitor updater version `0.24.10`.
 - نشر GitHub Release المباشر تم تخطيه، ونشر OTA تم تخطيه لكون الفرع غير إنتاجي. لا Vercel Production ولا إشعار FCM ولا دمج إلى فروع الإنتاج.
 - لا يوجد اختبار على هاتف حقيقي أو محاكي حتى الآن.
+
+
+## 0.24.11 — Welcome copy restoration and Android QA build | 2026-12-05
+- Development branch: `redesign/drawer-focus-ux-2026-12`.
+- App source commit used by the successful build: `f1852985172ac571a22236e4ce6b48d3b79d25d2`.
+- Web/package version: `0.24.11`; Capacitor updater baseline: `0.24.11`.
+- Android versionName: `0.24.11`; versionCode: `1003251`; Package ID: `com.study.dailytasks`; minSdk 26; targetSdk 35.
+- Restored the specified welcome message and «ابدأ بتنظيم يومك» primary CTA. Added a source-level regression test for the welcome copy and single home entry into Tasks/Focus.
+- GitHub Actions run #511 / `47547947323` succeeded; PR run #513 / `47547986281` succeeded.
+- APK Artifact ID: `15944482225`; ZIP SHA-256: `6298a3c952de4810103c1a35f906c01f97f5c612911bba92e6f10359d39633ff`.
+- Extracted APK SHA-256: `66078c8b91537ad72cc317bff0c197a40041e83db8dd272c8ef00c74c1b2d583`; size 8,946,845 bytes.
+- APK v2 signature verified with pinned production signer certificate SHA-256 `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- Source artifact ID: `15944058074`; corrected local source archive: `PharmaPlus-0.24.11_FULL_SOURCE.zip`.
+- No official release, OTA, production deployment, merge, Firebase/Supabase data migration, or mass notification was performed.
+- Physical-device/emulator QA remains outstanding.
