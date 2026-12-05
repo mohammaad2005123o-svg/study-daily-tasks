@@ -244,3 +244,18 @@
 - تحديث اختبارات تفضيلات التطبيق لتغطية القيم الافتراضية والحفظ والحدود.
 - Web Version وOTA config: `0.24.8`. Android versionCode المستهدف: `1003248`، بانتظار إثبات CI.
 - لم يتم نشر OTA أو GitHub Release أو الدمج إلى فروع الإنتاج.
+
+
+## نتيجة التحقق من Android 0.24.8 | 2026-12-05
+- GitHub Actions run ID: `47498430825`، run #475، الفرع `redesign/holistic-ui-motion-audio-2026-12`، commit المصدر `3a131d49237bac27a0018314bbe9f847a7798c33`.
+- النتيجة: Success؛ اكتملت اختبارات الوحدة، وفحوص UID/Firestore wiring وPush API، وتدقيق الاعتماديات، وبناء Vite، ومزامنة Capacitor، وبناء APK الموقّع والتحقق من التوافق والتوقيع ورفع Artifact.
+- Artifact: `study_ByOrabi-APK`، ID `15923986132`، الحجم 8,304,259 bytes، SHA-256 لأرشيف Artifact: `d1988bb533b34a311f5a73e422c27c1ffe3ada2dbdaa03a2de8d73198c661d61`، صالح حتى 2027-01-04.
+- الإصدار الذي استهدفه Workflow: Android versionName `0.24.8` وversionCode `1003248` وفق معادلة Workflow؛ Package ID المعروف `com.study.dailytasks`. لا ندوّن هذه القيم كتحقق مستقل من manifest إلا بقدر ما تؤكده خطوة APK verification في CI؛ لم يتم استخراج APK محلياً في هذه الجلسة.
+- خطوة نشر GitHub Release تم تخطيها على فرع التطوير. لا OTA ولا نشر إنتاجي ولا دمج إلى main/release.
+- لم يتم تثبيت APK على هاتف أو محاكي، ولم يتم اختبار الخدمات الحية أو الأذونات ميدانياً.
+- رابط CI: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47498430825
+
+## 0.24.8 — توحيد ألوان مساحة العمل (تطوير بعد بناء APK)
+- Commit: `3491e8fb534df152163ff492dd0fe5def6097518`.
+- تم توحيد ألوان مساحة العمل V2 إلى بنفسجي رئيسي، بنفسجي فاتح، أخضر، وذهبي، مع الحفاظ على ألوان الخلفيات والثيم الداكن والتباين الوظيفي.
+- هذا التغيير أحدث من APK في run `47498430825`، لذلك لا يحتويه ذلك الـAPK. يلزم CI جديد قبل اعتماد APK يضم هذا التغيير.
