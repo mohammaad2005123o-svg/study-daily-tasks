@@ -217,7 +217,7 @@ function readLocalData(key, fallback) {
   }
 }
 
-function TasksApp({ darkMode, setDarkMode, onBack, onOpenMenu, soundChoices, soundEnabled, setSoundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode }) {
+function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, setSoundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode }) {
   // حالة المصادقة والمستخدم
   const [tasksView, setTasksView] = useState('tasks');
   const [taskListMode, setTaskListMode] = useState('day');
@@ -1127,7 +1127,6 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenMenu, soundChoices, sou
             </div>
 
             <button type="button" onClick={onBack} aria-label="العودة إلى الشاشة الرئيسية" title="رجوع" className={`sdt-glass-control sdt-back-control ${darkMode ? "sdt-glass-control-dark" : "sdt-glass-control-light"}`}><ChevronRight className="h-5 w-5" /></button>
-            <button type="button" onClick={onOpenMenu} aria-label="فتح القائمة الجانبية" title="القائمة الرئيسية" className={`sdt-glass-control sdt-menu-trigger ${darkMode ? "sdt-glass-control-dark" : "sdt-glass-control-light"}`}><Menu className="h-5 w-5" /></button>
 
             {/* زر تبديل الوضع الفاتح / الداكن */}
             <button
@@ -1745,6 +1744,7 @@ function App() {
     CapacitorApp.addListener('backButton', onNativeBack).then(handle => { listener = handle; }).catch(() => {});
     return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
   }, []);
+  useEffect(() => { if (section !== 'home') setShowHomeDrawer(false); }, [section]);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
   const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; await initializeRemotePushNotifications(true); } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
   return (
@@ -1785,15 +1785,15 @@ function App() {
           <p className={`mt-auto pt-12 text-xs tracking-wide ${darkMode?"text-slate-400":"text-slate-500"}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
         </main>
       )}
-      {setupDone && section === 'tasks' && <div key="tasks-page" className="sdt-page-enter"><TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenMenu={() => setShowHomeDrawer(true)} soundChoices={soundChoices} soundEnabled={appPreferences.soundEnabled} setSoundEnabled={enabled => updateAppPreferences({ soundEnabled: enabled })} clockSoundEnabled={appPreferences.clockSoundEnabled} clockSoundVolume={appPreferences.clockSoundVolume} clockSoundMode={appPreferences.clockSoundMode} /></div>}
+      {setupDone && section === 'tasks' && <div key="tasks-page" className="sdt-page-enter"><TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} soundChoices={soundChoices} soundEnabled={appPreferences.soundEnabled} setSoundEnabled={enabled => updateAppPreferences({ soundEnabled: enabled })} clockSoundEnabled={appPreferences.clockSoundEnabled} clockSoundVolume={appPreferences.clockSoundVolume} clockSoundMode={appPreferences.clockSoundMode} /></div>}
       {setupDone && section === 'pharmacy' && (
         <div key="pharmacy-page" className="sdt-page-enter">
           <Suspense fallback={<main dir="rtl" className={`grid min-h-screen place-items-center ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}><p className="text-sm font-bold">جارٍ فتح المكتبة الصيدلانية...</p></main>}>
-            <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenMenu={() => setShowHomeDrawer(true)} />
+            <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} />
           </Suspense>
         </div>
       )}
-      {setupDone && <NavigationDrawer open={showHomeDrawer} onOpenChange={setShowHomeDrawer} active={setupDone} darkMode={darkMode} unreadNotificationCount={unreadNotificationCount} hasUpdate={!!(updateInfo?.available || apkUpdateInfo?.available)} onNavigate={navigate} onNotifications={() => setShowNotificationCenter(true)} onUpdates={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} onSettings={() => { setAppSettingsMode('all'); setShowAppSettings(true); }} />}
+      {setupDone && <NavigationDrawer open={showHomeDrawer && section === 'home'} onOpenChange={setShowHomeDrawer} active={setupDone && section === 'home'} darkMode={darkMode} unreadNotificationCount={unreadNotificationCount} hasUpdate={!!(updateInfo?.available || apkUpdateInfo?.available)} onNavigate={navigate} onNotifications={() => setShowNotificationCenter(true)} onUpdates={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} onSettings={() => { setAppSettingsMode('all'); setShowAppSettings(true); }} />}
       {showNotificationCenter && <Suspense fallback={<div className="fixed inset-0 z-[220] grid place-items-center bg-slate-950/60 text-white">جارٍ فتح مركز الإشعارات...</div>}><NotificationCenter darkMode={darkMode} onClose={() => setShowNotificationCenter(false)} onUnreadCountChange={setUnreadNotificationCount} /></Suspense>}
       {showAppSettings && <Suspense fallback={<div className="fixed inset-0 z-[200] grid place-items-center bg-slate-950/35" role="status"><div className="rounded-2xl bg-white px-5 py-4 text-sm font-bold text-slate-800 shadow-xl">جارٍ فتح الإعدادات...</div></div>}><AppSettings darkMode={darkMode} mode={appSettingsMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} updateInfo={updateInfo} onUpdateInfo={setUpdateInfo} onApkUpdateInfo={setApkUpdateInfo} themeMode={appPreferences.themeMode} onThemeModeChange={themeMode => updateAppPreferences({ themeMode })} appPreferences={appPreferences} onUpdatePreferences={updateAppPreferences} /></Suspense>}
       {showInstallConsent && setupDone && <div className="fixed inset-0 z-[180] grid place-items-center bg-slate-950/75 p-5 backdrop-blur-sm"><section dir="rtl" role="dialog" aria-modal="true" aria-labelledby="apk-consent-title" className={`w-full max-w-md rounded-3xl border p-6 shadow-2xl ${darkMode ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`}><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-600"><DownloadCloud className="h-7 w-7"/></div><h2 id="apk-consent-title" className="mt-4 text-center text-lg font-black">السماح بتحديث التطبيق</h2><p className="mt-3 text-center text-xs leading-7 opacity-75">يمكن للتطبيق تنزيل تحديثات APK الرسمية. لتشغيل مُثبّت Android بعد التنزيل، يحتاج النظام إلى إذنك للسماح بتثبيت التطبيقات من هذا المصدر. لن يتم التثبيت دون تأكيدك داخل Android.</p><div className="mt-5 grid grid-cols-2 gap-2"><button type="button" disabled={installConsentBusy} onClick={acceptInstallConsent} className="min-h-12 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white disabled:opacity-50">{installConsentBusy ? 'جارٍ فتح الإعداد...' : 'قبول وفتح الإعداد'}</button><button type="button" onClick={declineInstallConsent} className={`min-h-12 rounded-xl border px-3 text-xs font-bold ${darkMode ? 'border-slate-600' : 'border-slate-300'}`}>رفض الآن</button></div><p className="mt-3 text-center text-[10px] leading-5 opacity-50">يمكنك تغيير القرار لاحقاً من شاشة تحديث التطبيق. رفض الإذن لا يوقف استخدام التطبيق أو تحديثات OTA.</p></section></div>}
