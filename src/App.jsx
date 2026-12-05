@@ -497,7 +497,13 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         if (!response.ok || result.ok !== true) {
           throw new Error(result.error || `Backup request failed (${response.status})`);
         }
-        localStorage.setItem(storageKey, 'done');
+        const hasBackupData = tasks.length > 0 || customSubjects.length > 0 || studyLogs.length > 0;
+        if (hasBackupData) {
+          localStorage.setItem(storageKey, 'done');
+        } else {
+          // An empty first snapshot must not block a retry after the user adds data today.
+          backupAttemptRef.current = '';
+        }
         console.info('Daily Supabase backup completed:', result.itemCounts);
       } catch (error) {
         backupAttemptRef.current = '';
