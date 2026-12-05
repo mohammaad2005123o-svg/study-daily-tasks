@@ -2,6 +2,18 @@ const PAGE_SELECTOR = '.sdt-page-enter, [data-motion-page]';
 const LIST_SELECTOR = '.sdt-v2-task-row, .sdt-board-task, .sdt-task-card';
 const POPUP_SELECTOR = '.sdt-task-editor, [role="tooltip"], [role="listbox"]';
 
+function readMotionValue(token, fallback) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  if (!value) return fallback;
+  if (value.endsWith('ms')) return Number.parseFloat(value);
+  if (value.endsWith('s')) return Number.parseFloat(value) * 1000;
+  return fallback;
+}
+
+function readMotionEasing(token, fallback) {
+  return getComputedStyle(document.documentElement).getPropertyValue(token).trim() || fallback;
+}
+
 function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
 }
@@ -15,10 +27,10 @@ function animateElement(element, kind, index = 0) {
 
   element.dataset.motionAnimated = 'true';
   const options = kind === 'page'
-    ? { duration: 300, easing: 'ease-in-out', fill: 'both' }
+    ? { duration: readMotionValue('--motion-page-duration', 300), easing: readMotionEasing('--motion-page-ease', 'ease-in-out'), fill: 'both' }
     : kind === 'list'
-      ? { duration: 300, delay: Math.min(index, 7) * 45, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
-      : { duration: 250, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' };
+      ? { duration: readMotionValue('--motion-list-duration', 300), delay: Math.min(index, 7) * readMotionValue('--motion-list-stagger', 45), easing: readMotionEasing('--motion-modal-enter-ease', 'cubic-bezier(0.16, 1, 0.3, 1)'), fill: 'both' }
+      : { duration: readMotionValue('--motion-modal-enter-duration', 250), easing: readMotionEasing('--motion-modal-enter-ease', 'cubic-bezier(0.16, 1, 0.3, 1)'), fill: 'both' };
   const frames = kind === 'page'
     ? [{ opacity: 0, transform: 'translate3d(8px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }]
     : kind === 'list'

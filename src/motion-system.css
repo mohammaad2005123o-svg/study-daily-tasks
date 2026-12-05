@@ -9,6 +9,8 @@
   --motion-drawer-enter-duration: 350ms;
   --motion-drawer-exit-duration: 250ms;
   --motion-drawer-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-drawer-opacity-enter-duration: 300ms;
+  --motion-drawer-opacity-exit-duration: 200ms;
   --motion-page-duration: 300ms;
   --motion-page-ease: ease-in-out;
   --motion-list-duration: 300ms;
