@@ -8,8 +8,8 @@ import {
 } from 'lucide-react';
 
 /**
- * RTL drawer with real edge-open and drag-to-close gestures.
- * In RTL the drawer is anchored to the right: swipe left from the right edge
+ * RTL drawer with right-half-open and drag-to-close gestures.
+ * In RTL the drawer is anchored to the right: swipe left from the right half
  * to open, and swipe right on the panel to close.
  */
 export default function NavigationDrawer({
@@ -78,12 +78,12 @@ export default function NavigationDrawer({
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!open) {
-        // In RTL, only a deliberate gesture beginning at the right screen edge
-        // may open the drawer. This keeps ordinary horizontal content gestures
-        // from being intercepted across the rest of the home screen.
+        // In RTL, only a deliberate gesture beginning in the right screen half
+        // may open the drawer. Ignore interactive controls so taps and drags
+        // on buttons, links and form controls retain their native behavior.
         const rightHalfStart = (window.innerWidth || 360) * 0.5;
         if (event.clientX < rightHalfStart) return;
-        if (target?.closest('input,textarea,select,[contenteditable="true"],[data-no-drawer-swipe],[data-drawer-panel],.sdt-v2-scope-rail,[data-horizontal-scroll]')) return;
+        if (target?.closest('button,a,input,textarea,select,label,[role="button"],[role="link"],[role="switch"],[role="checkbox"],[role="radio"],[contenteditable="true"],[data-no-drawer-swipe],[data-drawer-panel],.sdt-v2-scope-rail,[data-horizontal-scroll]')) return;
         gestureRef.current = { mode: 'open', x: event.clientX, y: event.clientY, axis: null, pointerId: event.pointerId, startedAt: Date.now(), activated: false };
         panelX.stop(); panelOpacity.stop();
         panelX.set(widthRef.current); panelOpacity.set(0);
