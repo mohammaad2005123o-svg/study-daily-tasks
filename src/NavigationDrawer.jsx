@@ -76,8 +76,8 @@ export default function NavigationDrawer({
       const horizontal = g.axis === 'horizontal' || Math.abs(dx) > Math.abs(dy) * 1.12;
       const threshold = Math.max(48, Math.min(64, widthRef.current * 0.16));
       const elapsed = Math.max(1, Date.now() - g.startedAt);
-      const fastOpen = g.mode === 'open' && dx <= -42 && dx / elapsed <= -0.55 && horizontal;
-      const shouldOpen = horizontal && g.mode === 'open' && (shouldOpenRtlDrawer(dx, dy, threshold) || fastOpen);
+      const velocity = dx / elapsed;
+      const shouldOpen = horizontal && g.mode === 'open' && shouldOpenRtlDrawer(dx, dy, threshold, velocity);
       const shouldClose = horizontal && g.mode === 'close' && shouldCloseRtlDrawer(dx, dy, Math.max(58, widthRef.current * 0.18));
       if (shouldOpen) {
         suppressClickRef.current = true;
