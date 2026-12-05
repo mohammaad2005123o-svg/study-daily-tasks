@@ -112,7 +112,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       <section className={`rounded-2xl border p-5 text-right ${field}`}>
         <div className="flex items-center gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-indigo-500/10 text-indigo-500"><DownloadCloud className="h-6 w-6"/></div>
-          <div className="min-w-0 flex-1"><h3 className="text-base font-black">Study Pharma</h3><p className="mt-1 text-[11px] opacity-60">تحديثات التطبيق الأصلية وملفات APK</p></div>
+          <div className="min-w-0 flex-1"><h3 className="text-base font-black">STADY PHARMA</h3><p className="mt-1 text-[11px] opacity-60">تحديثات التطبيق الأصلية وملفات APK</p></div>
           <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-600">Android</span>
         </div>
         <div className="mt-4 rounded-xl border border-indigo-500/15 bg-indigo-500/5 p-3">
@@ -176,7 +176,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       </section>
       <section className="mb-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold"><Info className="h-4 w-4 text-indigo-500"/> معلومات التطبيق</h3>
-        <div className={"rounded-2xl border p-4 " + field}><div className="flex items-center justify-between text-xs"><span className="opacity-60">اسم التطبيق</span><b>Study Pharma</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">الإصدار</span><b>1.3.12</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">معرّف الحزمة</span><b dir="ltr" className="text-[10px]">com.study.dailytasks</b></div></div>
+        <div className={"rounded-2xl border p-4 " + field}><div className="flex items-center justify-between text-xs"><span className="opacity-60">اسم التطبيق</span><b>STADY PHARMA</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">الإصدار</span><b>1.3.12</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">معرّف الحزمة</span><b dir="ltr" className="text-[10px]">com.study.dailytasks</b></div></div>
       </section>
       <div className="mt-5 flex items-center justify-between rounded-xl bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-300"><span className="flex items-center gap-2"><Check className="h-4 w-4"/> تُحفظ تفضيلات الأصوات على هذا الجهاز</span></div>
       <button onClick={()=>{stopStudySound();onClose();}} className="mt-4 min-h-12 w-full rounded-xl bg-indigo-600 font-bold text-white">حفظ وإغلاق</button>
