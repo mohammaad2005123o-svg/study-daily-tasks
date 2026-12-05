@@ -575,3 +575,15 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Source artifact ID `15948694017`; artifact digest SHA-256 `89dfbecd1f08d8fb57aa86eddfcc2f015482848f599ac6a8499ac888fb0c8527`; inner source ZIP SHA-256 `591a2f5a7cbb1642fd55b25364cd0ab3fd924503d46712197d1a0f4022fc3d66`.
 - Artifacts were downloaded and ZIP integrity checked locally. This confirms CI APK packaging/signature checks, not installation or interaction on a physical device/emulator. No FPS claim is made.
 - Run #573 did not publish a GitHub Release/OTA: the workflow's release step was skipped on this development branch. PR #11 remains Draft/unmerged. The run's app code is commit `1369f174...`; subsequent branch commits only update project documentation/PR description.
+
+
+## App-wide touch/performance optimization — active QA (2026-12-05)
+- Development branch: `feature/app-wide-performance-optimization-2026-12`; Draft PR #12: https://github.com/mohammaad2005123o-svg/study-daily-tasks/pull/12 (base: existing Motion for React branch).
+- Root cause found in drawer: the old pointermove handler called React `setState` on every move event, causing repeated component renders during finger tracking. Replaced drag position/opacity with MotionValues; React state is now changed only at horizontal-gesture activation and completion. Gesture direction, RTL thresholds, click suppression, drawer scope, focus handling and navigation callbacks are retained.
+- Removed unnecessary staggered motion from drawer links, reduced touch-path blur/filter work, removed global button/icon transform animations, changed common touch feedback to short opacity feedback, removed task-card layout measurement/stagger, shortened Tasks/Focus transition and removed `AnimatePresence mode="wait"`.
+- Passed app-level reduced-motion preference into the drawer's imperative MotionValue animation. Reduced touch-path blur in workspace overlays and controls.
+- Local complete Node test suite on the corresponding corrected source snapshot: 44/44 passed. This is a source/unit-test result, not device FPS evidence.
+- GitHub Actions run #580 / `47560359997` on code commit `f61c6d4d8baeaf6510781dcdac3abca1d4b90514`: test suite, dependency audit, question/PDF validators, Vite build, Capacitor generation/sync and native setup passed; Gradle signed APK build and signature/manifest verification were still running at last inspection.
+- A prior run #574 failed because the newly added test used an incorrectly escaped regular expression; the test was corrected to count occurrences using string splitting. No application build was performed in that failed run.
+- No versionName/versionCode, Package ID, Firebase/Supabase services, identities, user data, backup schemas, secrets or production settings were changed. No OTA, Release, merge or production deployment.
+- No physical-device/emulator test or measured FPS/frame-time profile has been completed. Full-app smoothness remains unproven until real-device QA; this branch is a performance correction candidate, not an official release.
