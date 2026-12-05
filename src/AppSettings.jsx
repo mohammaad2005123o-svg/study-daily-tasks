@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Volume2, Sun, Moon, Check, RefreshCw, DownloadCloud, Palette, Bell, Accessibility, Info, Database, Type, VolumeX, RotateCcw, Monitor, ShieldCheck } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications } from './study-notifications';
@@ -8,16 +9,16 @@ import { checkLatestApkUpdate, downloadFullApkUpdate, getApkInstallPermission, r
 
 const CATALOG = [
   { key: 'tap', title: 'نقرات الواجهة', detail: 'ضغط الأزرار والتنقل', options: [
-    ['soft-click','نقرة ناعمة'],['digital-tick','نبضة رقمية'],['crystal-tap','لمسة بلورية']
+    ['soft-click','نقرة ناعمة'],['digital-tick','نبضة رقمية'],['crystal-tap','لمسة بلورية'],['sonar-tap','سونار قصير'],['soft-pulse','نبضة لطيفة']
   ]},
   { key: 'task', title: 'إنجاز المهام', detail: 'عند إكمال مهمة', options: [
-    ['success-bright','نجاح مشرق'],['marimba','ماريمبا هادئة'],['crystal-success','رنين بلوري']
+    ['success-bright','نجاح مشرق'],['marimba','ماريمبا'],['crystal-success','رنين بلوري'],['triumph','انتصار'],['victory-bells','أجراس الإنجاز']
   ]},
   { key: 'focus', title: 'انتهاء جلسة التركيز', detail: 'عند انتهاء مؤقت التركيز', options: [
-    ['focus-bell','جرس التركيز'],['ascending','نغمة صاعدة'],['soft-bell','جرس ناعم']
+    ['focus-bell','جرس التركيز'],['ascending','نغمة صاعدة'],['soft-bell','جرس ناعم'],['grand-bell','جرس احتفالي طويل'],['long-ascending','تصاعد ممتد']
   ]},
   { key: 'reminder', title: 'التذكيرات والاستراحة', detail: 'بداية الاستراحة ونهايتها', options: [
-    ['soft-ping','تنبيه هادئ'],['double-chime','رنين مزدوج'],['pulse','نبضة تنبيه']
+    ['soft-ping','تنبيه هادئ'],['double-chime','رنين مزدوج'],['pulse','نبضة تنبيه'],['urgent-alert','تنبيه قوي متتابع'],['deep-chime','رنين عميق']
   ]},
 ];
 
@@ -27,6 +28,7 @@ function getStorageUsage() {
 }
 
 export default function AppSettings({ darkMode, onClose, soundChoices, setSoundChoices, updateInfo, onUpdateInfo, onApkUpdateInfo = () => {}, mode = 'all', themeMode = 'light', onThemeModeChange = () => {}, appPreferences = { fontScale: 1, reducedMotion: false, soundEnabled: true }, onUpdatePreferences = () => {} }) {
+  const [appVersion, setAppVersion] = React.useState(import.meta.env.VITE_APP_VERSION || 'غير محدد');
   const [permissionStatus, setPermissionStatus] = React.useState('جارٍ التحقق...');
   const [permissionBusy, setPermissionBusy] = React.useState(false);
   const [storageUsage, setStorageUsage] = React.useState('');
@@ -61,6 +63,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
     } catch { setPermissionStatus('تعذّر قراءة حالة الإذن'); }
   }, []);
   React.useEffect(() => { refreshPermissionStatus(); setStorageUsage(getStorageUsage()); }, [refreshPermissionStatus]);
+  React.useEffect(() => { let active = true; if (Capacitor.isNativePlatform()) CapacitorApp.getInfo().then(info => { if (active && info?.version) setAppVersion(info.version); }).catch(() => {}); return () => { active = false; }; }, []);
   const requestPermissions = async () => { setPermissionBusy(true); try { const permission = await requestStudyNotificationPermission(); if (permission === 'granted') await initializeRemotePushNotifications(true); await refreshPermissionStatus(); } finally { setPermissionBusy(false); } };
   const allowApkInstall = async () => {
     setUpdateBusy(true);
@@ -176,7 +179,7 @@ export default function AppSettings({ darkMode, onClose, soundChoices, setSoundC
       </section>
       <section className="mb-5">
         <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold"><Info className="h-4 w-4 text-indigo-500"/> معلومات التطبيق</h3>
-        <div className={"rounded-2xl border p-4 " + field}><div className="flex items-center justify-between text-xs"><span className="opacity-60">اسم التطبيق</span><b>STADY PHARMA</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">الإصدار</span><b>1.3.12</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">معرّف الحزمة</span><b dir="ltr" className="text-[10px]">com.study.dailytasks</b></div></div>
+        <div className={"rounded-2xl border p-4 " + field}><div className="flex items-center justify-between text-xs"><span className="opacity-60">اسم التطبيق</span><b>STADY PHARMA</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">الإصدار</span><b dir="ltr">{appVersion}</b></div><div className="mt-3 flex items-center justify-between text-xs"><span className="opacity-60">معرّف الحزمة</span><b dir="ltr" className="text-[10px]">com.study.dailytasks</b></div></div>
       </section>
       <div className="mt-5 flex items-center justify-between rounded-xl bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-300"><span className="flex items-center gap-2"><Check className="h-4 w-4"/> تُحفظ تفضيلات الأصوات على هذا الجهاز</span></div>
       <button onClick={()=>{stopStudySound();onClose();}} className="mt-4 min-h-12 w-full rounded-xl bg-indigo-600 font-bold text-white">حفظ وإغلاق</button>
