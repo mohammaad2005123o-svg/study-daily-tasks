@@ -385,3 +385,28 @@
 - تحسين حركة الدخول والخروج: إبقاء اللوحة مركبة خلال مدة الخروج، انتقال GPU عبر translate3d وopacity وscale بمنحنى easing ناعم، مع تأخير متدرج لعناصر القائمة ودعم prefers-reduced-motion.
 - لم تتغير وظائف عناصر القائمة أو نطاق السحب أو خدمات Firebase/Supabase أو بيانات المستخدمين.
 - الاختبارات والبناء الجديد قيد CI؛ لا APK جديد معتمد حتى نجاح التحقق. لا OTA أو GitHub Release أو دمج/نشر رسمي.
+
+
+## 0.24.14 — نظام الحركة الشامل للواجهة | 2026-12-05
+- فرع التطوير: `feature/global-motion-system-2026-12`، مبني على مرشح القائمة الجانبية `0.24.13`.
+- إضافة متغيرات CSS مركزية لأزمنة micro-interactions والنوافذ والقائمة الجانبية والصفحات والبطاقات المتتالية.
+- توحيد التفاعل الدقيق إلى 180ms مع ease-out وتصغير الضغط إلى scale(0.96).
+- ضبط القائمة الجانبية إلى 350ms للفتح و250ms للإغلاق، مع easing المحدد ودعم السحب الحالي.
+- إضافة حركات ظهور للنوافذ المنبثقة والتلميحات والقوائم، وانتقالات الصفحات، وظهور متتابع للبطاقات بفارق 45ms.
+- إضافة Web Animations API عبر مراقب DOM واحد يقرأ مدد الحركة والفواصل من متغيرات CSS المركزية، دون مكتبات خارجية، وتحريك transform/opacity فقط.
+- احترام prefers-reduced-motion في CSS وJavaScript. لم تُنفذ بعد اختبارات البناء أو Android أو الجهاز الفعلي عند تسجيل هذا التغيير.
+- لا تغييرات على بيانات Firebase/Supabase أو Package ID أو مفاتيح الإنتاج أو إعدادات الخدمات.
+- لا OTA أو نشر رسمي أو دمج إلى main/release.
+
+
+## 0.24.14 — نظام الحركة الشامل | تحقق Android مكتمل — 2026-12-05
+- الفرع: `feature/global-motion-system-2026-12`؛ commit المبني: `0d573ddf2032d69076c9d036618e122ba2d98982`؛ PR #10 ما زال Draft ومفتوحاً وغير مدموج.
+- GitHub Actions run #559 / ID `47555420505`: نجاح كامل؛ الاختبارات الكاملة، تدقيق الاعتماديات، Vite build، Capacitor sync، Gradle release build، التحقق من APK، ورفع APK وأرشيف المصدر جميعها نجحت.
+- Web/package version وAndroid versionName: `0.24.14`؛ Android versionCode: `1003254`؛ Package ID: `com.study.dailytasks`؛ minSdk 26 وtargetSdk 35 وفق فحوص سير العمل.
+- APK Artifact ID `15947329135`؛ الحجم المضغوط 8,308,751 bytes؛ SHA-256 للأرشيف `cbf3162a3d05d383a7561f82e74385c576fc1c93a3ac4b65a9cf622fccf045fc`.
+- APK المستخرج `app-release.apk`: 8,949,257 bytes؛ SHA-256 `44ed83c9fda029256fd1ef2f3cc97595443aacea91d45394be690eb3e0551364`.
+- توقيع APK Signature Scheme v2 ناجح، ومطابقة بصمة شهادة التوقيع الإنتاجية المثبتة `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`. تحقق CI من Package ID وversionName وversionCode وDEX وSDK range وسلامة الأرشيف.
+- Source Artifact ID `15947428358`؛ ZIP الخارجي SHA-256 `721326e5745637908c7c55933fa7e0c615fc39c7b299773d196b767be9d0b97`; يحتوي أرشيف المصدر الداخلي 92 ملفاً.
+- لا يوجد نشر OTA أو GitHub Release أو Vercel production أو دمج إلى main/release. خطوة النشر المباشر تخطّيت على فرع التطوير. لم تتغير بيانات Firebase/Supabase أو Package ID أو مفاتيح الإنتاج.
+- لم يتم تثبيت APK على محاكي أو هاتف فعلي؛ لا يمكن تأكيد سلاسة 60fps أو الأداء اللمسي ميدانياً حتى إجراء اختبار جهاز.
+- CI: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47555420505

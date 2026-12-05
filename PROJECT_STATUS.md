@@ -502,3 +502,24 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - بقي backdrop شفافاً تماماً بلا تعتيم أو blur، واقتصر الزجاج على حاويات الأيقونات.
 - إصدار المرشح: `0.24.13`؛ versionCode المتوقع `1003253`، بانتظار إثبات CI وAPK.
 - لا تغييرات في Firebase أو Supabase أو البيانات أو Package ID. لا نشر OTA أو دمج أو نشر رسمي.
+
+
+## Global UI motion system — 0.24.14 candidate
+- Branch: `feature/global-motion-system-2026-12`; based on verified drawer candidate commit `e9e241b314434505794f7feece0fb85115f4d39e`.
+- Added centralized motion tokens and a dependency-free Web Animations API observer for page, list/card, and popup entrances.
+- CSS micro-interactions use 180ms ease-out and scale(.96); drawer timing is 350ms open / 250ms close; page transitions 300ms; list/card entrance 300ms with 45ms stagger.
+- CSS and WAAPI both respect `prefers-reduced-motion`; WAAPI durations, stagger delays and easing are read from centralized CSS variables; animated properties are restricted to transform and opacity in the new motion layer.
+- Candidate package version: 0.24.14. Build and test evidence pending.
+- No OTA, production deployment, merge, Firebase/Supabase data change, or native package identity change.
+
+
+## الحالة الحالية — Android 0.24.14 | 2026-12-05
+- آخر بناء ناجح: GitHub Actions run #559 / `47555420505` على commit `0d573ddf2032d69076c9d036618e122ba2d98982` في `feature/global-motion-system-2026-12`.
+- Android: versionName `0.24.14`، versionCode `1003254`، Package ID `com.study.dailytasks`، minSdk 26، targetSdk 35.
+- APK Artifact ID `15947329135`; APK SHA-256 `44ed83c9fda029256fd1ef2f3cc97595443aacea91d45394be690eb3e0551364`; توقيع v2 وبصمة شهادة الإنتاج تم التحقق منهما في CI.
+- Source Artifact ID `15947428358`; أرشيف المصدر المستخرج يحتوي 92 ملفاً.
+- نجحت اختبارات Node الكاملة، فحوص Firestore UID ownership وPush API، تدقيق الاعتماديات، فحوص ملفات المحتوى، Vite production build، Capacitor sync، Gradle release build، APK manifest/DEX/SDK/signature، ورفع artifact.
+- PR #10: https://github.com/mohammaad2005123o-svg/study-daily-tasks/pull/10 — مفتوح كـ Draft وغير مدموج. PR #8 الأساس لم يدمج أيضاً.
+- لم يتم نشر OTA أو GitHub Release أو Vercel production أو إشعارات FCM. لم تتغير خدمات Firebase/Supabase أو بيانات المستخدمين أو Package ID.
+- المتبقي: اختبار تثبيت وتشغيل على هاتف Android فعلي، والتحقق من التفاعلات والحركة عملياً. لا يوجد قياس FPS فعلي ولا ادعاء بتحقيق 60fps.
+- ملاحظة مراجعة: motion runtime يستهدف عناصر الصفحات والبطاقات والـtooltips/listboxes عبر selectors موجودة في المصدر؛ التغطية البصرية والسلوكية لكل شاشة تحتاج QA يدوي قبل إعلان اكتمال جميع الانتقالات.

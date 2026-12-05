@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
 const fieldClass = (darkMode) =>
@@ -23,7 +23,22 @@ export default function TaskEditor({
   showSubjectSuggestions,
   setShowSubjectSuggestions,
 }) {
-  if (!isOpen) return null;
+  const [isMounted, setIsMounted] = useState(isOpen);
+  const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setIsMounted(true);
+      setIsClosing(false);
+      return undefined;
+    }
+    if (!isMounted) return undefined;
+    setIsClosing(true);
+    const timer = window.setTimeout(() => setIsMounted(false), window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 0 : 200);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, isMounted]);
+
+  if (!isMounted) return null;
 
   const titleSuggestions = (() => {
     const query = taskTitleQuery.trim().toLocaleLowerCase('ar');
@@ -43,12 +58,12 @@ export default function TaskEditor({
   })();
 
   return (
-    <div className="sdt-task-editor-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="presentation">
+    <div className={`sdt-task-editor-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm ${isClosing ? "is-closing" : ""}`} role="presentation" aria-hidden={isClosing} inert={isClosing}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="sdt-task-editor-title"
-        className={`sdt-task-editor animate-fade-up w-full max-w-lg rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${darkMode
+        className={`sdt-task-editor ${isClosing ? "is-closing" : ""} animate-fade-up w-full max-w-lg rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${darkMode
           ? 'bg-slate-900 border-slate-800 text-slate-100'
           : 'bg-white border-slate-200 text-slate-900'}`}
       >
