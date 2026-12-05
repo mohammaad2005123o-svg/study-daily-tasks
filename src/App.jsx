@@ -625,6 +625,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         );
       } catch (err) {
         console.error('Error adding subject:', err);
+        setSyncError('تعذر حفظ المادة في السحابة. تحقق من الاتصال ثم حاول مجدداً.');
+        showToast('فشل حفظ المادة في Firebase؛ لم نؤكد إضافتها.', 'error');
+        return;
       }
     } else {
       setCustomSubjects((prev) => [...prev, subjectObj]);
@@ -653,10 +656,20 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         name: typedSubject,
         color: SUBJECT_COLOR_PALETTE[customSubjects.length % SUBJECT_COLOR_PALETTE.length],
       };
-      setCustomSubjects((prev) => [...prev, resolvedSubject]);
       if (user && db) {
-        setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id), resolvedSubject)
-          .catch((error) => console.error('Could not save custom category:', error));
+        try {
+          await setDoc(
+            doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id),
+            resolvedSubject
+          );
+        } catch (error) {
+          console.error('Could not save custom category:', error);
+          setSyncError('تعذر حفظ المادة الجديدة في السحابة.');
+          showToast('فشل حفظ المادة الجديدة في Firebase؛ لم نؤكد إضافتها.', 'error');
+          return;
+        }
+      } else {
+        setCustomSubjects((prev) => [...prev, resolvedSubject]);
       }
     }
     const payload = {
@@ -727,6 +740,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         );
       } catch (err) {
         console.error('Toggle complete error:', err);
+        setSyncError('تعذر تحديث حالة المهمة في السحابة.');
+        showToast('فشل تحديث المهمة في Firebase؛ لم نؤكد التغيير.', 'error');
+        return;
       }
     } else {
       setTasks((prev) =>
@@ -737,6 +753,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       if (soundEnabled) playStudySound('task');
       showStudyNotification('إنجاز جديد!', `اكتملت المهمة: ${task.title}`, 'task').catch(() => {});
       showToast('رائع! تم تسجيل إنجاز المهمة.', 'success');
+    } else {
+      showToast(user && db ? 'تم تحديث حالة المهمة في Firebase.' : 'تم تحديث حالة المهمة محلياً.', 'info');
     }
   };
 
@@ -755,13 +773,16 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         );
       } catch (err) {
         console.error('Delete task error:', err);
+        setSyncError('تعذر حذف المهمة من السحابة.');
+        showToast('فشل حذف المهمة من Firebase؛ لم نؤكد الحذف.', 'error');
+        return;
       }
     } else {
       setTasks((prev) => prev.filter((t) => t.id !== idToDelete));
     }
 
     setDeleteConfirmTask(null);
-    showToast('تم حذف المهمة.', 'info');
+    showToast(user && db ? 'تم حذف المهمة من Firebase.' : 'تم حذف المهمة محلياً.', 'info');
   };
 
   // التنقل بين التواريخ
