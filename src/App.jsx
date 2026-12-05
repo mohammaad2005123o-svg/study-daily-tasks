@@ -2676,7 +2676,7 @@ function App() {
             <section className={`rounded-[30px] border p-5 sm:p-6 ${darkMode ? 'border-slate-800 bg-slate-900/75' : 'border-slate-200 bg-white'}`}>
               <div className="flex items-center justify-between">
                 <div><p className="text-[10px] font-black tracking-[.18em] text-indigo-500">QUICK ACCESS</p><h2 className="mt-1 text-lg font-black">الوصول السريع</h2></div>
-                <div className="grid h-10 w-10 place-items-center rounded-2xl bg-indigo-500/10 text-indigo-500"><Layers3 className="h-5 w-5"/></div>
+                <div className="grid h-10 w-10 place-items-center rounded-2xl bg-indigo-500/10 text-indigo-500"><Sparkles className="h-5 w-5"/></div>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-3">
                 <button onClick={() => navigate('tasks')} className={`sdt-quick-action ${darkMode ? 'sdt-quick-action-dark' : 'sdt-quick-action-light'}`}><span className="sdt-quick-icon bg-indigo-500/10 text-indigo-500"><Target className="h-5 w-5"/></span><span className="text-sm font-extrabold">المهام</span><span className="text-[10px] opacity-55">التنظيم والتركيز</span></button>
