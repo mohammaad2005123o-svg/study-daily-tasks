@@ -137,3 +137,9 @@
 - إضافة عرض لوحة يعتمد على حالتي الإكمال الموجودتين فعلياً، دون تغيير schema أو حذف أي بيانات.
 - اختبارات وحدة محلية معزولة: 10/10 ناجحة.
 - GitHub Actions run #395: قيد التنفيذ عند آخر تحديث، لا APK مؤكد.
+
+
+## 2026-12-05 | JSX correction after FocusWorkspace extraction
+- فشل Vite في run #395 بسبب وسوم JSX قديمة بعد نقل FocusWorkspace.
+- أصلح commit `903d5e889c6e24bdc3d35c54aefa5dc15874ceb5` بنية الإغلاق.
+- run #396 قيد التنفيذ، ولم يصدر APK.
