@@ -425,3 +425,16 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - CI run `47517051364` (#498) بدأ من commit `518bcf61d7562142b47c8e634e62c920d09091dd`؛ بانتظار نتيجة بناء APK والتحقق من التوقيع.
 - لم تُجرَ تغييرات على Firebase/Firestore أو Supabase أو بيانات المستخدمين. لم يُرسل أي إشعار جماعي، ولم يحدث نشر رسمي أو دمج.
 - لا يوجد اختبار هاتف حقيقي أو محاكي مثبت حتى الآن.
+
+
+## حالة البناء والتحقق — 0.24.9 | 2026-12-05
+- الحالة: APK إنتاجي موقّع تم بناؤه والتحقق منه في CI، وجاهز للتثبيت اليدوي والاختبار الميداني؛ لم يتم نشره رسمياً.
+- الفرع: `redesign/holistic-ui-motion-audio-2026-12`; مصدر البناء: `518bcf61d7562142b47c8e634e62c920d09091dd`.
+- GitHub Actions run #498 / `47517051364`: نجاح كامل؛ Gradle BUILD SUCCESSFUL، وفحص APK أكد archive وDEX وPackage ID وSDK range والحجم وتوقيع الإنتاج المثبّت.
+- Native Android versionName `0.24.9`; versionCode `1003249`; Package ID `com.study.dailytasks`.
+- Artifact ID `15931148616` (`study_ByOrabi-APK`)، حجم ZIP 8,305,466 bytes، SHA-256: `a6c99e924e9495f4501066e6a216483d2228ad8fe284b724ea269397b231663e`.
+- APK المستخرج: 8,946,185 bytes، SHA-256: `e58e8908ad7ebc27aee1bdd2eb5c5ceb758a308e87d8acbf3168f0cf793f3458`.
+- اجتازت الاختبارات الآلية، فحوص Firestore UID/Push API، تدقيق الاعتماديات، بناء Web، Capacitor sync، وفحص التوقيع والتوافق.
+- لم يتم تثبيت APK على هاتف أو محاكي؛ يجب اختبار اللمس والسحب والقائمة والأيقونات والصوت والمؤقت والإشعارات على جهاز فعلي قبل اعتبار إصلاحات UX مكتملة.
+- لم يتم نشر OTA أو GitHub Release أو Vercel production، ولم يحدث دمج إلى main/release. لم تتغير بيانات أو إعدادات Firebase/Supabase.
+- رابط CI: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47517051364
