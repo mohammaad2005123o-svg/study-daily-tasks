@@ -98,6 +98,24 @@ let activeSoundTimer = null;
 let clockAudioContext = null;
 let clockNoiseBuffer = null;
 
+export function unlockStudyAudio() {
+  if (typeof window === 'undefined') return false;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return false;
+  try {
+    if (!clockAudioContext || clockAudioContext.state === 'closed') {
+      clockAudioContext = new AudioContextClass();
+    }
+    if (clockAudioContext.state === 'suspended') {
+      clockAudioContext.resume().catch(error => console.debug('Clock audio unlock failed:', error));
+    }
+    return true;
+  } catch (error) {
+    console.debug('Clock audio initialization unavailable:', error);
+    return false;
+  }
+}
+
 export function playClockTick(mode = 'mechanical', volume = 0.35, isTick = true) {
   if (typeof window === 'undefined') return false;
   const level = Math.max(0, Math.min(1, Number(volume) || 0));
