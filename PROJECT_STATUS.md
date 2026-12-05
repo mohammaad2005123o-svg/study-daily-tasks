@@ -356,3 +356,19 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - تم رفع Web/OTA إلى `0.24.7` لتجنب إعادة استخدام Android versionCode `1003246` الذي بُني بنجاح في 0.24.6؛ رقم البناء المستهدف الجديد `1003247`.
 - أضيف تشغيل مجموعة الاختبارات الكاملة `npm test` إلى Workflow.
 - حالة 0.24.7: CI queued/running، ولا يوجد APK متحقق منه بعد. لم يتم نشر OTA أو GitHub Release أو إرسال إشعارات.
+
+
+## نتيجة إصدار 0.24.7
+- GitHub Actions run `47497855375` اكتمل بنجاح، job `145604928262`.
+- Artifact ID `15923158156`، الاسم `study_ByOrabi-APK`، الحجم `8,303,632` bytes.
+- Android versionName `0.24.7`، versionCode `1003247`، Package ID `com.study.dailytasks`، minSdk 26، targetSdk 35.
+- اجتاز فحص APK signature v2، وفحص شهادة التوقيع الأصلية، ووجود DEX وAndroidManifest.
+- اجتازت مجموعة اختبارات الوحدة الكاملة، واختبارات التفضيلات، وفحوص Firebase UID ownership وPush API syntax وبيانات المحتوى وفحص الثغرات.
+- لا نشر OTA أو GitHub Release من فرع التطوير. لم يتم تثبيت APK على هاتف أو محاكي.
+- رابط تفاصيل البناء: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47497855375
+
+## المرحلة التالية — 0.24.8
+- إضافة ساعة Tick-Tock أصلية مولّدة برمجياً مع نمط ميكانيكي/رقمي، مستوى صوت مستقل، حفظ الإعدادات، وإيقاف عند إيقاف المؤقت.
+- تم وصل الساعة بالمؤقت الفعلي في الواجهة الأمامية على Android WebView والويب. تشغيلها في الخلفية غير مدعوم حالياً ويظل عبر إشعارات/خدمات Android الموجودة.
+- تمت إضافة اختبارات تطبيع وحفظ تفضيلات الساعة.
+- 0.24.8 قيد CI؛ لم يتم اعتماد APK قبل نجاح التحقق من التوقيع والهوية.
