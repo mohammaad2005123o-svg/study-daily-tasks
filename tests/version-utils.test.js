@@ -22,13 +22,17 @@ test('rejects missing, malformed, or incomplete native version values', () => {
 test('maps historical and reindexed version names to monotonic Android build codes', () => {
   assert.equal(getAndroidVersionCode('1.3.12'), 1003012);
   assert.equal(getAndroidVersionCode('1.3.14'), 1003014);
-  assert.equal(getAndroidVersionCode('0.24.16'), 1003256);
+  assert.equal(getAndroidVersionCode('0.24.16'), 10024016);
+  assert.equal(getAndroidVersionCode('0.25.0'), 10025000);
+  assert.equal(getAndroidVersionCode('1.4.0'), 21004000);
 });
 
 test('APK update availability follows Android build code across the version reindex', () => {
   assert.equal(isApkUpdateAvailable('0.24.16', '1003012', '1.3.12'), true);
-  assert.equal(isApkUpdateAvailable('1.3.12', '1003256', '0.24.16'), false);
-  assert.equal(isApkUpdateAvailable('0.24.17', '1003256', '0.24.16'), true);
+  assert.equal(isApkUpdateAvailable('1.3.12', '10024016', '0.24.16'), false);
+  assert.equal(isApkUpdateAvailable('0.24.17', '10024016', '0.24.16'), true);
+  assert.equal(isApkUpdateAvailable('0.25.0', '10024999', '0.24.999'), true);
+  assert.equal(isApkUpdateAvailable('1.4.0', '10025000', '0.25.0'), true);
 });
 
 test('falls back to semantic version comparison when Android build metadata is unavailable', () => {
