@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { animate, motion, useMotionValue } from 'motion/react';
 import './navigation-drawer.css';
 import { shouldCloseRtlDrawer, shouldOpenRtlDrawer } from './drawer-gesture.js';
 import {
@@ -24,14 +24,16 @@ export default function NavigationDrawer({
   unreadNotificationCount = 0,
   hasUpdate = false,
 }) {
-  const [dragX, setDragX] = useState(0);
   const [edgeDragging, setEdgeDragging] = useState(false);
+  const [gestureActive, setGestureActive] = useState(false);
   const [isMounted, setIsMounted] = useState(open);
   const gestureRef = useRef(null);
   const panelRef = useRef(null);
   const returnFocusRef = useRef(null);
   const suppressClickRef = useRef(false);
   const widthRef = useRef(360);
+  const panelX = useMotionValue(open ? 0 : 360);
+  const panelOpacity = useMotionValue(open ? 1 : 0);
 
   useEffect(() => {
     if (open) {
@@ -40,28 +42,50 @@ export default function NavigationDrawer({
     }
     if (!isMounted) return undefined;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    const exitTimer = window.setTimeout(() => setIsMounted(false), reducedMotion ? 0 : 430);
+    const exitTimer = window.setTimeout(() => setIsMounted(false), reducedMotion ? 0 : 270);
     return () => window.clearTimeout(exitTimer);
   }, [open, isMounted]);
 
   useEffect(() => {
-    widthRef.current = Math.min(370, Math.round((window.innerWidth || 400) * 0.88));
-  }, [open, active]);
+    const updateWidth = () => {
+      widthRef.current = Math.min(370, Math.round((window.innerWidth || 400) * 0.88));
+      if (!open && !gestureRef.current) panelX.set(widthRef.current);
+    };
+    updateWidth();
+    window.addEventListener('resize', updateWidth, { passive: true });
+    return () => window.removeEventListener('resize', updateWidth);
+  }, [open, active, panelX]);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const duration = reducedMotion ? 0.01 : 0.24;
+    const xControls = animate(panelX, open ? 0 : widthRef.current, { duration, ease: open ? [0.16, 1, 0.3, 1] : [0.4, 0, 1, 1] });
+    const opacityControls = animate(panelOpacity, open ? 1 : 0, { duration: reducedMotion ? 0.01 : 0.18, ease: 'linear' });
+    return () => { xControls.stop(); opacityControls.stop(); };
+  }, [open, panelX, panelOpacity]);
 
   useEffect(() => {
     if (!active) return undefined;
+    const settlePanel = (targetX, targetOpacity, releaseEdge = false) => {
+      const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      const xControls = animate(panelX, targetX, { duration: reducedMotion ? 0.01 : 0.18, ease: [0.16, 1, 0.3, 1] });
+      animate(panelOpacity, targetOpacity, { duration: reducedMotion ? 0.01 : 0.14, ease: 'linear' });
+      if (releaseEdge) xControls.then(() => { if (!gestureRef.current && !open) setEdgeDragging(false); });
+    };
+
     const onPointerDown = (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!open) {
         if (target?.closest('input,textarea,select,[contenteditable="true"],[data-no-drawer-swipe],[data-drawer-panel],.sdt-v2-scope-rail,[data-horizontal-scroll]')) return;
-        gestureRef.current = { mode: 'open', x: event.clientX, y: event.clientY, axis: null, pointerId: event.pointerId, startedAt: Date.now() };
-        setEdgeDragging(false);
-        setDragX(0);
+        gestureRef.current = { mode: 'open', x: event.clientX, y: event.clientY, axis: null, pointerId: event.pointerId, startedAt: Date.now(), activated: false };
+        panelX.stop(); panelOpacity.stop();
+        panelX.set(widthRef.current); panelOpacity.set(0);
         return;
       }
       if (target?.closest('[data-drawer-panel]')) {
-        gestureRef.current = { mode: 'close', x: event.clientX, y: event.clientY, axis: null, pointerId: event.pointerId, startedAt: Date.now() };
+        gestureRef.current = { mode: 'close', x: event.clientX, y: event.clientY, axis: null, pointerId: event.pointerId, startedAt: Date.now(), activated: false };
+        panelX.stop(); panelOpacity.stop();
       }
     };
 
@@ -73,11 +97,19 @@ export default function NavigationDrawer({
       if (!g.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 7) g.axis = Math.abs(dx) > Math.abs(dy) * 1.12 ? 'horizontal' : 'vertical';
       if (g.axis !== 'horizontal') return;
       event.preventDefault?.();
-      if (g.mode === 'open' && dx < 0) {
-        setEdgeDragging(true);
-        setDragX(Math.max(-widthRef.current, Math.min(0, dx)));
-      } else if (g.mode === 'close' && dx > 0) {
-        setDragX(Math.max(0, Math.min(widthRef.current, dx)));
+      if (!g.activated) {
+        g.activated = true;
+        setGestureActive(true);
+        if (g.mode === 'open') setEdgeDragging(true);
+      }
+      if (g.mode === 'open') {
+        const nextX = Math.max(0, Math.min(widthRef.current, widthRef.current + Math.min(0, dx)));
+        panelX.set(nextX);
+        panelOpacity.set(Math.min(1, Math.abs(dx) / 28));
+      } else {
+        const nextX = Math.max(0, Math.min(widthRef.current, Math.max(0, dx)));
+        panelX.set(nextX);
+        panelOpacity.set(Math.max(0, 1 - nextX / Math.max(1, widthRef.current)));
       }
     };
 
@@ -92,16 +124,18 @@ export default function NavigationDrawer({
       const velocity = dx / elapsed;
       const shouldOpen = horizontal && g.mode === 'open' && shouldOpenRtlDrawer(dx, dy, threshold, velocity);
       const shouldClose = horizontal && g.mode === 'close' && shouldCloseRtlDrawer(dx, dy, Math.max(58, widthRef.current * 0.18));
+      gestureRef.current = null;
+      setGestureActive(false);
       if (shouldOpen) {
         suppressClickRef.current = true;
+        setEdgeDragging(false);
         onOpenChange(true);
       } else if (shouldClose) {
         suppressClickRef.current = true;
         onOpenChange(false);
+      } else if (g.activated) {
+        settlePanel(g.mode === 'open' ? widthRef.current : 0, g.mode === 'open' ? 0 : 1, g.mode === 'open');
       }
-      gestureRef.current = null;
-      setEdgeDragging(false);
-      setDragX(0);
       if (suppressClickRef.current) window.setTimeout(() => { suppressClickRef.current = false; }, 350);
     };
 
@@ -114,9 +148,10 @@ export default function NavigationDrawer({
     };
 
     const onPointerCancel = () => {
+      const g = gestureRef.current;
       gestureRef.current = null;
-      setEdgeDragging(false);
-      setDragX(0);
+      setGestureActive(false);
+      if (g?.activated) settlePanel(g.mode === 'open' ? widthRef.current : 0, g.mode === 'open' ? 0 : 1, g.mode === 'open');
     };
 
     window.addEventListener('pointerdown', onPointerDown, true);
@@ -131,7 +166,7 @@ export default function NavigationDrawer({
       window.removeEventListener('pointercancel', onPointerCancel, true);
       window.removeEventListener('click', onClickCapture, true);
     };
-  }, [active, open, onOpenChange]);
+  }, [active, open, onOpenChange, panelX, panelOpacity]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -196,18 +231,9 @@ export default function NavigationDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="القائمة الرئيسية"
-        className={`sdt-home-drawer ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'}`}
-        initial={{ x: '100%', opacity: 0 }}
-        animate={{
-          x: open ? dragX : edgeDragging ? `calc(100% - ${Math.abs(Math.min(0, dragX))}px)` : '100%',
-          opacity: open || edgeDragging ? 1 : 0,
-        }}
-        transition={{
-          type: 'tween',
-          duration: gestureRef.current?.axis === 'horizontal' ? 0 : open ? 0.35 : 0.25,
-          ease: open ? [0.22, 1, 0.36, 1] : 'easeIn',
-        }}
-        style={{ width: 'min(88vw, 370px)' }}
+        className={`sdt-home-drawer ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'} ${gestureActive ? 'is-dragging' : ''}`}
+        initial={false}
+        style={{ x: panelX, opacity: panelOpacity, width }}
       >
         <header className="sdt-drawer-header">
           <div className="sdt-drawer-brand">
@@ -223,16 +249,16 @@ export default function NavigationDrawer({
           </button>
         </header>
         <div className="sdt-drawer-section-label">التنقل والخدمات</div>
-        <motion.nav className="sdt-drawer-nav" aria-label="روابط القائمة الرئيسية" initial="hidden" animate="visible" variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.045, delayChildren: 0.06 } } }}>
+        <nav className="sdt-drawer-nav" aria-label="روابط القائمة الرئيسية">
           {items.map(({ label, description, icon: Icon, action, hasUnread }, index) => (
-            <motion.button key={label} type="button" aria-label={hasUnread ? (label === 'مركز الإشعارات' ? `${label}، ${unreadNotificationCount} إشعار غير مقروء` : `${label}، يتوفر تحديث`) : label} onClick={action} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, delay: index * 0.045, ease: [0.16, 1, 0.3, 1] }} whileTap={{ scale: 0.96 }} style={{ '--drawer-index': index }} className="sdt-drawer-link">
+            <button key={label} type="button" aria-label={hasUnread ? (label === 'مركز الإشعارات' ? `${label}، ${unreadNotificationCount} إشعار غير مقروء` : `${label}، يتوفر تحديث`) : label} onClick={action} className="sdt-drawer-link">
               <span className="sdt-drawer-link-icon"><Icon className="h-5 w-5" /></span>
               <span className="sdt-drawer-link-copy"><strong>{label}</strong><small>{description}</small></span>
               {hasUnread && <span className="sdt-unread-dot" aria-hidden="true" />}
               <ChevronLeft className="sdt-drawer-chevron" aria-hidden="true" />
-            </motion.button>
+            </button>
           ))}
-        </motion.nav>
+        </nav>
         <footer className="sdt-drawer-footer">
           <span className="sdt-drawer-footer-symbol" aria-hidden="true">⚕</span>
           <div>
