@@ -238,3 +238,14 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - لا يوجد جهاز Android أو محاكي متصل في بيئة العمل؛ لم يتم اختبار إشعار شاشة القفل أو صوت المؤقت على هاتف حقيقي بعد.
 - إشعار العد التنازلي هو وسيلة العرض التي يسمح بها Android على شاشة القفل؛ لا يحاول التطبيق استبدال شاشة القفل أو فرض واجهة كاملة فوق النظام. يعتمد ظهور الإشعار على إذن الإشعارات وإعدادات شاشة القفل لدى المستخدم.
 - لم يحدث دمج إلى `main` أو فرع إصدار، ولم يتم نشر OTA أو إصدار رسمي أو إرسال إشعار جماعي.
+
+
+## APK 0.24.3 verified | 2026-12-05
+- اكتمل GitHub Actions run #413 / `47484181873` بنجاح، بما في ذلك Build signed release APK وVerify وUpload.
+- Version Name `0.24.3`; Version Code `1003243`; Package ID `com.study.dailytasks`; minSdk `26`; targetSdk `35`.
+- المصدر: commit `ae90404386d79602b1c6a967c2cec44f10d1d24a`، الفرع `redesign/pharma-plus-product-rebuild-2026-12`.
+- Artifact ID `15917621601`; ZIP SHA-256 `cbbf2378c7f6c0b14668e2a34df8769b2b45632ee04925ff59cda3f6a7a651e3`; APK SHA-256 `863668e0ff0bc0fdb778d2c3a93da92ffd333c1ae6114d358c16b340e8267a8a`.
+- فحص CI: توقيع APK v2 صالح وبصمة الإنتاج المثبتة مطابقة؛ Package ID وSDK وDEX وسلامة archive اجتازت الفحص.
+- تم تنزيل ZIP واستخراج `STADY-PHARMA-0.24.3.apk` إلى بيئة التسليم والتحقق من وجود ملفات DEX ووجود أصناف خدمة المؤقت الأصلية.
+- لم يتم التثبيت على هاتف أو محاكي. لم يتم التحقق ميدانياً من ظهور إشعار شاشة القفل أو سماع صوت العداد أو أداء الخدمة أثناء قفل الشاشة.
+- خطوة Publish direct APK download تخطيت، لذلك لا يوجد رابط GitHub Release عام. لم يتم OTA أو نشر رسمي أو دمج.
