@@ -41,7 +41,7 @@ export default function NavigationDrawer({
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!open) {
-        if (target?.closest('input,textarea,select,[contenteditable="true"],[data-no-drawer-swipe],[data-drawer-panel]')) return;
+        if (target?.closest('input,textarea,select,[contenteditable="true"],[data-no-drawer-swipe],[data-drawer-panel],.sdt-v2-scope-rail,[data-horizontal-scroll]')) return;
         gestureRef.current = { mode: 'open', x: event.clientX, y: event.clientY, axis: null, pointerId: event.pointerId, startedAt: Date.now() };
         setEdgeDragging(false);
         setDragX(0);
