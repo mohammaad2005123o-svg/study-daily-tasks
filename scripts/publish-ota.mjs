@@ -18,7 +18,7 @@ const token = process.env.BLOB_READ_WRITE_TOKEN;
 if (!token) { console.log('Skipping OTA publication: BLOB_READ_WRITE_TOKEN is not configured in this environment.'); process.exit(0); }
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
 const nativeCompatibility = JSON.parse(await readFile('native-compatibility.json', 'utf8'));
-if (!/^\\d+\\.\\d+\\.\\d+$/.test(nativeCompatibility.compatibilityVersion || '')) {
+if (!/^\d+\.\d+\.\d+$/.test(nativeCompatibility.compatibilityVersion || '')) {
   throw new Error('native-compatibility.json must contain a valid compatibilityVersion.');
 }
 const commit = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || 'local-build').slice(0, 8);
