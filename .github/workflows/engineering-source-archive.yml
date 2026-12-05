@@ -1,0 +1,30 @@
+name: Package engineering source snapshot
+
+on:
+  push:
+    branches:
+      - engineering/pharma-plus-comprehensive-qa-2026-12-05
+
+permissions:
+  contents: read
+
+jobs:
+  source-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout reviewed engineering branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create source archive
+        run: |
+          git archive --format=zip --prefix=PharmaPlus-0.24.10/ HEAD -o PharmaPlus-0.24.10-source.zip
+          unzip -t PharmaPlus-0.24.10-source.zip
+          sha256sum PharmaPlus-0.24.10-source.zip
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: PharmaPlus-0.24.10-engineering-source
+          path: PharmaPlus-0.24.10-source.zip
+          if-no-files-found: error
+          retention-days: 30
