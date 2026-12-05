@@ -560,3 +560,9 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Local verification against the updated source snapshot: `node --test tests/*.test.js` passed 44/44. This is a Node unit-test result only; it is not a Vite build, Android build, APK verification, emulator test, or physical-device test.
 - Latest branch head: `1da8bc5a2ed313f17d7d374cff2bf745c53f687c`. GitHub Actions returned no push or pull_request run for this SHA at the time of inspection. No new APK exists for this fix.
 - No Firebase/Supabase production data, schemas, identities, secrets, Android package ID, or release versions were changed. PR #11 remains draft and unmerged.
+
+
+## CI regression-test correction (2026-12-05)
+- Android workflow run #572 (`47558599924`) checked out commit `1da8bc5a2ed313f17d7d374cff2bf745c53f687c` and failed at the new drawer CSS assertion: the test's regular expression was over-escaped and therefore did not capture the CSS rule. All 43 other tests passed; the failure was in the assertion implementation, not an application runtime failure.
+- Corrected the test to locate the `.sdt-drawer-link` block by string boundaries and assert exactly one `animation` declaration (the intentional `animation: none !important`). Commit: `1369f1745bf720cfbc0171541bbe9d8cf5cc9550`.
+- Local complete Node suite after correction: 44/44 passed. GitHub Actions run #573 (`47558759371`) is now building this exact commit; final outcome and APK artifacts remain pending until the workflow completes.
