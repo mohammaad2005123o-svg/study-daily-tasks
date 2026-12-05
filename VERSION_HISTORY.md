@@ -178,3 +178,11 @@
 - تحقق CI من Package ID `com.study.dailytasks`، Version Name `0.24.3`، Version Code `1003243`، minSdk `26`، targetSdk `35`، APK v2 signature وبصمة شهادة الإنتاج وZIP/DEX/manifest.
 - **ليس إصداراً قابلاً للاعتماد كتحديث جديد:** Version Name وVersion Code مكرران من APK سابق (run #413). يلزم تخصيص Version Code جديد غير مستخدم وتحديث مصدر الإصدار قبل بناء النسخة التالية.
 - لا GitHub Release ولا OTA ولا دمج. لم يتم اختبار التثبيت أو التشغيل على هاتف أو محاكي.
+
+
+## 2026-12-05 | تصحيح تعارض Android versionCode
+- تم اعتماد Web Version `0.24.4` بعد اكتشاف أن محاولة `0.24.3` ولّدت Android versionCode `1003243` المستخدم مسبقاً في بناء سابق.
+- وفق معادلة سير العمل الحالية، ينتج عن `0.24.4` رقم Android versionCode `1003244`، وهو أعلى من `1003243` بمقدار واحد.
+- تم توحيد `package.json` ونسخة CapacitorUpdater على `0.24.4`.
+- البناء على فرع التطوير فقط؛ لم يتم نشر OTA أو GitHub Release أو الدمج إلى فروع الإنتاج.
+- لا يُعد `0.24.4 / 1003244` إصدار APK مثبتاً حتى ينجح GitHub Actions وتُفحص بيانات APK والتوقيع.
