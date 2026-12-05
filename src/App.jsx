@@ -1435,6 +1435,9 @@ function App() {
   const [installConsentBusy, setInstallConsentBusy] = useState(false);
   const manualRefreshRef = useRef(null);
   const pullStartRef = useRef(null);
+  const pullDistanceRef = useRef(0);
+  const pullReadyRef = useRef(false);
+  const pullIndicatorRef = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1558,11 +1561,22 @@ function App() {
     document.body?.scrollTop || 0
   ) <= 2;
 
+  const resetPullVisual = () => {
+    pullDistanceRef.current = 0;
+    pullReadyRef.current = false;
+    const indicator = pullIndicatorRef.current;
+    if (indicator) {
+      indicator.style.setProperty('--sdt-pull-offset', '0px');
+      indicator.style.setProperty('--sdt-pull-opacity', '0');
+    }
+    setPullDistance(0);
+  };
+
   const runManualRefresh = async () => {
     if (isRefreshing) return;
     const startedAt = Date.now();
     setIsRefreshing(true);
-    setPullDistance(0);
+    resetPullVisual();
     try {
       if (typeof manualRefreshRef.current !== 'function') throw new Error('خدمة فحص التحديثات لم تجهز بعد.');
       // The real network/version check starts immediately on release.
@@ -1574,7 +1588,7 @@ function App() {
       const remaining = Math.max(0, 4000 - (Date.now() - startedAt));
       if (remaining) await new Promise(resolve => window.setTimeout(resolve, remaining));
       setIsRefreshing(false);
-      setPullDistance(0);
+      resetPullVisual();
     }
   };
 
@@ -1586,6 +1600,8 @@ function App() {
       pullStartRef.current = null;
       return;
     }
+    pullDistanceRef.current = 0;
+    pullReadyRef.current = false;
     pullStartRef.current = {
       y: event.touches[0].clientY,
       x: event.touches[0].clientX,
@@ -1599,25 +1615,37 @@ function App() {
     const touch = event.touches[0];
     const dy = touch.clientY - start.y;
     const dx = Math.abs(touch.clientX - start.x);
-    if (dy < 0) { pullStartRef.current = null; setPullDistance(0); return; }
+    if (dy < 0) { pullStartRef.current = null; resetPullVisual(); return; }
 
     // Lock the gesture to its dominant axis early to avoid triggering on diagonal swipes.
     if (!start.axis && Math.max(dx, dy) >= 9) {
       if (dx > dy * 0.88) {
         start.axis = 'horizontal';
-        setPullDistance(0);
+        resetPullVisual();
         return;
       }
       if (dy > dx * 1.12) start.axis = 'vertical';
     }
     if (start.axis !== 'vertical') return;
-    setPullDistance(Math.min(116, Math.pow(dy, 0.9) * 1.55));
+    const distance = Math.min(116, Math.pow(dy, 0.9) * 1.55);
+    pullDistanceRef.current = distance;
+    const indicator = pullIndicatorRef.current;
+    if (indicator) {
+      indicator.style.setProperty('--sdt-pull-offset', `${Math.min(42, distance * 0.34)}px`);
+      indicator.style.setProperty('--sdt-pull-opacity', String(Math.min(1, distance / 36)));
+    }
+    if (pullDistance === 0) setPullDistance(3);
+    const ready = distance > 68;
+    if (ready !== pullReadyRef.current) {
+      pullReadyRef.current = ready;
+      setPullDistance(ready ? 69 : 3);
+    }
   };
 
   const handleHomeTouchEnd = event => {
     const start = pullStartRef.current;
     pullStartRef.current = null;
-    if (!start || !event.changedTouches?.length) { setPullDistance(0); return; }
+    if (!start || !event.changedTouches?.length) { resetPullVisual(); return; }
     const touch = event.changedTouches[0];
     const dy = touch.clientY - start.y;
     const dx = Math.abs(touch.clientX - start.x);
@@ -1625,13 +1653,13 @@ function App() {
     if (verticalIntent && dy >= 78 && dx <= Math.max(34, dy * 0.62) && isHomeAtTop()) {
       runManualRefresh();
     } else {
-      setPullDistance(0);
+      resetPullVisual();
     }
   };
 
   const handleHomeTouchCancel = () => {
     pullStartRef.current = null;
-    setPullDistance(0);
+    resetPullVisual();
   };
   const [appPreferences, setAppPreferences] = useState(() => readAppPreferences());
   const [darkMode, setDarkModeState] = useState(() => resolveThemeMode(readAppPreferences().themeMode, typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches));
@@ -1757,7 +1785,7 @@ function App() {
       {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">عند تشغيل التطبيق سيطلب Android إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات. عند اختيار ملف PDF أو صورة، سيعرض Android منتقي الملفات الآمن دون منح التطبيق صلاحية الوصول الشامل إلى ذاكرة الهاتف. وسيُطلب إذن تثبيت التطبيقات فقط عند تنفيذ تحديث APK.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
       {setupDone && section === 'home' && (
         <main onTouchStart={handleHomeTouchStart} onTouchMove={handleHomeTouchMove} onTouchEnd={handleHomeTouchEnd} onTouchCancel={handleHomeTouchCancel} className={`sdt-home-screen touch-pan-y ${(splashExiting || !showSplash) ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
-          {(pullDistance > 2 || isRefreshing) && <div className={`sdt-pull-indicator ${darkMode ? 'sdt-pull-indicator-dark' : 'sdt-pull-indicator-light'}`} style={{ transform: `translate3d(-50%, ${isRefreshing ? 0 : Math.min(42, pullDistance * 0.34)}px, 0)`, opacity: isRefreshing ? 1 : Math.min(1, pullDistance / 36) }} role="status" aria-live="polite"><span className="sdt-refresh-emblem" aria-hidden="true"><RefreshCw className="sdt-refresh-arrows"/><span className="sdt-pharmacy-symbol">⚕</span></span><span>{isRefreshing ? 'جارٍ فحص التحديثات...' : pullDistance > 68 ? 'أفلت الآن لبدء الفحص' : 'اسحب للأسفل للتحديث'}</span>{isRefreshing && <span className="sdt-pull-progress" aria-hidden="true"><i /></span>}</div>}
+          {(pullDistance > 2 || isRefreshing) && <div ref={pullIndicatorRef} className={`sdt-pull-indicator ${darkMode ? 'sdt-pull-indicator-dark' : 'sdt-pull-indicator-light'}`} style={{ '--sdt-pull-offset': `${Math.min(42, pullDistance * 0.34)}px`, '--sdt-pull-opacity': Math.min(1, pullDistance / 36), transform: isRefreshing ? 'translate3d(-50%, 0, 0)' : 'translate3d(-50%, var(--sdt-pull-offset), 0)', opacity: isRefreshing ? 1 : 'var(--sdt-pull-opacity)' }} role="status" aria-live="polite"><span className="sdt-refresh-emblem" aria-hidden="true"><RefreshCw className="sdt-refresh-arrows"/><span className="sdt-pharmacy-symbol">⚕</span></span><span>{isRefreshing ? 'جارٍ فحص التحديثات...' : pullDistance > 68 ? 'أفلت الآن لبدء الفحص' : 'اسحب للأسفل للتحديث'}</span>{isRefreshing && <span className="sdt-pull-progress" aria-hidden="true"><i /></span>}</div>}
           <div dir="ltr" className="sdt-home-toolbar absolute top-4 left-4 right-4 z-10 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" title="تبديل المظهر" className={`sdt-glass-control ${darkMode ? 'sdt-glass-control-dark sdt-glass-control-gold' : 'sdt-glass-control-light'}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
