@@ -1723,17 +1723,12 @@ function App() {
       {setupDone && section === 'home' && (
         <main onTouchStart={handleHomeTouchStart} onTouchMove={handleHomeTouchMove} onTouchEnd={handleHomeTouchEnd} onTouchCancel={handleHomeTouchCancel} className={`sdt-home-screen touch-pan-y ${(splashExiting || !showSplash) ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
           {(pullDistance > 2 || isRefreshing) && <div className={`sdt-pull-indicator ${darkMode ? 'sdt-pull-indicator-dark' : 'sdt-pull-indicator-light'}`} style={{ transform: `translate3d(-50%, ${isRefreshing ? 0 : Math.min(42, pullDistance * 0.34)}px, 0)`, opacity: isRefreshing ? 1 : Math.min(1, pullDistance / 36) }} role="status" aria-live="polite"><span className="sdt-pharmacy-symbol">⚕</span><span>{isRefreshing ? 'جارٍ فحص التحديثات...' : pullDistance > 68 ? 'أفلت الآن لبدء الفحص' : 'اسحب للأسفل للتحديث'}</span>{isRefreshing && <span className="sdt-pull-progress" aria-hidden="true"><i /></span>}</div>}
-          <div dir="ltr" className="absolute top-4 left-4 right-4 z-10 flex items-start justify-between gap-2">
-            <div role="group" aria-label="روابط التطبيق السريعة" className="flex shrink-0 flex-col items-center gap-2">
-              <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب" title="خدمة العملاء عبر واتساب" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-600 shadow-sm"><MessageCircle className="h-[18px] w-[18px]"/></a>
-              {(apkUpdateInfo?.available || updateInfo?.available) && <button onClick={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} aria-label="يتوفر تحديث جديد للتطبيق" title="يتوفر تحديث جديد" className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-sm ${darkMode ? 'border-cyan-800 bg-slate-900 text-cyan-300' : 'border-cyan-300 bg-white text-cyan-700'}`}><DownloadCloud className="h-[19px] w-[19px]"/><span className={`sdt-update-dot absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 ${darkMode ? 'border-slate-900' : 'border-white'} bg-rose-500`} aria-hidden="true"/></button>}
-              <button onClick={() => setShowNotificationCenter(true)} aria-label="مركز الإشعارات" title="مركز الإشعارات" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-sm ${darkMode ? 'border-slate-700 bg-slate-900 text-indigo-300' : 'border-slate-200 bg-white text-indigo-700'}`}><Bell className="h-5 w-5"/></button>
-            </div>
+          <div dir="ltr" className="sdt-home-toolbar absolute top-4 left-4 right-4 z-10 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <button onClick={() => setShowHomeDrawer(true)} aria-label="فتح القائمة الجانبية" title="القائمة الرئيسية" className={`rounded-xl border p-3 shadow-sm ${darkMode ? 'border-slate-700 bg-slate-900 text-indigo-300' : 'border-slate-200 bg-white text-indigo-700'}`}><Menu className="h-5 w-5"/></button>
-              <button onClick={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
-              <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-amber-300":"border-slate-200 bg-white text-slate-700"}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
+              <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" title="تبديل المظهر" className={`sdt-glass-control ${darkMode ? 'sdt-glass-control-dark sdt-glass-control-gold' : 'sdt-glass-control-light'}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
+              <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="التواصل مع التطبيق عبر واتساب" title="التواصل مع التطبيق" className="sdt-glass-control sdt-glass-control-contact"><MessageCircle className="h-[18px] w-[18px]"/></a>
             </div>
+            <button onClick={() => setShowHomeDrawer(true)} aria-label="فتح القائمة الجانبية" aria-haspopup="dialog" title="القائمة الرئيسية" className={`sdt-glass-control sdt-menu-trigger ${darkMode ? 'sdt-glass-control-dark' : 'sdt-glass-control-light'}`}><Menu className="h-5 w-5"/></button>
           </div>
           <NavigationDrawer
             open={showHomeDrawer}
@@ -1755,8 +1750,8 @@ function App() {
             </div>
             <button onClick={() => navigate('tasks')} style={{background:darkMode?'linear-gradient(110deg,#65518f,#8e7747)':'linear-gradient(110deg,#e4d6ff,#f7e8b8)',color:darkMode?'#fff':'#34254f'}} className="sdt-home-card sdt-home-card-one w-full p-5 rounded-2xl text-right border border-violet-300/50 shadow-lg hover:scale-[1.01] transition">
               <Target className="h-7 w-7"/>
-              <span className="block text-lg font-extrabold mt-2">المهام والتركيز</span>
-              <span className="block text-xs mt-1 opacity-80">المهام اليومية، العادات، ومؤقت التركيز</span>
+              <span className="block text-lg font-extrabold mt-2">ابدأ بتنظيم وقتك</span>
+              <span className="block text-xs mt-1 opacity-80">خطّط لمهامك وابدأ جلسة تركيز من مساحة واحدة</span>
             </button>
             <button onClick={() => navigate('pharmacy')} style={{background:darkMode?'linear-gradient(110deg,#416c55,#8c7748)':'linear-gradient(110deg,#ccefd8,#f6e7b5)',color:darkMode?'#fff':'#244735'}} className="sdt-home-card sdt-home-card-two w-full p-5 rounded-2xl text-right border border-emerald-300/50 shadow-lg hover:scale-[1.01] transition">
               <BookOpen className="h-7 w-7"/>
