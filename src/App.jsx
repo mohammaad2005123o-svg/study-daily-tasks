@@ -209,6 +209,22 @@ function readLocalData(key, fallback) {
 
 function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices, soundEnabled, setSoundEnabled }) {
   // حالة المصادقة والمستخدم
+  const [tasksView, setTasksView] = useState('tasks');
+  const taskSwipeStartRef = useRef(null);
+  const handleTasksTouchStart = event => {
+    if (event.touches.length !== 1) { taskSwipeStartRef.current = null; return; }
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('button,a,input,textarea,select,[role="button"],[role="dialog"]')) { taskSwipeStartRef.current = null; return; }
+    taskSwipeStartRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  };
+  const handleTasksTouchEnd = event => {
+    const start = taskSwipeStartRef.current;
+    taskSwipeStartRef.current = null;
+    if (!start || !event.changedTouches?.length) return;
+    const dx = event.changedTouches[0].clientX - start.x;
+    const dy = event.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.25) setTasksView(dx > 0 ? 'tasks' : 'focus');
+  };
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [syncError, setSyncError] = useState(null);
@@ -1062,7 +1078,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       )}
 
       {/* المحتوى الرئيسي */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main onTouchStart={handleTasksTouchStart} onTouchEnd={handleTasksTouchEnd} className="sdt-workspace max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <section className={`sdt-workspace-switch ${darkMode ? 'sdt-workspace-switch-dark' : 'sdt-workspace-switch-light'}`} aria-label="التنقل بين المهام والتركيز">
+          <button type="button" onClick={() => setTasksView('tasks')} aria-pressed={tasksView === 'tasks'} className={tasksView === 'tasks' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><CheckCircle2 className="h-4 w-4"/> المهام</button>
+          <button type="button" onClick={() => setTasksView('focus')} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><Timer className="h-4 w-4"/> التركيز</button>
+          <span className="sdt-workspace-hint"><span className="sdt-swipe-glyph" aria-hidden="true">‹ ›</span> اسحب يميناً أو يساراً للتنقل</span>
+        </section>
         {/* شريط التاريخ والتنقل بين الأيام */}
         <section
           className={`p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${
@@ -1291,7 +1312,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         {/* الشبكة الرئيسية: قائمة المهام (يمين) + مؤقت بومودورو (يسار) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* عمود المهام والفلاتر */}
-          <div className="lg:col-span-8 space-y-4">
+          <div className={`lg:col-span-8 space-y-4 sdt-workspace-pane ${tasksView === 'tasks' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'tasks'}>
             {/* شريط البحث والفلاتر */}
             <div
               className={`p-4 rounded-2xl border space-y-3 ${
@@ -1619,7 +1640,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           </div>
 
           {/* عمود مؤقت بومودورو (التركيز) */}
-          <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+          <aside className={`lg:col-span-4 space-y-4 lg:sticky lg:top-24 sdt-workspace-pane ${tasksView === 'focus' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'focus'}>
             <div
               className={`p-5 rounded-2xl border ${
                 darkMode
@@ -1899,6 +1920,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             </div>
           </aside>
         </div>
+        <div className="sdt-swipe-rail" aria-hidden="true"><span className={tasksView === 'tasks' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/><span className={tasksView === 'focus' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/></div>
       </main>
 
       {/* ==========================================
@@ -2276,6 +2298,7 @@ function TimerSettingsPanel({
 
 function App() {
   const [section, setSection] = useState('home');
+  const [showHomeDrawer, setShowHomeDrawer] = useState(false);
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [splashExiting, setSplashExiting] = useState(false);
@@ -2551,8 +2574,10 @@ function App() {
   }, []);
   const sectionRef = useRef(section);
   const settingsOpenRef = useRef(showAppSettings);
+  const drawerOpenRef = useRef(showHomeDrawer);
   sectionRef.current = section;
   settingsOpenRef.current = showAppSettings;
+  drawerOpenRef.current = showHomeDrawer;
   useEffect(() => {
     const onPopState = event => {
       stopStudySound();
@@ -2561,6 +2586,7 @@ function App() {
     };
     const onNativeBack = () => {
       if (settingsOpenRef.current) { setShowAppSettings(false); return; }
+      if (drawerOpenRef.current) { setShowHomeDrawer(false); return; }
       const internalBack = new Event('sdt:back', { cancelable: true });
       window.dispatchEvent(internalBack);
       if (internalBack.defaultPrevented) return;
@@ -2580,7 +2606,7 @@ function App() {
   const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; await initializeRemotePushNotifications(true); } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
   return (
     <div dir="rtl" className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
-      {showSplash && <div className={`sdt-splash ${darkMode ? "sdt-splash-dark" : "sdt-splash-light"} ${splashExiting ? "sdt-splash-exit" : ""}`} onAnimationEnd={event => { if (event.target === event.currentTarget && splashExiting) setShowSplash(false); }} role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">Study Pharma</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
+      {showSplash && <div className={`sdt-splash ${darkMode ? "sdt-splash-dark" : "sdt-splash-light"} ${splashExiting ? "sdt-splash-exit" : ""}`} onAnimationEnd={event => { if (event.target === event.currentTarget && splashExiting) setShowSplash(false); }} role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">STADY PHARMA</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
       {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">عند تشغيل التطبيق سيطلب Android إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات. عند اختيار ملف PDF أو صورة، سيعرض Android منتقي الملفات الآمن دون منح التطبيق صلاحية الوصول الشامل إلى ذاكرة الهاتف. وسيُطلب إذن تثبيت التطبيقات فقط عند تنفيذ تحديث APK.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
       {setupDone && section === 'home' && (
         <main onTouchStart={handleHomeTouchStart} onTouchMove={handleHomeTouchMove} onTouchEnd={handleHomeTouchEnd} onTouchCancel={handleHomeTouchCancel} className={`sdt-home-screen touch-pan-y ${(splashExiting || !showSplash) ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
@@ -2592,15 +2618,17 @@ function App() {
               <button onClick={() => setShowNotificationCenter(true)} aria-label="مركز الإشعارات" title="مركز الإشعارات" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-sm ${darkMode ? 'border-slate-700 bg-slate-900 text-indigo-300' : 'border-slate-200 bg-white text-indigo-700'}`}><Bell className="h-5 w-5"/></button>
             </div>
             <div className="flex items-center gap-2">
+              <button onClick={() => setShowHomeDrawer(true)} aria-label="فتح القائمة الجانبية" title="القائمة الرئيسية" className={`rounded-xl border p-3 shadow-sm ${darkMode ? 'border-slate-700 bg-slate-900 text-indigo-300' : 'border-slate-200 bg-white text-indigo-700'}`}><Menu className="h-5 w-5"/></button>
               <button onClick={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
               <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-amber-300":"border-slate-200 bg-white text-slate-700"}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
             </div>
           </div>
+          {showHomeDrawer && <div className="sdt-drawer-backdrop" onClick={() => setShowHomeDrawer(false)} role="presentation"><aside dir="rtl" className={`sdt-home-drawer ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'}`} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="القائمة الرئيسية"><div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.22em] text-indigo-500">STADY PHARMA</p><h2 className="mt-1 text-xl font-black">القائمة الرئيسية</h2></div><button type="button" onClick={() => setShowHomeDrawer(false)} className="grid h-10 w-10 place-items-center rounded-xl border border-current/10" aria-label="إغلاق القائمة"><X className="h-5 w-5"/></button></div><div className="mt-7 space-y-2"><button type="button" onClick={() => { setShowHomeDrawer(false); navigate('tasks'); }} className="sdt-drawer-link"><Target className="h-5 w-5"/><span>المهام والتركيز</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); navigate('pharmacy'); }} className="sdt-drawer-link"><BookOpen className="h-5 w-5"/><span>المكتبة الصيدلانية</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); setShowNotificationCenter(true); }} className="sdt-drawer-link"><Bell className="h-5 w-5"/><span>مركز الإشعارات</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); setAppSettingsMode('update'); setShowAppSettings(true); }} className="sdt-drawer-link"><DownloadCloud className="h-5 w-5"/><span>التحديثات</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); setAppSettingsMode('all'); setShowAppSettings(true); }} className="sdt-drawer-link"><Settings className="h-5 w-5"/><span>الإعدادات والتخصيص</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button></div><div className="mt-auto rounded-2xl border border-indigo-500/15 bg-indigo-500/5 p-4"><p className="text-xs font-bold">STADY PHARMA</p><p className="mt-1 text-[11px] leading-6 opacity-65">مساحتك الذكية للدراسة والإنجاز</p><p className="mt-3 text-[10px] opacity-45">إدارة المهام · التركيز · مكتبة الصيدلة</p></div></aside></div>}
           <div className="sdt-home-content w-full max-w-md space-y-4">
             {isRefreshing && <div className="mx-auto mb-3 flex items-center justify-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-2 text-xs font-bold text-cyan-600" role="status"><RefreshCw className="h-4 w-4 animate-spin"/> جارٍ تحديث المحتوى وفحص الإصدارات...</div>}
             <div className="text-center mb-8">
               <div className="sdt-home-mark mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">⚕</div>
-              <h1 className="text-2xl font-black tracking-tight">Study Pharma</h1>
+              <h1 className="text-2xl font-black tracking-tight">STADY PHARMA</h1>
               <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مساحتك الذكية للدراسة والإنجاز</p>
               <p className={`mt-2 inline-flex items-center gap-1 text-[10px] ${darkMode?"text-slate-400":"text-slate-500"}`}><RefreshCw className="h-3 w-3"/> اسحب الشاشة للأسفل للتحديث اليدوي</p>
             </div>
