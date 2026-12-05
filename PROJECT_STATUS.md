@@ -333,7 +333,7 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - لم تتغير Firebase أو Firestore أو Supabase أو RLS أو UID أو Package ID أو مفاتيح الإنتاج.
 - تمت مراجعة سجل البناء السابق: GitHub Actions run `47488283323` نجح على الفرع الأساسي لإصدار `0.24.5`، وArtifact ID `15919278480`. هذا الدليل يخص النسخة الأساسية قبل تعديلات هذا الفرع، وليس بناء هذه التعديلات.
 - الإصدار التالي المخصص للمعاينة: Web `0.24.6`، OTA config `0.24.6`، وAndroid versionCode المستهدف وفق معادلة workflow هو `1003246`. لم يُثبت بعد داخل APK.
-- حالة بناء هذا الفرع: لم يتم تشغيل/إتمام CI لهذا الفرع حتى تحديث هذا السجل. لم يتم اختبار الواجهة على محاكي أو هاتف حقيقي.
+- حالة بناء هذا الفرع: نجح GitHub Actions run `47497517778` (run #445)، job `145603857254`. Artifact ID `15923445909`، حجم APK `8,302,967` bytes، وSHA-256 للـAPK `da6ec1c1b78bf8ece9971d44e98c7a6a129f009886eb500f1d5b80d46e4963ed`. تم التحقق من `versionName 0.24.6` و`versionCode 1003246` وPackage ID `com.study.dailytasks` وminSdk 26 وtargetSdk 35 وتوقيع APK v2 وبصمة شهادة الإنتاج المحددة في workflow. لم يتم اختبار التثبيت أو التشغيل على محاكي أو هاتف حقيقي.
 - لم يتم نشر OTA أو GitHub Release أو نشر Vercel إنتاجي أو دمج إلى `main`/فروع الإصدار.
 - المتبقي: بناء 0.24.6 والتحقق من APK والتوقيع وPackage ID وVersion Name/Code، ثم اختبار القائمة والثيم واللمس والتمرير على أجهزة فعلية، وبعدها مواصلة هندسة المهام والتركيز والصوت والتحديثات.
 
@@ -344,3 +344,5 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - SHA-256 للملف `app-release.apk`: `f9bfffab57150003b70c3162a1e48cac40260ba18babd4bd17fef380124ec906`. وCapacitorUpdater version داخل config: `0.24.2`.
 - كلا الملفين يعرضان `appName: Study Pharma` وHTML title `Study Pharma` داخل الأصول المضمّنة، بخلاف مصدر الفرع الحالي الذي يحدد Android appName `نبض الصيدلة` والاسم الداخلي `Pharma Plus`.
 - لذلك لا تُستخدم الملفات المرفقة كمرجع مصدر أو كدليل على أن أحدث تغييرات الفرع مثبتة؛ يلزم اعتماد APK الذي ينتج من CI الحالي بعد فحصه.
+
+- نتيجة CI: تم تخطي خطوة نشر GitHub Release، كما أن `publish-ota.mjs` يتخطى نشر OTA لأي GitHub Actions ref غير `main` أو `stady_by_orabi_0.1`. لم يتم نشر OTA أو إرسال إشعار جماعي.
