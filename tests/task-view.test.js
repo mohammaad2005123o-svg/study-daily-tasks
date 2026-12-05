@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getTasksForView, getTaskScopeCounts } from '../src/task-view.js';
+import { getTasksForView, getTaskScopeCounts, groupTasksByCompletion } from '../src/task-view.js';
 
 const tasks = [
   { id: 'past', date: '2026-12-04' },
@@ -34,4 +34,11 @@ test('scope counts reflect each view without dropping tasks', () => {
   assert.deepEqual(getTaskScopeCounts(tasks, '2026-12-05', '2026-12-05'), {
     day: 1, inbox: 1, upcoming: 1, overdue: 1, all: 5,
   });
+});
+
+test('board groups pending and completed tasks without dropping records', () => {
+  const grouped = groupTasksByCompletion(tasks);
+  assert.deepEqual(grouped.pending.map((task) => task.id), ['past', 'today', 'future', 'unscheduled']);
+  assert.deepEqual(grouped.completed.map((task) => task.id), ['past-done']);
+  assert.equal(grouped.pending.length + grouped.completed.length, tasks.length);
 });
