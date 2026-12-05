@@ -144,3 +144,15 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 ### CI progress update
 - Run `47480051968`: dependency installation, Firestore ownership/rules wiring checks, push API syntax checks, preferences tests, dependency audit, question-bank validation, material-library validation, web build, Android project generation, Firebase Android wiring, Android 8 minimum SDK enforcement, native download bridge installation, version calculation, Capacitor sync, and original keystore/alias validation all completed successfully.
 - The workflow reached `Build signed release APK` and was still running at the latest status check. Signature verification, artifact upload, and APK metadata verification remain pending. No APK is claimed as complete yet.
+
+
+## نتيجة بناء Android والتحقق من APK | 2026-12-05
+- اكتمل GitHub Actions run #362، ID: `47480051968` على commit `d30e1609cb8ccacc58ab618797cfb8709fc6d92d` بنجاح؛ جميع خطوات job البناء نجحت، بما فيها إنشاء APK الموقّع والتحقق ورفع artifact.
+- Artifact: `study_ByOrabi-APK`، ID `15915389524`، الحجم المضغوط 8,286,835 bytes، صالح حتى 2027-01-04. SHA-256 للأرشيف: `cdbcf42d8214f15fe024e8e8eef5161677d6b4366b9dbbfded1137231491f3bd`.
+- تم تنزيل الأرشيف وفحصه محلياً؛ يحتوي ملفاً واحداً `app-release.apk` بحجم 8,926,001 bytes. SHA-256 للـAPK: `ed678c1c3795a003022014079f5d312411d5fe8f28c8956c1338ef3dec0f1456`. اجتاز اختبار ZIP integrity دون أخطاء.
+- بيانات Android المؤكدة من manifest في CI: Package ID `com.study.dailytasks`، application label `نبض الصيدلة`، versionName `0.24.2`، versionCode `1003242`، min SDK 26، target SDK 35، compile SDK 35.
+- الأذونات الموجودة في manifest تشمل POST_NOTIFICATIONS وREQUEST_INSTALL_PACKAGES وINTERNET وRECEIVE_BOOT_COMPLETED وWAKE_LOCK وACCESS_NETWORK_STATE، مع WRITE/READ_EXTERNAL_STORAGE محدودة إلى API 28. وجود الإذن في manifest لا يثبت أن المستخدم منحه أو أن كل مسار وظيفي اختُبر على جهاز.
+- توقيع APK تحقق عبر APK Signature Scheme v2، بموقّع واحد وبصمة شهادة SHA-256 مطابقة للبصمة المثبتة في workflow: `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- نجحت فحوص CI الخاصة بربط قواعد Firestore وحماية ملكية UID، وصياغة Push API، واختبارات تفضيلات التطبيق والترحيل القديم، وتدقيق الاعتماديات، ومكتبة الأسئلة والمواد، وبناء الويب ومزامنة Capacitor وبناء APK.
+- خطوة Publish direct APK download تم تخطيها كما هو مقصود على فرع التطوير. لم يحدث نشر GitHub Release أو OTA أو إرسال FCM أو دمج إلى main/release.
+- حدود التحقق: لم يُجر اختبار تثبيت أو تشغيل على محاكي أو هاتف حقيقي، ولم يُختبر منح الأذونات عملياً أو تدفق Firebase/Supabase/المزامنة الحية بعد التثبيت. لا تعتبر هذه الأمور مختبرة لمجرد نجاح CI.
