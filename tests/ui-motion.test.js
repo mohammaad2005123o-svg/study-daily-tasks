@@ -41,11 +41,11 @@ test('home pull-to-refresh writes per-frame visual values without rerendering th
 });
 
 test('Motion-owned page and task transforms are not overridden by legacy CSS animations', () => {
-  const pageRule = workspaceCss.match(/\\.sdt-v2-page-transition\\s*\\{([^}]*)\\}/)?.[1] ?? '';
-  const taskRule = workspaceCss.match(/\\.sdt-v2-task-row\\s*\\{([^}]*)\\}/)?.[1] ?? '';
-  assert.ok(!/animation\\s*:/.test(pageRule));
-  assert.ok(!/animation\\s*:/.test(taskRule));
-  assert.ok(!/transition:[^;]*transform/.test(taskRule));
+  const pageRule = workspaceCss.split('.sdt-v2-page-transition{')[1]?.split('}')[0] ?? '';
+  const taskRule = workspaceCss.split('.sdt-v2-task-row{')[1]?.split('}')[0] ?? '';
+  assert.ok(!pageRule.includes('animation:'));
+  assert.ok(!taskRule.includes('animation:'));
+  assert.ok(!taskRule.includes('transform'));
   assert.ok(!workspaceCss.includes('@keyframes sdt-v2-page-in'));
   assert.ok(!workspaceCss.includes('@keyframes sdt-v2-row-in'));
 });
