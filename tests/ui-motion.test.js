@@ -32,6 +32,8 @@ test('drawer keeps its existing RTL pointer gestures and adds staggered React mo
   assert.ok(drawer.includes('shouldOpenRtlDrawer'));
   assert.ok(drawer.includes('shouldCloseRtlDrawer'));
   assert.ok(drawer.includes('<motion.nav'));
+  assert.ok(drawer.includes('<motion.aside'));
+  assert.ok(drawer.includes('gestureRef.current?.axis === \'horizontal\' ? 0'));
   assert.ok(drawer.includes('whileTap={{ scale: 0.96 }}'));
 });
 
