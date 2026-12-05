@@ -21,6 +21,7 @@ export default function NavigationDrawer({
   onUpdates,
   onSettings,
   unreadNotificationCount = 0,
+  hasUpdate = false,
 }) {
   const [dragX, setDragX] = useState(0);
   const [edgeDragging, setEdgeDragging] = useState(false);
@@ -170,7 +171,7 @@ export default function NavigationDrawer({
     { label: 'المهام والتركيز', icon: CheckSquare, action: () => navigate('tasks') },
     { label: 'المكتبة الصيدلانية', icon: BookOpen, action: () => navigate('pharmacy') },
     { label: 'مركز الإشعارات', icon: Bell, hasUnread: Number(unreadNotificationCount) > 0, action: () => { onOpenChange(false); onNotifications?.(); } },
-    { label: 'التحديثات', icon: DownloadCloud, action: () => { onOpenChange(false); onUpdates?.(); } },
+    { label: 'التحديثات', icon: DownloadCloud, hasUnread: !!hasUpdate, action: () => { onOpenChange(false); onUpdates?.(); } },
     { label: 'الإعدادات والتخصيص', icon: Settings, action: () => { onOpenChange(false); onSettings?.(); } },
   ];
 
@@ -205,7 +206,7 @@ export default function NavigationDrawer({
         </div>
         <div className="mt-7 space-y-2">
           {items.map(({ label, icon: Icon, action, hasUnread }, index) => (
-            <button key={label} type="button" aria-label={hasUnread ? `${label}، ${unreadNotificationCount} إشعار غير مقروء` : label} onClick={action} style={{ '--drawer-index': index }} className="sdt-drawer-link">
+            <button key={label} type="button" aria-label={hasUnread ? (label === 'مركز الإشعارات' ? `${label}، ${unreadNotificationCount} إشعار غير مقروء` : `${label}، يتوفر تحديث حقيقي`) : label} onClick={action} style={{ '--drawer-index': index }} className="sdt-drawer-link">
               <Icon className="h-5 w-5" />
               <span>{label}</span>
               {hasUnread && <span className="sdt-unread-dot" aria-hidden="true" />}
