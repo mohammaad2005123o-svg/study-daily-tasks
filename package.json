@@ -9,7 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "android:sync": "vite build && cap sync android",
     "postbuild": "node scripts/publish-ota.mjs",
-    "test:preferences": "node --test tests/app-preferences.test.js"
+    "test:preferences": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
