@@ -73,7 +73,6 @@ export default function TaskEditor({
               id="sdt-task-title"
               type="text"
               required
-              autoFocus
               value={taskForm.title}
               onFocus={() => { setTaskTitleQuery(taskForm.title); setShowTaskTitleSuggestions(true); }}
               onBlur={() => window.setTimeout(() => setShowTaskTitleSuggestions(false), 140)}
