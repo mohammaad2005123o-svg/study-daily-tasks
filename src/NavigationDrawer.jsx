@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import './navigation-drawer.css';
 import {
   BookOpen, Bell, CalendarDays, CheckSquare, ChevronLeft, DownloadCloud,
   Inbox, LayoutDashboard, Settings, X
