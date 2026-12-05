@@ -143,3 +143,9 @@
 - فشل Vite في run #395 بسبب وسوم JSX قديمة بعد نقل FocusWorkspace.
 - أصلح commit `903d5e889c6e24bdc3d35c54aefa5dc15874ceb5` بنية الإغلاق.
 - run #396 قيد التنفيذ، ولم يصدر APK.
+
+
+## 2026-12-05 | Latest Android CI checkpoint
+- Run #396: جميع فحوص الكود والاختبارات وVite build وتهيئة Android نجحت.
+- بناء APK الموقّع قيد التنفيذ، ولم تكتمل بعد مرحلة التحقق من التوقيع والـmanifest أو رفع artifact.
+- لا إصدار APK قابل للتسليم حتى الآن.
