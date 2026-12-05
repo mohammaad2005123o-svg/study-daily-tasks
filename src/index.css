@@ -263,7 +263,7 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 .sdt-swipe-dot-active{width:22px;opacity:1;background:#6366f1}
 .sdt-workspace-pane-active{animation:sdt-pane-enter .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes sdt-pane-enter{from{opacity:.35;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-.sdt-drawer-backdrop{position:fixed;inset:0;z-index:150;background:rgba(2,6,23,.58);backdrop-filter:blur(7px);animation:sdt-drawer-fade .2s ease both}
+.sdt-drawer-backdrop{position:fixed;inset:0;z-index:150;background:rgba(8,18,15,.12);-webkit-backdrop-filter:none;backdrop-filter:none;animation:sdt-drawer-fade .2s ease both}
 .sdt-home-drawer{position:absolute;inset-block:0;inset-inline-start:0;width:min(88vw,370px);display:flex;flex-direction:column;padding:26px 22px max(24px,env(safe-area-inset-bottom));border-inline-end:1px solid rgba(148,163,184,.18);border-radius:0 28px 28px 0;box-shadow:24px 0 70px rgba(2,6,23,.25);animation:sdt-drawer-in .32s cubic-bezier(.2,.8,.2,1) both}
 .sdt-home-drawer-light{background:rgba(255,255,255,.97);color:#0f172a}
 .sdt-home-drawer-dark{background:rgba(15,23,42,.98);color:#f8fafc}
