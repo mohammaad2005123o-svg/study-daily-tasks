@@ -149,3 +149,11 @@
 - Run #396: جميع فحوص الكود والاختبارات وVite build وتهيئة Android نجحت.
 - بناء APK الموقّع قيد التنفيذ، ولم تكتمل بعد مرحلة التحقق من التوقيع والـmanifest أو رفع artifact.
 - لا إصدار APK قابل للتسليم حتى الآن.
+
+
+## 2026-12-05 | Verified Android APK artifact
+- Android build run #396 نجح بالكامل، بما في ذلك بناء APK الموقّع والتحقق منه ورفع artifact.
+- Version Name `0.24.2`, Version Code `1003242`, Package ID `com.study.dailytasks`, targetSdk 35, minSdk 26.
+- APK SHA-256: `03badc1d080cf4e6e6173ad3c993b0e43e33ab4c01c314406081bede0a600355`.
+- Artifact ID `15917375212`، مدة الاحتفاظ حتى 2027-01-04. لم ينشر GitHub Release ولم يتم OTA.
+- لا يوجد اختبار تثبيت على جهاز حقيقي أو محاكي حتى الآن.
