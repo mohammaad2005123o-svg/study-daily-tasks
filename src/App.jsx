@@ -224,9 +224,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenMenu, soundChoices, sou
   const [taskPresentation, setTaskPresentation] = useState('list');
   const taskSwipeStartRef = useRef(null);
   const handleTasksTouchStart = event => {
-    if (event.touches.length !== 1) { taskSwipeStartRef.current = null; return; }
+    if (event.touches.length !== 1 || event.touches[0].clientX >= window.innerWidth - 36) { taskSwipeStartRef.current = null; return; }
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest('button,a,input,textarea,select,[role="button"],[role="dialog"]')) { taskSwipeStartRef.current = null; return; }
+    if (target?.closest('button,a,input,textarea,select,[role="button"],[role="dialog"],[data-no-workspace-swipe]')) { taskSwipeStartRef.current = null; return; }
     taskSwipeStartRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
   };
   const handleTasksTouchEnd = event => {
@@ -1576,6 +1576,7 @@ function App() {
   const handleHomeTouchStart = event => {
     const target = event.target instanceof Element ? event.target : null;
     if (!isHomeAtTop() || event.touches.length !== 1 || isRefreshing ||
+        event.touches[0].clientX >= window.innerWidth - 36 ||
         target?.closest('button,a,input,textarea,select,[data-no-pull-refresh]')) {
       pullStartRef.current = null;
       return;
