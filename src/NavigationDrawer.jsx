@@ -157,10 +157,6 @@ export default function NavigationDrawer({
 
   const width = widthRef.current;
   const panelTransform = open ? `translate3d(${dragX}px,0,0)` : `translate3d(calc(100% + ${dragX}px),0,0)`;
-  const backdropOpacity = open
-    ? Math.max(0.12, 0.58 * (1 - dragX / Math.max(width, 1)))
-    : Math.max(0, Math.min(0.58, Math.abs(dragX) / Math.max(width, 1) * 0.58));
-
   const close = () => {
     if (suppressClickRef.current) return;
     onOpenChange(false);
@@ -171,22 +167,16 @@ export default function NavigationDrawer({
   };
 
   const items = [
-    { label: 'الرئيسية', icon: LayoutDashboard, action: () => navigate('home') },
-    { label: 'المكتبة الصيدلانية', icon: BookOpen, action: () => navigate('pharmacy') },
-    { label: 'مركز الإشعارات', icon: Bell, hasUnread: Number(unreadNotificationCount) > 0, action: () => { onOpenChange(false); onNotifications?.(); } },
-    { label: 'التحديثات', icon: DownloadCloud, hasUnread: !!hasUpdate, action: () => { onOpenChange(false); onUpdates?.(); } },
-    { label: 'الإعدادات والتخصيص', icon: Settings, action: () => { onOpenChange(false); onSettings?.(); } },
+    { label: 'الرئيسية', description: 'العودة إلى الواجهة الرئيسية', icon: LayoutDashboard, action: () => navigate('home') },
+    { label: 'المكتبة الصيدلانية', description: 'المواد والمراجع والأسئلة', icon: BookOpen, action: () => navigate('pharmacy') },
+    { label: 'مركز الإشعارات', description: Number(unreadNotificationCount) > 0 ? `${unreadNotificationCount} إشعارات غير مقروءة` : 'التنبيهات والرسائل', icon: Bell, hasUnread: Number(unreadNotificationCount) > 0, action: () => { onOpenChange(false); onNotifications?.(); } },
+    { label: 'التحديثات', description: hasUpdate ? 'يتوفر تحديث جديد' : 'التحقق من إصدار التطبيق', icon: DownloadCloud, hasUnread: !!hasUpdate, action: () => { onOpenChange(false); onUpdates?.(); } },
+    { label: 'الإعدادات والتخصيص', description: 'المظهر والأصوات والتفضيلات', icon: Settings, action: () => { onOpenChange(false); onSettings?.(); } },
   ];
 
   return (
     <div className="sdt-drawer-layer" dir="rtl" data-no-pull-refresh>
-      <button
-        type="button"
-        className="sdt-drawer-backdrop"
-        style={{ opacity: backdropOpacity }}
-        aria-label="إغلاق القائمة الجانبية"
-        onClick={close}
-      />
+      <button type="button" className="sdt-drawer-backdrop" aria-label="إغلاق القائمة الجانبية" onClick={close} />
       <aside
         ref={panelRef}
         tabIndex={-1}
@@ -195,33 +185,39 @@ export default function NavigationDrawer({
         aria-modal="true"
         aria-label="القائمة الرئيسية"
         className={`sdt-home-drawer ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'}`}
-        style={{ width: `min(88vw, 370px)`, transform: panelTransform, transition: gestureRef.current?.axis === 'horizontal' ? 'none' : 'transform 260ms cubic-bezier(.2,.8,.2,1)' }}
+        style={{ width: `min(88vw, 370px)`, transform: panelTransform, transition: gestureRef.current?.axis === 'horizontal' ? 'none' : 'transform 240ms cubic-bezier(.2,.8,.2,1)' }}
       >
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-bold tracking-[.22em] text-indigo-500">PHARMA PLUS</p>
-            <h2 className="mt-1 text-xl font-black">لوحة التحكم</h2>
-            <p className="mt-1 text-xs opacity-65">وصول منظم إلى أدواتك الأساسية</p>
+        <header className="sdt-drawer-header">
+          <div className="sdt-drawer-brand">
+            <span className="sdt-drawer-brand-mark" aria-hidden="true"><BookOpen className="h-6 w-6" /></span>
+            <div className="min-w-0">
+              <p className="sdt-drawer-eyebrow">PHARMA PLUS</p>
+              <h2>القائمة الرئيسية</h2>
+              <p className="sdt-drawer-subtitle">كل أدواتك في مساحة واحدة</p>
+            </div>
           </div>
-          <button type="button" onClick={() => onOpenChange(false)} className="grid h-10 w-10 place-items-center rounded-xl border border-current/10" aria-label="إغلاق القائمة">
+          <button type="button" onClick={close} className="sdt-drawer-close" aria-label="إغلاق القائمة">
             <X className="h-5 w-5" />
           </button>
-        </div>
-        <div className="mt-7 space-y-2">
-          {items.map(({ label, icon: Icon, action, hasUnread }, index) => (
-            <button key={label} type="button" aria-label={hasUnread ? (label === 'مركز الإشعارات' ? `${label}، ${unreadNotificationCount} إشعار غير مقروء` : `${label}، يتوفر تحديث حقيقي`) : label} onClick={action} style={{ '--drawer-index': index }} className="sdt-drawer-link">
-              <Icon className="h-5 w-5" />
-              <span>{label}</span>
+        </header>
+        <div className="sdt-drawer-section-label">التنقل والخدمات</div>
+        <nav className="sdt-drawer-nav" aria-label="روابط القائمة الرئيسية">
+          {items.map(({ label, description, icon: Icon, action, hasUnread }, index) => (
+            <button key={label} type="button" aria-label={hasUnread ? (label === 'مركز الإشعارات' ? `${label}، ${unreadNotificationCount} إشعار غير مقروء` : `${label}، يتوفر تحديث`) : label} onClick={action} style={{ '--drawer-index': index }} className="sdt-drawer-link">
+              <span className="sdt-drawer-link-icon"><Icon className="h-5 w-5" /></span>
+              <span className="sdt-drawer-link-copy"><strong>{label}</strong><small>{description}</small></span>
               {hasUnread && <span className="sdt-unread-dot" aria-hidden="true" />}
-              <ChevronLeft className="mr-auto h-4 w-4 opacity-50" />
+              <ChevronLeft className="sdt-drawer-chevron" aria-hidden="true" />
             </button>
           ))}
-        </div>
-        <div className="mt-auto rounded-2xl border border-indigo-500/15 bg-indigo-500/5 p-4">
-          <p className="text-xs font-bold">Pharma Plus</p>
-          <p className="mt-1 text-[11px] leading-6 opacity-65">المهام، التركيز، المواد، ومكتبة الصيدلة في مكان واحد.</p>
-          <p className="mt-3 text-[10px] opacity-45">اسحب القائمة إلى اليمين لإغلاقها</p>
-        </div>
+        </nav>
+        <footer className="sdt-drawer-footer">
+          <span className="sdt-drawer-footer-symbol" aria-hidden="true">⚕</span>
+          <div>
+            <strong>نبض الصيدلة</strong>
+            <p>اسحب القائمة إلى اليمين لإغلاقها</p>
+          </div>
+        </footer>
       </aside>
     </div>
   );
