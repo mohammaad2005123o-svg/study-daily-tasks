@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Circle, Timer, Edit3, Trash2, CalendarDays, Clock3, ArrowUpRight, ListChecks } from 'lucide-react';
+import { BadgeCheck, Circle, Hourglass, PencilLine, Trash2, CalendarDays, Clock3, ArrowUpLeft, ListTodo } from 'lucide-react';
 import { groupTasksByCompletion } from './task-view.js';
 
 const priorityLabels = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
@@ -18,7 +18,7 @@ export default function TaskBoard({ tasks, darkMode, getSubjectById, onToggleCom
     <section className={`sdt-board-shell ${darkMode ? 'is-dark' : 'is-light'}`} dir="rtl">
       <header className="sdt-board-overview">
         <div className="sdt-board-overview-copy">
-          <span className="sdt-board-kicker"><ListChecks size={14}/> لوحة الإنجاز</span>
+          <span className="sdt-board-kicker"><ListTodo size={14}/> لوحة الإنجاز</span>
           <h2>كل خطوة لها مكانها.</h2>
           <p>رتّب يومك بهدوء، وراقب تقدّمك خطوة بخطوة.</p>
         </div>
@@ -34,7 +34,7 @@ export default function TaskBoard({ tasks, darkMode, getSubjectById, onToggleCom
           <section key={column.id} className={`sdt-board-column ${column.completed ? 'is-complete' : ''}`}>
             <header className="sdt-board-column-head">
               <div className="sdt-board-column-title">
-                <span className="sdt-board-column-mark">{column.completed ? <CheckCircle2 size={17}/> : <Timer size={17}/>}</span>
+                <span className="sdt-board-column-mark">{column.completed ? <BadgeCheck size={17}/> : <Hourglass size={17}/>}</span>
                 <div><h3>{column.title}</h3><p>{column.subtitle}</p></div>
               </div>
               <span className="sdt-board-column-count">{column.items.length.toLocaleString('en-US')}</span>
@@ -48,7 +48,7 @@ export default function TaskBoard({ tasks, darkMode, getSubjectById, onToggleCom
                 return (
                   <article key={task.id} className="sdt-board-task">
                     <button type="button" className="sdt-board-check" onClick={() => onToggleComplete(task)} aria-label={task.completed ? 'إعادة فتح المهمة' : 'إكمال المهمة'}>
-                      {task.completed ? <CheckCircle2 size={21}/> : <Circle size={21}/>}
+                      {task.completed ? <BadgeCheck size={21}/> : <Circle size={21}/>}
                     </button>
                     <div className="sdt-board-task-main">
                       <h4 className={task.completed ? 'is-done' : ''}>{task.title}</h4>
@@ -61,8 +61,8 @@ export default function TaskBoard({ tasks, darkMode, getSubjectById, onToggleCom
                       {task.notes && <p className="sdt-board-task-notes">{task.notes}</p>}
                     </div>
                     <div className="sdt-board-task-actions">
-                      {!task.completed && <button type="button" onClick={() => onFocus(task)} aria-label="ابدأ التركيز على المهمة" title="ابدأ التركيز"><ArrowUpRight size={16}/></button>}
-                      <button type="button" onClick={() => onEdit(task)} aria-label="تعديل المهمة" title="تعديل"><Edit3 size={16}/></button>
+                      {!task.completed && <button type="button" onClick={() => onFocus(task)} aria-label="ابدأ التركيز على المهمة" title="ابدأ التركيز"><ArrowUpLeft size={16}/></button>}
+                      <button type="button" onClick={() => onEdit(task)} aria-label="تعديل المهمة" title="تعديل"><PencilLine size={16}/></button>
                       <button type="button" onClick={() => onDelete(task)} aria-label="حذف المهمة" title="حذف"><Trash2 size={16}/></button>
                     </div>
                   </article>
