@@ -81,6 +81,8 @@ jobs:
 
       - name: Test versioned app preferences and legacy migration
         run: npm run test:preferences
+      - name: Run complete unit test suite
+        run: npm test
 
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=high
