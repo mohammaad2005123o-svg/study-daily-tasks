@@ -57,3 +57,13 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - GitHub Actions query for the new commit returned no workflow runs.
 - Do not describe the latest branch head as built or deployed. It still needs a fresh build when the Vercel deployment quota is available.
 - The app version source discrepancy between package.json `0.24.2` and the historical record `0.24.0` remains unresolved. No versionCode or official version was assigned.
+
+
+## Rename request completed in source (2026-12-05)
+- Internal application branding in React shell, splash screen, drawer, settings and HTML title: `Pharma Plus`.
+- Android launcher label configured through Capacitor `appName: 'نبض الصيدلة'`.
+- PWA install label configured as `نبض الصيدلة` in `public/manifest.webmanifest`.
+- Android `appId` remains `com.study.dailytasks`; package ID, Firebase, Supabase and version numbers were not changed.
+- Verified that the previous brand string no longer appears in the active app source/config files checked.
+- Android native resources are generated during `npx cap sync android`. The Android directory is not present as editable tracked source in the current branch, so the launcher label still requires Capacitor sync and a native build to verify on a device.
+- No APK build, production deployment, or device test was performed for this rename.
