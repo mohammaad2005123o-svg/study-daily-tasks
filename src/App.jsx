@@ -223,6 +223,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   const [tasks, setTasks] = useState(() => readLocalData('sdt_tasks', []));
   const [customSubjects, setCustomSubjects] = useState(() => readLocalData('sdt_subjects', []));
   const [studyLogs, setStudyLogs] = useState(() => readLocalData('sdt_logs', []));
+  const [backupTasksReady, setBackupTasksReady] = useState(false);
+  const [backupSubjectsReady, setBackupSubjectsReady] = useState(false);
+  const [backupLogsReady, setBackupLogsReady] = useState(false);
+  const backupAttemptRef = useRef('');
 
   // Persist local data only after the corresponding state hooks are initialized.
   // Keeping these effects below useState prevents a temporal-dead-zone crash on first render.
@@ -400,6 +404,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   // 5. جلب البيانات من Firestore (القواعد 1، 2، 3)
   // ==========================================
   useEffect(() => {
+    setBackupTasksReady(false);
+    setBackupSubjectsReady(false);
+    setBackupLogsReady(false);
     if (!user || !db) return;
 
     const tasksRef = collection(db, 'artifacts', appId, 'users', user.uid, 'tasks');
@@ -411,6 +418,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       (snapshot) => {
         const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setTasks(list);
+        setBackupTasksReady(true);
       },
       (err) => {
         console.error('Tasks listener error:', err);
@@ -423,6 +431,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       (snapshot) => {
         const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setCustomSubjects(list);
+        setBackupSubjectsReady(true);
       },
       (err) => {
         console.error('Subjects listener error:', err);
@@ -436,6 +445,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       (snapshot) => {
         const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setStudyLogs(list);
+        setBackupLogsReady(true);
       },
       (err) => {
         console.error('Study logs listener error:', err);
@@ -450,6 +460,49 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       unsubLogs();
     };
   }, [user]);
+
+  // ==========================================
+  // 5.5 النسخ الاحتياطي اليومي الإضافي إلى Supabase بعد اكتمال تحميل بيانات Firebase
+  // لا يغيّر هذا المسار بيانات Firebase ولا يقرأ إلا بيانات المستخدم المسجّل نفسه.
+  useEffect(() => {
+    if (!user || !db || !backupTasksReady || !backupSubjectsReady || !backupLogsReady) return;
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const storageKey = `sdt_supabase_backup_${user.uid}_${todayKey}`;
+    if (localStorage.getItem(storageKey) === 'done' || backupAttemptRef.current === storageKey) return;
+
+    backupAttemptRef.current = storageKey;
+    const sendBackup = async () => {
+      try {
+        const idToken = await user.getIdToken();
+        const response = await fetch('https://zcsaxlehefhralunealq.supabase.co/functions/v1/firebase-backup', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`,
+            'apikey': 'sb_publishable_rcLmWOq_jq6MtQVC0dSInA_JXLEMSSE',
+          },
+          body: JSON.stringify({
+            firebaseUid: user.uid,
+            appId,
+            tasks,
+            subjects: customSubjects,
+            studyLogs,
+          }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.ok !== true) {
+          throw new Error(result.error || `Backup request failed (${response.status})`);
+        }
+        localStorage.setItem(storageKey, 'done');
+        console.info('Daily Supabase backup completed:', result.itemCounts);
+      } catch (error) {
+        backupAttemptRef.current = '';
+        console.error('Daily Supabase backup failed; Firebase data remains unchanged:', error);
+      }
+    };
+    sendBackup();
+  }, [user, db, backupTasksReady, backupSubjectsReady, backupLogsReady, tasks, customSubjects, studyLogs]);
 
   // ==========================================
   // 6. منطق مؤقت بومودورو
