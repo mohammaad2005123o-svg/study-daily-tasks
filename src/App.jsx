@@ -322,8 +322,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem('sdt_reminder_enabled') === 'true');
   const [reminderTime, setReminderTime] = useState(() => localStorage.getItem('sdt_reminder_time') || '19:00');
   const [notificationPermission, setNotificationPermission] = useState('default');
-  const sessionElapsedSecondsRef = useRef(0);
-  const sessionRunBaseSecondsRef = useRef(0);
+  const restoredElapsedSeconds = Math.max(
+    0,
+    (timerMode === 'focus' ? focusDuration : breakDuration) * 60 - secondsLeft
+  );
+  const sessionElapsedSecondsRef = useRef(restoredElapsedSeconds);
+  const sessionRunBaseSecondsRef = useRef(restoredElapsedSeconds);
   const sessionRunStartedAtRef = useRef(0);
   const timerDeadlineRef = useRef(null);
 
