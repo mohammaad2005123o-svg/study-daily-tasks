@@ -367,3 +367,12 @@
 - Extracted `PharmaPlus-0.24.11.apk`: 8,946,845 bytes; SHA-256 `b724bc3d49cbb220c3d061c6f369aa92e11e9480d21c1a828a4e7620a0a0475a`.
 - Source artifact ID `15944663984`; source archive naming is derived from `package.json` version.
 - No production release/OTA/deployment was performed; device QA remains outstanding.
+
+
+## 0.24.12 — home-only drawer refinement candidate | 2026-12-05
+- Status: development candidate; not an official release.
+- Branch: `redesign/drawer-focus-ux-2026-12`; PR #8 remains draft and unmerged.
+- Changes: redesigned RTL drawer with larger, clearly labeled touch targets; removed all visible backdrop dimming and blur; retained a fully transparent outside-click target for dismissal; limited the drawer trigger and global swipe listeners to the home screen; removed drawer buttons from Tasks and Pharmacy screens.
+- Added regression tests for home-only visibility/gesture scope, the single home trigger, destination actions, and the transparent no-blur backdrop.
+- Web/package version: `0.24.12`; Android versionName: `0.24.12`; expected versionCode under the workflow mapping: `1003252`.
+- Automated validation and signed APK build are pending. No merge, production release, OTA publication, or deployment performed.
