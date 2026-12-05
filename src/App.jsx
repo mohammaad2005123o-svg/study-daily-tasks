@@ -211,6 +211,7 @@ function readLocalData(key, fallback) {
 function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices, soundEnabled, setSoundEnabled }) {
   // حالة المصادقة والمستخدم
   const [tasksView, setTasksView] = useState('tasks');
+  const [taskListMode, setTaskListMode] = useState('day');
   const taskSwipeStartRef = useRef(null);
   const handleTasksTouchStart = event => {
     if (event.touches.length !== 1) { taskSwipeStartRef.current = null; return; }
@@ -912,8 +913,15 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     return { total, completed, remaining, progress, loggedToday, estimatedToday };
   }, [tasksForSelectedDate, studyLogs, selectedDate]);
 
+  const tasksForListMode = useMemo(() => {
+    const todayKey = formatDateKey(new Date());
+    if (taskListMode === 'all') return tasks;
+    if (taskListMode === 'upcoming') return tasks.filter((task) => task.date && task.date > todayKey);
+    return tasksForSelectedDate;
+  }, [tasks, taskListMode, tasksForSelectedDate]);
+
   const filteredTasks = useMemo(() => {
-    return tasksForSelectedDate
+    return tasksForListMode
       .filter((task) => {
         if (statusFilter === 'completed' && !task.completed) return false;
         if (statusFilter === 'pending' && task.completed) return false;
@@ -937,7 +945,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         return (b.createdAt || 0) - (a.createdAt || 0);
       });
   }, [
-    tasksForSelectedDate,
+    tasksForListMode,
     statusFilter,
     subjectFilter,
     priorityFilter,
@@ -1085,6 +1093,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           <button type="button" onClick={() => setTasksView('focus')} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><Timer className="h-4 w-4"/> التركيز</button>
           <span className="sdt-workspace-hint"><span className="sdt-swipe-glyph" aria-hidden="true">‹ ›</span> اسحب يميناً أو يساراً للتنقل</span>
         </section>
+        {tasksView === 'tasks' && taskListMode === 'day' && (
+          <>
         {/* شريط التاريخ والتنقل بين الأيام */}
         <section
           className={`p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${
@@ -1310,10 +1320,25 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           </div>
         </section>
 
+          </>
+        )}
+
         {/* الشبكة الرئيسية: قائمة المهام (يمين) + مؤقت بومودورو (يسار) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* عمود المهام والفلاتر */}
-          <div className={`lg:col-span-8 space-y-4 sdt-workspace-pane ${tasksView === 'tasks' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'tasks'}>
+          <div className={`lg:col-span-12 space-y-4 sdt-workspace-pane ${tasksView === 'tasks' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'tasks'}>
+            <section className="sdt-task-hub">
+              <div>
+                <p className="sdt-eyebrow">مساحة الإنجاز</p>
+                <h2>رتّب أولوياتك، وأنجز الأهم</h2>
+                <p>كل مهامك الدراسية في مساحة واضحة ومرنة.</p>
+              </div>
+              <div className="sdt-task-scopes" role="tablist" aria-label="نطاق عرض المهام">
+                <button type="button" role="tab" aria-selected={taskListMode === 'day'} className={taskListMode === 'day' ? 'active' : ''} onClick={() => { setTaskListMode('day'); setSelectedDate(formatDateKey(new Date())); }}>اليوم</button>
+                <button type="button" role="tab" aria-selected={taskListMode === 'upcoming'} className={taskListMode === 'upcoming' ? 'active' : ''} onClick={() => setTaskListMode('upcoming')}>القادمة</button>
+                <button type="button" role="tab" aria-selected={taskListMode === 'all'} className={taskListMode === 'all' ? 'active' : ''} onClick={() => setTaskListMode('all')}>كل المهام</button>
+              </div>
+            </section>
             {/* شريط البحث والفلاتر */}
             <div
               className={`p-4 rounded-2xl border space-y-3 ${
@@ -1442,8 +1467,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                     <Sparkles className="w-7 h-7" />
                   </div>
                   <h3 className="text-base font-bold mb-1">
-                    {tasksForSelectedDate.length === 0
-                      ? 'لا توجد مهام دراسية لهذا اليوم'
+                    {tasksForListMode.length === 0
+                      ? (taskListMode === 'upcoming' ? 'لا توجد مهام قادمة' : 'لا توجد مهام في هذا العرض')
                       : 'لا توجد مهام مطابقة للبحث أو الفلتر'}
                   </h3>
                   <p
@@ -1451,11 +1476,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                       darkMode ? 'text-slate-400' : 'text-slate-500'
                     }`}
                   >
-                    {tasksForSelectedDate.length === 0
-                      ? 'ابدأ بإضافة مهمتك الدراسية الأولى لتنظيم وقتك بفعالية.'
+                    {tasksForListMode.length === 0
+                      ? 'أضف مهمة جديدة لتنظيم دراستك وخطواتك القادمة.'
                       : 'جرّب تغيير خيارات الفلترة أو البحث بكلمات أخرى.'}
                   </p>
-                  {tasksForSelectedDate.length === 0 && (
+                  {tasksForListMode.length === 0 && (
                     <button
                       onClick={openAddTaskModal}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-all cursor-pointer"
@@ -1641,8 +1666,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           </div>
 
           {/* عمود مؤقت بومودورو (التركيز) */}
-          <aside className={`lg:col-span-4 space-y-4 lg:sticky lg:top-24 sdt-workspace-pane ${tasksView === 'focus' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'focus'}>
-            <div
+          <aside className={`lg:col-span-12 w-full max-w-4xl mx-auto space-y-5 sdt-focus-page sdt-workspace-pane ${tasksView === 'focus' ? 'sdt-workspace-pane-active' : 'hidden'}`} aria-hidden={tasksView !== 'focus'}>
+            <section className="sdt-focus-intro">
+              <span className="sdt-focus-orb"><Timer className="h-6 w-6"/></span>
+              <div><p className="sdt-eyebrow">مساحة العمل العميق</p><h2>جلسة واحدة. مهمة واحدة. انتباه كامل.</h2><p>اختر ما تريد إنجازه، ثم ابدأ جلستك دون تشتيت.</p></div>
+            </section>
+            <div className="sdt-focus-card
               className={`p-5 rounded-2xl border ${
                 darkMode
                   ? 'bg-slate-900 border-slate-800'
@@ -1746,7 +1775,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
               {/* عرض الوقت الدائري */}
               <div className="relative flex flex-col items-center justify-center py-4">
-                <div className="relative w-48 h-48 flex items-center justify-center">
+                <div className="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
                   <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
                     <circle
                       cx="60"
@@ -1773,7 +1802,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <span
-                      className="text-4xl font-extrabold tracking-wider"
+                      className="text-5xl sm:text-6xl font-black tracking-wider"
                       dir="ltr"
                     >
                       {formattedTimer}
@@ -1808,7 +1837,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                   }`}
                 >
                   <option value="">-- دراسة عامة (بدون مهمة محددة) --</option>
-                  {tasksForSelectedDate
+                  {tasks
                     .filter((t) => !t.completed)
                     .map((t) => (
                       <option key={t.id} value={t.id}>
