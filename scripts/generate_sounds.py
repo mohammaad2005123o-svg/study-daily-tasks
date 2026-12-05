@@ -1,3 +1,4 @@
+# Version correction build trigger: package 0.24.4 / Android code 1003244.
 #!/usr/bin/env python3
 """Generate original, license-safe WAV cues for study_ByOrabi."""
 import math
@@ -67,3 +68,5 @@ for name, (duration, notes) in CUES.items():
             frames.extend(struct.pack("<h", int(sample * 32767)))
         wav.writeframes(frames)
     print(f"{path}: {duration:.2f}s")
+
+# Compact-screen responsive workspace QA rebuild trigger.

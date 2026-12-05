@@ -1,0 +1,504 @@
+# Pharma Plus | PROJECT STATUS
+
+Updated: 2026-12-05
+
+## Working state
+
+- Repository: `mohammaad2005123o-svg/study-daily-tasks`
+- Active work branch: `redesign/drawer-focus-ux-2026-12`
+- App-code build commit: `f1852985172ac571a22236e4ce6b48d3b79d25d2`; CI-only follow-up: `f5fdefce1e5204f5fefeb4e1a5d6684e9e41b5f5`.
+- Current Web/Package/Capacitor updater candidate: `0.24.12` (not yet built or released).
+- Android Package ID verified from APK: `com.study.dailytasks`; launcher name: `نبض الصيدلة`. Draft QA PR #8 is open and has not been merged.
+
+## Implemented on the redesign branch
+
+- Added a right-to-left navigation drawer for Home, Pharmacy Library, Notifications, Updates and Settings. Tasks/Focus are entered from the primary welcome CTA only; they are not separate drawer entries.
+- Replaced mixed task/timer layout with distinct Tasks and Focus screens.
+- Added touch gestures: swipe right selects Tasks; swipe left selects Focus; added an on-screen swipe cue and animated transition.
+- Added synthesized sound profiles for longer completion and reminder tones.
+- Updated internal app branding to Pharma Plus; Android launcher display name is configured as نبض الصيدلة.
+- Web version display reads the package version through Vite; native display reads the installed Android version using Capacitor App.
+
+## Preservation
+
+- No Firebase/Firestore schemas, UIDs, user records, Supabase tables, RLS policies, device tokens, or task data were intentionally changed.
+- No production notification was sent.
+- No production deployment, release merge, or APK publication was performed.
+
+## Verification
+
+- Vercel preview build for commit `2ddbcacfea879d93b922e273d59c185bc3389f87`: Vite transformed 1,633 modules and completed `vite build` successfully.
+- Warnings observed: Firebase/PDF vendor chunks exceed 500 kB; Vercel selected Node 26.x because package engine is `>=24.12.0`.
+- The above build predates the final sound presets and dynamic version changes. A fresh preview build for the latest branch head is still required.
+- No Android Gradle build, APK signature verification, manifest/version extraction, emulator test, or physical-device test was completed in this session.
+- Uploaded APKs were inspected as ZIP/APK containers only; they are not source archives. SHA-256:
+  - `app-release.apk`: `f9bfffab57150003b70c3162a1e48cac40260ba18babd4bd17fef380124ec906`
+  - `تحديث study_ByOrabi`: `4d68473a8b28ef0c6dd3302e25908f05c6647764a532c49af1ccf6a3abbce9ea`
+
+## Notifications archive
+
+The current client filters announcements older than `2026-12-04T12:49:00Z`; the API stores the announcement feed in Vercel Blob at `announcements/latest.json`. The API currently exposes GET and authenticated POST, not an archive-delete operation. Therefore old server-side Blob data has **not** been physically deleted. Device tokens and push idempotency records were not touched.
+
+## Remaining work
+
+1. Run a fresh preview build from the latest branch head and inspect deployment logs.
+2. Verify the drawer, swipe direction, screen reader states, sound previews and update screen in browser/Android.
+3. Verify Android manifest, package ID, installed version, versionCode, signing certificate and OTA compatibility.
+4. Complete native sound resources if custom sounds are required while the app is backgrounded/closed; synthesized WebAudio previews alone do not change Android notification-channel sound files.
+5. Design a separately authenticated, narrowly scoped archive purge and verify it against the Vercel Blob object before executing it.
+6. Build and test a new APK only after native source and version integrity are verified.
+7. Obtain explicit approval before official production deployment or merging to release branches.
+
+## Final verification update (2026-12-05)
+- Latest UI/source implementation commit: `8ce919bce44149d44911a78dfff1e4d91e949018`.
+- Documentation status update commit: `49f34cced99288d5c720d73381b9a9154c252016`.
+- The existing READY Vercel preview is tied to earlier commit `2ddbcacfea879d93b922e273d59c185bc3389f87`, not the latest branch head. Its build succeeded, but its served HTML still has the previous document title.
+- A fresh deployment for the latest commit was blocked by Vercel API quota response `402 payment_required` (`api-deployments-free-per-day`, retry window 24 hours). No billing or deployment settings were changed.
+- GitHub Actions query for the new commit returned no workflow runs.
+- Do not describe the latest branch head as built or deployed. It still needs a fresh build when the Vercel deployment quota is available.
+- The app version source discrepancy between package.json `0.24.2` and the historical record `0.24.0` remains unresolved. No versionCode or official version was assigned.
+
+
+## Rename request completed in source (2026-12-05)
+- Internal application branding in React shell, splash screen, drawer, settings and HTML title: `Pharma Plus`.
+- Android launcher label configured through Capacitor `appName: 'نبض الصيدلة'`.
+- PWA install label configured as `نبض الصيدلة` in `public/manifest.webmanifest`.
+- Android `appId` remains `com.study.dailytasks`; package ID, Firebase, Supabase and version numbers were not changed.
+- Verified that the previous brand string no longer appears in the active app source/config files checked.
+- Android native resources are generated during `npx cap sync android`. The Android directory is not present as editable tracked source in the current branch, so the launcher label still requires Capacitor sync and a native build to verify on a device.
+- No APK build, production deployment, or device test was performed for this rename.
+
+
+## Native build follow-up after rename (2026-12-05)
+- Inspected both uploaded APKs. Their embedded `assets/capacitor.config.json` still reports `appName: "Study Pharma"`; therefore neither uploaded APK contains the new launcher name.
+- Both inspected APKs retain `appId: com.study.dailytasks`. Their Capacitor updater versions differ (`0.24.2` and `1.3.12`), so they must not be treated as interchangeable release artifacts.
+- The current development branch has `capacitor.config.ts` set to `appName: 'نبض الصيدلة'`, while the Android native project directory/resources are not tracked in the branch. Capacitor must generate/sync the Android project before a native build.
+- No APK was rebuilt. No signing key or certificate was changed. A compatible update APK must be signed with the same release key as the installed production app; a debug-signed build is not a safe replacement.
+- Next required checks: establish the existing release-signing configuration without exposing private key material, generate/sync Android native resources, build, then verify APK manifest label, package ID, versionName/versionCode and signing-certificate continuity before distribution.
+
+
+## OTA safety and build-path review (2026-12-05)
+- Confirmed `package.json` defines `postbuild: node scripts/publish-ota.mjs`. Therefore `npm run build` automatically runs the OTA publishing lifecycle hook; it is not a safe command for a local/preview-only verification build.
+- Changed `android:sync` to run `vite build && cap sync android` directly, avoiding the `npm run build` lifecycle and preventing an unintended OTA publish during Android preparation.
+- This is a script-level safety correction only; no build or OTA publication was executed.
+- The Vercel preview currently available for this branch is READY but is tied to older commit `2ddbcacfea879d93b922e273d59c185bc3389f87`, not the current branch head. It cannot validate the latest changes.
+- The latest branch head after this correction is `091fe3380e58ac0c4c9ccec1ba414e3292bc3195`. The branch remains separate from `main` and the release branches.
+- The available GitHub connector does not expose Actions secrets inventory, so the existence of a release-signing secret cannot be confirmed from this session. Secret values must never be displayed or copied into chat.
+- APK inspection tools available in this runtime do not include `apksigner`, `aapt`, `aapt2`, or `apktool`; certificate continuity and Android manifest/version fields remain unverified.
+- Version integrity remains blocked by conflicting historical records: `package.json` and Capacitor OTA config on this branch are `0.24.2`, while an older section of `VERSION_HISTORY.md` records `0.24.0` and a historical Android versionCode. Do not assign a new Android versionCode until the actual native build configuration and release artifact are inspected.
+- No APK was built, no OTA bundle was published, no data/services were modified, and no production deployment or merge occurred.
+
+
+## OTA publication and notification side-effect audit (2026-12-05)
+- Inspected `scripts/publish-ota.mjs` directly. In addition to uploading `ota/<version>.zip` and overwriting `ota/latest.json` in Vercel Blob, it can POST an announcement that fans out through FCM when `ANNOUNCEMENTS_ADMIN_TOKEN` is present.
+- Therefore `npm run build` in an environment carrying production Blob/admin secrets is a release operation with external side effects, not a harmless compile check.
+- The Android sync script now deliberately bypasses npm's `postbuild` lifecycle. Do not invoke the publish script or a production build as part of verification without explicit release authorization.
+- No OTA bundle, latest manifest, announcement, FCM push, archive, token, or user data was changed during this audit.
+- The repository connector could not find tracked Android Gradle project files or the expected Android build workflow paths on this development branch. No claim is made that native build automation is currently configured on this branch.
+- Both supplied APKs still contain the old embedded Capacitor appName `Study Pharma`; the two artifacts also report different Capacitor updater versions (`0.24.2` and `1.3.12`). They are not evidence of the requested renamed build.
+
+
+## APK versus OTA version comparison correction (2026-12-05)
+- Root cause confirmed in `src/app-updates.js`: APK release tags such as `1.3.14` were compared with `CapacitorUpdater.getBuiltinVersion()`, which returns an OTA bundle version, not Android's installed `versionName`.
+- Corrected APK update detection to read the installed native version through `@capacitor/app` (`App.getInfo().version`) and compare only native three-part versions. Missing or malformed native/release versions now fail closed instead of inventing an update.
+- Added pure version utilities and tests for numeric ordering, equal versions, v-prefixed tags, and malformed values.
+- Added a unified `npm test` command and expanded the existing `test:preferences` command to include all `tests/*.test.js`, preserving compatibility with the existing CI step name.
+- Historical GitHub Actions run `47339076373` for reference commit `e8b46a07b1db097796d8a31afc88ba3df15da4eb` confirms its successful Android build used native `versionName 1.3.14` and `versionCode 1003014`; its APK signature, package ID `com.study.dailytasks`, min SDK 26 and target SDK 35 were checked in that run. This is historical build evidence, not proof that the current redesign branch has a fresh APK.
+- The same workflow run did not produce a new release because tag `v1.3.14` already existed; the APK was made available as a workflow artifact.
+- The current redesign HEAD still has no associated GitHub Actions push run. The current branch's native build and its next versionCode remain unverified. Do not reuse or increment the historical versionCode by guesswork.
+- No Firebase, Firestore, Supabase, Blob, FCM, production release, signing secret, or user data was changed. No APK was built or published by this correction.
+
+
+## نتيجة إصلاح مقارنة APK/OTA (2026-12-05)
+- تغييرات الإصلاح على فرع التطوير فقط:
+  - `c0e3d46f023eb25649e5d6dae86f668b3e93454c`: استخدام Android native `versionName` في فحص APK.
+  - `e97556ba7af4ac21096ec9584ae23d3acef7f92c`: إضافة أداة مقارنة إصدارات أصلية صارمة.
+  - `bc6d813738c5659fe35be938988aeecc3e55ce2b`: إضافة اختبارات المقارنة.
+  - `2205a1bf9b625db0ed77e0463cfc5bf1edafc7dc` و`204fed6e44cede5c2d36c2da26e32a97b8faa17a`: توسيع أوامر الاختبار لتشمل كل ملفات الاختبار.
+  - `f7792b5a9e181a0c3ab4e7968117a2f20f9dd273` و`76124b1738f011004535cade3caaf196613206a6`: توثيق النتائج والحدود.
+- تحقق منفصل بمنفذ Node المحلي من حالات المقارنة الثلاث: ترتيب الإصدارات، تساوي الإصدار، ورفض الصيغ غير الصالحة؛ **3 اختبارات نجحت**. هذا تحقق لوحدة المقارنة في عزل، وليس تشغيل `npm test` على نسخة المستودع.
+- آخر commit للفرع: `76124b1738f011004535cade3caaf196613206a6`. الفرع متقدم 36 commit عن `feature/supabase-firebase-backups` ومتأخر 0، ولم يحدث دمج.
+- استعلام GitHub Actions عن آخر commit لم يُظهر تشغيل push workflow. لذلك لا يوجد build أو APK جديد أو تحقق native لهذه التغييرات حتى الآن.
+- لم يتم تشغيل `npm run build` أو `npm test` في المستودع، تجنباً لتشغيل lifecycle/نشر OTA أو الادعاء باختبار غير منفذ. لا يوجد نشر Vercel جديد أو OTA أو FCM.
+
+
+## Android build environment re-check (2026-12-05)
+- Rechecked the active execution environment: Node.js is `v22.16.0`, while the project declares `engines.node >=24.12.0`. This runtime does not satisfy the repository's declared Node engine.
+- Java is present, but Gradle, Android SDK command-line tools, and ADB are not available in this environment. There is no checked-out project workspace under `/mnt/data`; only the two previously supplied APK files are present.
+- Correction after deeper repository inspection: the actual workflow is `.github/workflows/android-apk.yml`; native build support files exist under `native/android/` (including `NativeDownloadsPlugin.java` and `google-services.json`). The generated `android/` Gradle project is created in CI by `npx cap add android`, so it is not expected to be tracked in the branch.
+- The update comparison source now uses the native Android App plugin for APK version checks. OTA bundle version logic remains separate in `checkRemoteUpdate`.
+- Build remains blocked pending a connected development machine or a verified Android build environment with Node >=24.12.0, Gradle/Android SDK, the existing signing identity, and the complete native project. Do not expose keystore contents or secrets.
+- No build, OTA publish, FCM send, production deploy, merge, or data migration was performed.
+
+
+## Android workflow recovery and CI build (2026-12-05)
+- Recovered and inspected the real workflow `.github/workflows/android-apk.yml`; its build path uses Node 24, Java 21, Capacitor-generated Android Gradle files, Firebase Android configuration from `native/android/google-services.json`, and the native downloads bridge from `native/android/NativeDownloadsPlugin.java`.
+- The workflow pins the original production signing certificate SHA-256 to `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`, and checks package ID `com.study.dailytasks`, min SDK 26, target SDK 35, APK signature scheme v2, and APK integrity. Secret values were not accessed or exposed.
+- The workflow's push branch filter previously omitted `redesign/stady-pharma-premium-ui-2026-12`. Added this development branch to that filter in commit `d30e1609cb8ccacc58ab618797cfb8709fc6d92d`. This does not add it to the release-publishing condition: direct GitHub Release publishing remains limited to `main` and `stady_by_orabi_0.1`.
+- GitHub Actions run `47480051968` (run number 362) started from that commit. Node 24 and Java 21 setup completed; dependency installation was in progress at the latest check. The APK build, signing, verification and artifact upload have not yet completed.
+- Current `package.json` and Capacitor OTA version are both `0.24.2`. The workflow formula deterministically calculates Android `versionName 0.24.2` and `versionCode 1003242`. This is the intended CI input, not a claim that an APK has already been built or installed.
+- The OTA publisher explicitly skips GitHub Actions refs other than `main` and `stady_by_orabi_0.1`; therefore this development-branch build does not publish OTA or invoke the announcements/FCM fanout. No production services, data, or release tags were changed.
+- The two uploaded APKs remain historical binaries with old embedded appName `Study Pharma`; one embeds OTA version `0.24.2`, the other `1.3.12`. ZIP integrity was readable, but their Android signing certificates and manifest metadata were not verified in this environment.
+
+
+### CI progress update
+- Run `47480051968`: dependency installation, Firestore ownership/rules wiring checks, push API syntax checks, preferences tests, dependency audit, question-bank validation, material-library validation, web build, Android project generation, Firebase Android wiring, Android 8 minimum SDK enforcement, native download bridge installation, version calculation, Capacitor sync, and original keystore/alias validation all completed successfully.
+- The workflow reached `Build signed release APK` and was still running at the latest status check. Signature verification, artifact upload, and APK metadata verification remain pending. No APK is claimed as complete yet.
+
+
+## نتيجة بناء Android والتحقق من APK | 2026-12-05
+- اكتمل GitHub Actions run #362، ID: `47480051968` على commit `d30e1609cb8ccacc58ab618797cfb8709fc6d92d` بنجاح؛ جميع خطوات job البناء نجحت، بما فيها إنشاء APK الموقّع والتحقق ورفع artifact.
+- Artifact: `study_ByOrabi-APK`، ID `15915389524`، الحجم المضغوط 8,286,835 bytes، صالح حتى 2027-01-04. SHA-256 للأرشيف: `cdbcf42d8214f15fe024e8e8eef5161677d6b4366b9dbbfded1137231491f3bd`.
+- تم تنزيل الأرشيف وفحصه محلياً؛ يحتوي ملفاً واحداً `app-release.apk` بحجم 8,926,001 bytes. SHA-256 للـAPK: `ed678c1c3795a003022014079f5d312411d5fe8f28c8956c1338ef3dec0f1456`. اجتاز اختبار ZIP integrity دون أخطاء.
+- بيانات Android المؤكدة من manifest في CI: Package ID `com.study.dailytasks`، application label `نبض الصيدلة`، versionName `0.24.2`، versionCode `1003242`، min SDK 26، target SDK 35، compile SDK 35.
+- الأذونات الموجودة في manifest تشمل POST_NOTIFICATIONS وREQUEST_INSTALL_PACKAGES وINTERNET وRECEIVE_BOOT_COMPLETED وWAKE_LOCK وACCESS_NETWORK_STATE، مع WRITE/READ_EXTERNAL_STORAGE محدودة إلى API 28. وجود الإذن في manifest لا يثبت أن المستخدم منحه أو أن كل مسار وظيفي اختُبر على جهاز.
+- توقيع APK تحقق عبر APK Signature Scheme v2، بموقّع واحد وبصمة شهادة SHA-256 مطابقة للبصمة المثبتة في workflow: `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- نجحت فحوص CI الخاصة بربط قواعد Firestore وحماية ملكية UID، وصياغة Push API، واختبارات تفضيلات التطبيق والترحيل القديم، وتدقيق الاعتماديات، ومكتبة الأسئلة والمواد، وبناء الويب ومزامنة Capacitor وبناء APK.
+- خطوة Publish direct APK download تم تخطيها كما هو مقصود على فرع التطوير. لم يحدث نشر GitHub Release أو OTA أو إرسال FCM أو دمج إلى main/release.
+- حدود التحقق: لم يُجر اختبار تثبيت أو تشغيل على محاكي أو هاتف حقيقي، ولم يُختبر منح الأذونات عملياً أو تدفق Firebase/Supabase/المزامنة الحية بعد التثبيت. لا تعتبر هذه الأمور مختبرة لمجرد نجاح CI.
+
+
+## Pharma Plus product rebuild v2 | 2026-12-05
+- استجابة لملاحظات فشل تجربة القائمة والمهام/التركيز، بدأ مسار إعادة بناء تجربة المنتج على فرع مستقل: `redesign/pharma-plus-product-rebuild-2026-12`، انطلاقاً من فرع إعادة التصميم السابق، دون دمج أو نشر.
+- تمت مراجعة بنية `src/App.jsx` الفعلية: المكوّن `TasksApp` لا يزال monolith واحداً؛ المهام والتركيز كانا عمودين داخل شبكة واحدة، مع تبديل إظهار/إخفاء. القائمة الجانبية السابقة كانت تفتح بالزر فقط ولا تحتوي تنفيذ سحب حقيقياً لفتحها من الحافة أو إغلاقها بالسحب.
+- أضيفت وثيقة مواصفات المنتج `docs/PRODUCT_REBUILD_SPEC_AR.md` مستندة إلى دراسة مرجعية لأساليب Todoist وTickTick وSunsama وStructured وForest، دون نسخ تصميم أي منتج.
+- بدأ فصل مكوّن القائمة إلى `src/NavigationDrawer.jsx` مع دعم فتح RTL من الحافة اليمنى، والسحب للإغلاق، تجاهل السحب الرأسي، Escape، قفل تمرير الخلفية، وإعادة التركيز. أضيفت `src/navigation-drawer.css` و`src/drawer-gesture.js` واختبارات `tests/drawer-gesture.test.js`.
+- تم ربط القائمة الجديدة في غلاف التطبيق بدلاً من markup الدرج القديم.
+- بدأ إعادة تشكيل مساحة المهام: عروض اليوم/القادمة/كل المهام، عرض المهام بعرض كامل، إخفاء إحصاءات اليوم عند الانتقال إلى التركيز أو العروض غير اليومية. أضيف `src/task-view.js` واختبارات `tests/task-view.test.js`.
+- بدأت إعادة تشكيل مساحة التركيز كصفحة كاملة بعرض مستقل مع مقدمة وتجربة مؤقت أكبر، مع الإبقاء على منطق الجلسات والتسجيل الحالي مؤقتاً لحين تدقيقه وفصله.
+- أضيفت أنماط أولية لمساحتي المهام والتركيز إلى `src/index.css`.
+- لم يتم تغيير Firestore/Supabase schema أو UID أو Package ID أو مفاتيح الإنتاج أو أرقام الإصدار أو بيانات المستخدمين.
+- حالة التحقق: تمت مراجعة الملفات المعدلة من GitHub وتحقق توازن الأقواس والأقواس المستديرة نصياً، لكن لم يتم تشغيل Node tests أو Vite build أو APK build على runner فعلي بعد. استعلام GitHub Actions لم يُظهر run مرتبطاً بآخر commits التي أُنشئت عبر GitHub API؛ لا تُعامل التغييرات على أنها مختبرة أو صالحة للتثبيت.
+- لا يوجد APK جديد لهذه النسخة، ولا OTA أو FCM أو GitHub Release أو نشر رسمي أو دمج إلى main/release.
+- العمل غير مكتمل. المتبقي: بناء Inbox/Upcoming/Board/Calendar كعروض فعلية، تفكيك TaskEditor وTaskCard، إعادة بناء Focus flow بالكامل، تدقيق استمرارية المؤقت وسجلات الدراسة، اختبار pointer gestures على Android حقيقي، ثم تشغيل الاختبارات والبناء ومراجعة diff.
+
+
+## Product rebuild continuation | 2026-12-05
+- تم توسيع نطاق المهام إلى: اليوم، الوارد (المهام غير المؤرخة)، القادمة، المتأخرة (غير المكتملة فقط)، والكل. كل عرض يعرض عدداً محسوباً من بيانات المهام الحالية.
+- أضيفت اختبارات مستقلة لمنطق نطاقات المهام والعدادات في `tests/task-view.test.js`.
+- تم تحسين محرر المهمة بصرياً مع حوار دلالي مناسب للشاشات الصغيرة، مع الإبقاء على حقول التخزين الحالية وعدم إدخال حقول أو ترحيلات جديدة.
+- تم تحسين هرمية صفحة التركيز بإضافة ملخص وقت الدراسة اليوم وعدد المهام غير المكتملة ونوع الجلسة، وإزالة مجموعة إعدادات صوتية مكررة من لوحة إعدادات المؤقت.
+- كشف التدقيق أن `sessionElapsedSecondsRef` لم يكن يتلقى أي تحديث أثناء تشغيل المؤقت، ما يجعل التسجيل اليدوي غير موثوق. أضيف `src/timer-utils.js` واستخدام قياس elapsed wall-clock عبر أجزاء التشغيل والإيقاف المؤقت، مع تحديث الوقت عند الإيقاف، وإيقاف المؤقت قبل الحفظ اليدوي لمنع تداخل التسجيل.
+- أصبحت سجلات جلسات التركيز اليدوية/المكتملة تستخدم تاريخ اليوم الفعلي بدلاً من التاريخ الذي قد يكون المستخدم يتصفحه في شاشة المهام.
+- اختبارات الوحدة المعزولة التي شُغلت محلياً لملفي نطاقات المهام وقياس الوقت: 9/9 ناجحة. هذه ليست نتيجة تشغيل `npm test` على المستودع الكامل.
+- GitHub Actions run #382 (ID `47481793920`) وصل إلى الاختبارات وفشل بسبب توقع خاطئ في اختبار `timer-utils` (الاختبار توقع 0 بينما نتيجة الدالة الصحيحة 5 عند baseline سالب مع 5 ثوانٍ صحيحة). تم تصحيح التوقع في commit `49753ff44da1e51d1cd1612c81f06cf4bc8ac5cf`. لم يظهر حتى الآن run جديد مرتبط بهذا commit، لذا لا نعلن نجاح CI.
+- لم يتم تنفيذ Vite build أو Android Gradle/APK build بعد هذه التعديلات. لم يتم اختبار السحب على جهاز فعلي أو محاكي.
+- لا تغيير في Firestore/Supabase schema أو UID أو Package ID أو بيانات المستخدمين. لا OTA ولا FCM ولا نشر أو دمج إلى فروع الإصدار.
+
+
+## Product architecture expansion | 2026-12-05
+- تم استخراج محرر المهام إلى `src/TaskEditor.jsx` مع الإبقاء على الاقتراحات السابقة للعناوين والمواد، والتحقق من العنوان، وحقول الأولوية والمدة والتاريخ والملاحظات. أصبح المكوّن مستقلاً ويستقبل state/actions من الغلاف، دون تغيير منطق حفظ Firestore.
+- تم استخراج صفحة التركيز إلى `src/FocusWorkspace.jsx` مع إبقاء المؤقت والإشعارات والصوت والتذكير ضمن الخدمات والمنطق الحالي، وتقليل حجم مسؤوليات `TasksApp`.
+- تمت إضافة `src/TaskBoard.jsx` كلوحة مهام Kanban بعمودين يعكسان الحقل الحقيقي الموجود حالياً: قيد الإنجاز ومكتملة. لم نضف حالة ثالثة مصطنعة أو حقلاً جديداً إلى Firestore.
+- أصبح المستخدم يستطيع التبديل بين عرض القائمة ولوحة الإنجاز، إضافة إلى نطاقات اليوم/الوارد/القادمة/المتأخرة/الكل.
+- أضيفت أنماط responsive للوحة، ومكونات مستقلة للمهام والتركيز ومحرر المهمة. أزيل autofocus من محرر المهمة حتى لا تُفتح لوحة مفاتيح Android تلقائياً عند فتح النافذة.
+- اختبارات الوحدات المعزولة المكررة محلياً بعد إضافة اختبار اللوحة: 10/10 ناجحة.
+- GitHub Actions run #395 (ID `47482258406`) مرتبط بآخر commit من واجهة اللوحة، وحالته عند آخر تحديث: قيد التنفيذ عند تثبيت الاعتماديات. لم تتوفر بعد نتيجة Vite build أو APK build.
+- لا APK جديد ولا نشر OTA/FCM أو إصدار رسمي. لم تتغير بيانات Firestore أو Supabase أو Package ID أو مفاتيح الإنتاج.
+
+
+## Build correction after component extraction | 2026-12-05
+- GitHub Actions run #395 (ID `47482258406`) نجح في تثبيت الاعتماديات، وفحوص Firebase/Push، واختبارات الوحدة، وتدقيق الاعتماديات، والتحقق من مكتبة الأسئلة والمواد وتوليد الأصوات.
+- فشل Vite build بسبب بقاء وسوم إغلاق قديمة بعد استخراج `FocusWorkspace`، وحدد esbuild تعارض الوسوم في `src/App.jsx` حول نهاية شبكة المهام والتركيز.
+- تم إصلاح السبب بإزالة وسوم `section/div/aside` القديمة التي لم تعد مطلوبة بعد نقل الصفحة إلى `FocusWorkspace.jsx`.
+- الإصلاح commit: `903d5e889c6e24bdc3d35c54aefa5dc15874ceb5`.
+- GitHub Actions run #396 (ID `47482382663`) بدأ على commit الإصلاح. حالته عند التوثيق: تثبيت الاعتماديات قيد التنفيذ. لا نعلن نجاح Vite أو APK حتى انتهاء هذا التشغيل.
+- اختبارات الوحدة المنفصلة محلياً: 10/10 ناجحة. لا يوجد اختبار Android على جهاز حقيقي.
+
+
+## Latest CI checkpoint | 2026-12-05
+- Run #396 / ID `47482382663` على إصلاح JSX الحالي.
+- نجحت: تثبيت الاعتماديات، قواعد Firestore/UID، صياغة Push APIs، جميع اختبارات Node، npm audit، التحقق من مكتبة الأسئلة والمواد، توليد الأصوات، Vite build، توليد مشروع Android، إعداد موارد الصوت، إعداد Firebase Android، فرض minSdk 26، تثبيت Native Downloads bridge، ضبط إصدار Android، فحص وجود release، Capacitor sync، وتجهيز مفتاح التوقيع الأصلي.
+- المرحلة الحالية: `Build signed release APK` قيد التنفيذ. لم تبدأ بعد مراحل التحقق من manifest/signature ورفع artifact.
+- لا يوجد APK مثبت أو artifact متحقق منه حتى الآن. لا OTA ولا نشر رسمي.
+
+
+## Verified Android APK artifact | 2026-12-05
+- GitHub Actions run #396 / `47482382663` اكتمل بنجاح، وجميع خطوات البناء والتحقق والرفع انتهت بنجاح.
+- APK: `study_ByOrabi-APK`, artifact ID `15917375212`, الحجم المضغوط 8,293,637 bytes، مدة الاحتفاظ حتى 2027-01-04.
+- مصدر APK: commit `903d5e889c6e24bdc3d35c54aefa5dc15874ceb5` على فرع `redesign/pharma-plus-product-rebuild-2026-12`.
+- SHA-256 للملف APK نفسه: `03badc1d080cf4e6e6173ad3c993b0e43e33ab4c01c314406081bede0a600355`.
+- SHA-256 لأرشيف artifact ZIP: `fbf786b1b38db1a26a5c2fdc7e446796202a3cbcce6f882b2db1a53109c2cde7`.
+- تحقق workflow من APK archive وDEX وPackage ID ومدى SDK والحجم والتوقيع المثبت production signer. Package ID: `com.study.dailytasks`; versionName: `0.24.2`; versionCode: `1003242`; targetSdk: `35`; minSdk enforced at `26`. اسم التطبيق في manifest: `نبض الصيدلة`.
+- خطوة Publish direct APK download تم تخطيها؛ المتاح حالياً هو artifact عبر صفحة GitHub Actions، وليس GitHub Release عاماً.
+- لم يتم تثبيت APK على هاتف أو محاكي، ولم يتم اختبار التحديث فوق بيانات مستخدم فعلية. لا OTA ولا نشر رسمي.
+
+
+## 2026-12-05 | فصل المهام والتركيز ومؤقت شاشة القفل
+
+- آخر commit مصدر لهذه الدفعة: `ae90404386d79602b1c6a967c2cec44f10d1d24a`.
+- تم تحويل عرض المهام والتركيز إلى مسارين متبادلين، بحيث لا يبقى محتوى القسم الآخر مركباً في الواجهة النشطة.
+- تم توسيط تعليمات السحب وزيادة المسافة بين زري المهام والتركيز.
+- تم ضبط تنسيق التاريخ العربي لاستخدام الأرقام اللاتينية، مع بقاء نصوص الواجهة عربية.
+- تمت إضافة صوت tick للمتصفح، وصوت عداد أصلي عبر خدمة Android عند تفعيل الصوت.
+- تمت إضافة `TimerLockScreenPlugin` و`TimerForegroundService`؛ تعرض الخدمة إشعاراً مستمراً عاماً على شاشة القفل مع عد تنازلي عبر Chronometer، وتستخدم Foreground Service من نوع specialUse. طلب إذن الإشعارات عند بدء المؤقت.
+- تحفظ حالة المؤقت وموعد انتهائه محلياً لاستعادة الوقت المتبقي عند العودة إلى مساحة التركيز، ويعاد احتساب الوقت المنقضي حتى لا تضيع مدة الجلسة عند تبديل المساحة.
+- إصدار المصدر المستهدف: `0.24.3`، ورقم Android versionCode المحسوب من workflow: `1003243`. لا يعد ذلك إصدار APK مثبتاً أو منشوراً قبل اجتياز فحص APK.
+- GitHub Actions run `47484181873` (run #413) يبني commit المصدر أعلاه. نجح بناء الويب، وتوليد Android، وتثبيت ملفات خدمة المؤقت، وCapacitor Sync. بناء APK الأصلي ما زال قيد التنفيذ عند آخر فحص.
+- لا يوجد جهاز Android أو محاكي متصل في بيئة العمل؛ لم يتم اختبار إشعار شاشة القفل أو صوت المؤقت على هاتف حقيقي بعد.
+- إشعار العد التنازلي هو وسيلة العرض التي يسمح بها Android على شاشة القفل؛ لا يحاول التطبيق استبدال شاشة القفل أو فرض واجهة كاملة فوق النظام. يعتمد ظهور الإشعار على إذن الإشعارات وإعدادات شاشة القفل لدى المستخدم.
+- لم يحدث دمج إلى `main` أو فرع إصدار، ولم يتم نشر OTA أو إصدار رسمي أو إرسال إشعار جماعي.
+
+
+## APK 0.24.3 verified | 2026-12-05
+- اكتمل GitHub Actions run #413 / `47484181873` بنجاح، بما في ذلك Build signed release APK وVerify وUpload.
+- Version Name `0.24.3`; Version Code `1003243`; Package ID `com.study.dailytasks`; minSdk `26`; targetSdk `35`.
+- المصدر: commit `ae90404386d79602b1c6a967c2cec44f10d1d24a`، الفرع `redesign/pharma-plus-product-rebuild-2026-12`.
+- Artifact ID `15917621601`; ZIP SHA-256 `cbbf2378c7f6c0b14668e2a34df8769b2b45632ee04925ff59cda3f6a7a651e3`; APK SHA-256 `863668e0ff0bc0fdb778d2c3a93da92ffd333c1ae6114d358c16b340e8267a8a`.
+- فحص CI: توقيع APK v2 صالح وبصمة الإنتاج المثبتة مطابقة؛ Package ID وSDK وDEX وسلامة archive اجتازت الفحص.
+- تم تنزيل ZIP واستخراج `STADY-PHARMA-0.24.3.apk` إلى بيئة التسليم والتحقق من وجود ملفات DEX ووجود أصناف خدمة المؤقت الأصلية.
+- لم يتم التثبيت على هاتف أو محاكي. لم يتم التحقق ميدانياً من ظهور إشعار شاشة القفل أو سماع صوت العداد أو أداء الخدمة أثناء قفل الشاشة.
+- خطوة Publish direct APK download تخطيت، لذلك لا يوجد رابط GitHub Release عام. لم يتم OTA أو نشر رسمي أو دمج.
+
+
+## إعادة تصميم المهام والتركيز | 2026-12-05
+- دراسة مرجعية لأنماط Todoist وTickTick وThings 3 وForest وPomofocus، مع توثيق المبادئ والهوية الأصلية في `docs/REDESIGN_RESEARCH_AR.md`.
+- إعادة بناء `src/TaskBoard.jsx`: لوحة إنجاز بمجموعتي المهام المفتوحة والمكتملة، مؤشر تقدم، بيانات المهمة وإجراءاتها.
+- إعادة بناء `src/FocusWorkspace.jsx`: مساحة تركيز مستقلة، مؤقت بارز، تبديل التركيز/الاستراحة، ربط المهمة، الصوت، معاينة الأصوات، إشعارات الجهاز والتذكير اليومي.
+- إضافة نظام تصميم متناسق في `src/index.css` وتنسيق بطاقات المهام وقسم نطاقات العرض في `src/App.jsx`، مع تحسين دعم الوضع الداكن.
+- الحفاظ على callbacks الحالية وعدم تعديل مخطط Firestore أو بيانات المستخدمين أو إعدادات Firebase/Supabase.
+- التغييرات على فرع التطوير فقط: `redesign/pharma-plus-product-rebuild-2026-12`. لا دمج ولا نشر رسمي ولا OTA ولا FCM جماعي.
+- GitHub Actions run #417 / ID `47485314989` بدأ، وكان في مرحلة تثبيت الاعتماديات عند آخر تحقق. لا توجد نتيجة build نهائية بعد.
+- لا يوجد APK جديد مؤكد من هذه الدفعة، ولم يتم اختبار الواجهة على هاتف أو محاكي. يلزم مراجعة CI ثم اختبار بصري وتفاعلي على Android.
+
+
+## تحديث التحقق من دفعة إعادة التصميم | 2026-12-05
+- تم استكمال تحسينات الوضع الداكن ومحرر المهمة وحالات التركيز والتفاعل.
+- نتيجة run #417 / `47485314989`: أُلغي أثناء مرحلة تثبيت الاعتماديات، ولم يصل إلى اختبارات المشروع أو Vite build أو Android build.
+- أُجريت تحديثات مصدرية لاحقة بعد ذلك، لذلك لا يجوز اعتبار run #417 تحققاً من آخر نسخة على الفرع.
+- آخر ما تم التحقق منه هنا هو وجود الملفات المعدلة على فرع التطوير، وليس نجاح البناء أو الاختبار.
+- يلزم تشغيل workflow على رأس الفرع الحالي قبل اعتماد الدفعة أو تسليم APK. لم يتم نشر OTA أو إنشاء إصدار رسمي.
+
+## توجيه التصميم المعتمد: نفس الألوان، لغة بصرية جديدة | 2026-12-05
+- تم اعتماد الاحتفاظ بلوحة الألوان الأساسية الموجودة في التطبيق: Indigo `#6366f1` وViolet `#8b5cf6` وEmerald `#10b981` وAmber `#f59e0b` مع درجات Slate المحايدة.
+- جرى تصحيح اتجاه CSS السابق الذي أدخل تركوازاً جديداً، وأضيفت طبقة تنسيق تعيد الألوان الأصلية لقسم المهام والتركيز مع الحفاظ على الوضع الداكن.
+- تم تحديث مجموعة الأيقونات في TaskBoard وFocusWorkspace إلى رموز Lucide أحدث وأكثر اتساقاً.
+- تم ضبط تدرج أحجام النصوص مع الإبقاء على خط IBM Plex Sans Arabic المثبت حالياً لتجنب إدخال اعتماد خط جديد دون حاجة.
+- تم تغيير النغمات الافتراضية داخل التطبيق إلى sonar-tap وdeep-chime وvictory-bells وsoft-pulse، وهي تسلسلات Web Audio موجودة مسبقاً في محرك النغمات. لا يعني ذلك أن أصوات إشعارات Android الأصلية قد تغيرت؛ قنوات Android تحتاج ملفات موارد صوتية منفصلة والتحقق منها.
+- آخر commit للواجهة والأيقونات: `689164ced598d616dea26ef894f0dd613466d284`. آخر commit للأصوات: `7828f7822b6e734c6d049c100d90fbb3175a6991`. الفرع: `redesign/pharma-plus-product-rebuild-2026-12`.
+- GitHub Actions run #425 / ID `47485840085` ظهر بحالة pending عند آخر تحقق؛ لا توجد نتيجة build نهائية مؤكدة حتى الآن.
+- لم يتم نشر OTA أو دمج أو إصدار APK جديد مؤكد، ولم يتم اختبار الصوت أو الواجهة على هاتف حقيقي.
+
+
+## تحقق CI لإصلاح CSS وبناء Android | 2026-12-05
+- تم تحديد سبب فشل run #425 بدقة في commit `689164ced598d616dea26ef894f0dd613466d284`: قوس إغلاق مفقود في كتلة `@media(prefers-reduced-motion:reduce)` بالسطر 659 من `src/index.css`.
+- الملف الحالي على فرع التطوير يحتوي إغلاق الكتلة الصحيح. تم التحقق من البناء اللاحق عبر GitHub Actions run #428 / ID `47486036658` على commit `7c5e735739043e8f803d2360dde0c70d46aa0e95`، والنتيجة Success.
+- نجحت اختبارات Firestore UID ownership wiring وPush API syntax وversioned preferences migration وdependency audit، كما نجح Vite build وCapacitor/Android generation وnative sound resources وFirebase Android configuration وCapacitor Sync وبناء APK والتحقق من التوقيع والـmanifest ورفع artifact.
+- Artifact: `study_ByOrabi-APK`, ID `15918423343`, ZIP SHA-256 `2b2c2ed800a902c5c4cec261c85357b07829a7aa4adb6bb582da4948bcafe12f`, الاحتفاظ حتى 2027-01-04. APK SHA-256 `49adf331baa5f2215311263ede859bb07ec3cceb0d7cacc51f904a46544acae2`.
+- تحقق APK: Package ID `com.study.dailytasks`; Version Name `0.24.3`; Version Code `1003243`; targetSdk `35`; minSdk `26`; توقيع APK v2 صالح وبصمة شهادة الإنتاج المثبتة مطابقة. فُحص ZIP وDEX وAndroidManifest بنجاح.
+- **مانع إصدار:** هذه القيم `0.24.3 / 1003243` مطابقة للإصدار السابق الموثق في run #413، لذلك لا يجوز اعتماد هذا artifact كتحديث قابل للتثبيت فوق النسخة السابقة أو اعتباره إصداراً جديداً. يجب رفع مصدر الإصدار المركزي وversionCode إلى قيمة جديدة غير مستخدمة، ثم إعادة البناء والتحقق.
+- لم يتم تثبيت APK على هاتف أو محاكي، ولم يتم اختبار بيانات المستخدم الفعلية أو المزامنة أو الإشعارات ميدانياً. خطوة نشر GitHub Release تخطيت، ولا OTA أو دمج أو نشر رسمي.
+
+
+## متابعة 2026-12-05 | تصحيح ترقيم APK
+- اكتُشف أن بناء `0.24.3` ينتج `versionCode 1003243` المكرر، ولذلك لم يُعتمد APK ذلك البناء كتحديث.
+- تم رفع `package.json` وCapacitorUpdater إلى `0.24.4`، بما يقابل `versionCode 1003244` وفق معادلة Android الحالية.
+- تم إيقاف job البناء مؤقتاً أثناء توحيد ملفات الإصدار لمنع بناء وسيط بإعدادات متضاربة؛ سيُعاد تفعيله بعد اكتمال التعديلات.
+- لم يتم نشر OTA أو إرسال إشعارات أو نشر GitHub Release أو دمج إلى main/release.
+- النتيجة النهائية تعتمد على نجاح CI والتحقق من APK الناتج.
+
+## نتيجة بناء APK 0.24.4 | 2026-12-05
+- CI run `47486558374` نجح بالكامل، job `145569529313`.
+- الإصدار الأصلي: `0.24.4`، Android versionCode: `1003244`، Package ID: `com.study.dailytasks`.
+- APK SHA-256: `cf10e4e61baf21faf2597af90acb3cec2f0537e4cbc403cf3d8196659e1923b5`، الحجم 8,941,533 bytes.
+- تحقق CI من APK v2 signature، شهادة التوقيع الأصلية، minSdk 26، targetSdk 35، Package ID، DEX وسلامة الأرشيف. Artifact ID `15918484004`.
+- النشر الرسمي وOTA وFCM والدمج إلى main/release لم تتم.
+- المتبقي: تثبيت واختبار التطبيق على هاتف فعلي، والتحقق العملي من تسجيل الدخول والمزامنة والإشعارات والأذونات وسلوك المؤقت بالخلفية.
+
+
+## إعادة تصميم المهام والتركيز — معاينة 0.24.5
+- تم استبدال مساحة العرض القديمة بواجهتي TaskScreen وFocusWorkspace V2.
+- تم إنشاء `src/workspace-v2.css` لتخطيط ثابت الارتفاع، RTL، الثيم الداكن، responsive وreduced-motion.
+- بناء الويب وتهيئة Android وتوقيع APK نجحت في CI للنسخة 0.24.4 على كود إعادة التصميم.
+- لا تستخدم APK 0.24.4 كتحديث لأن Version Code 1003244 يتطابق مع نسخة سابقة. تم رفع package/Capacitor إلى 0.24.5 ورفع حاجز Version Code إلى >1003244.
+- المطلوب الآن: بناء APK 0.24.5، مراجعة الواجهات بصرياً، اختبار وظائف المهام والمؤقت والصوت والإشعارات على جهاز Android، ثم تحديث هذه الحالة بالأدلة.
+- لا يوجد نشر إنتاجي أو دمج إلى main/release أو تغيير بيانات Firebase/Supabase.
+
+### متابعة QA إضافية
+- عولج حد الارتفاع الأدنى الثابت في تخطيط workspace للشاشات القصيرة، وأضيف breakpoint حتى 560px لتقليل احتمال ظهور تمرير رأسي على الأجهزة منخفضة الارتفاع: commit `d5df6b9ad705df5f79f4cf927822f58f8ec7fdeb`.
+- تمت مراجعة مسار صوت المؤقت: نبضة `digital-tick` كل ثانية تعمل في الواجهة غير الأصلية عندما يكون الصوت مفعلاً، بينما لا يتم تقليدها داخل Android Native؛ أصوات الخلفية/الشاشة المقفلة تبقى ضمن خدمة Android الأصلية ولا نثبت نجاحها دون اختبار جهاز.
+- تم تأكيد أن معادلة Android لهذه النسخة تعطي Version Code مستهدفاً `1003245` لـ `0.24.5`.
+- لا يزال سجل CI لنسخة 0.24.5 غير متاح في التحقق الحالي؛ أحدث بناء موثق هو 0.24.4، لذلك لا يوجد APK 0.24.5 مؤكد للتسليم بعد.
+
+
+## إعادة الهندسة الشاملة — تحديث 2026-12-05
+- فرع العمل الحالي: `redesign/holistic-ui-motion-audio-2026-12`، أُنشئ من رأس فرع إعادة التصميم السابق `ddb950fb6782d8e5afda83f9a22e017e2dfa6864`.
+- تمت مراجعة آخر 10 commits للفرع الأساسي، وهي تشمل معالجة ارتفاع الشاشات الصغيرة ومراجعة صوت المؤقت وتوثيق QA.
+- تم تنفيذ الدفعة الأولى في الشاشة الرئيسية والقائمة الجانبية:
+  - نقل روابط الإشعارات والتحديثات والإعدادات إلى القائمة الجانبية، وإزالة أزرارها من الشريط العلوي.
+  - وضع زر التواصل بجانب تبديل الثيم، وتحديث زر الدخول للمهام إلى «ابدأ بتنظيم وقتك».
+  - حذف اختصارات صندوق الوارد والتقويم التي لم تكن تفتح وجهات مستقلة.
+  - إضافة زر زجاجي للشريط العلوي، وخلفية ضبابية للقائمة، ولوحة خضراء/ذهبية، وحركة دخول متتابعة.
+- الملفات المعدلة: `src/App.jsx`, `src/NavigationDrawer.jsx`, `src/navigation-drawer.css`, `package.json`, `capacitor.config.ts`, `.github/workflows/android-apk.yml`.
+- لم تتغير Firebase أو Firestore أو Supabase أو RLS أو UID أو Package ID أو مفاتيح الإنتاج.
+- تمت مراجعة سجل البناء السابق: GitHub Actions run `47488283323` نجح على الفرع الأساسي لإصدار `0.24.5`، وArtifact ID `15919278480`. هذا الدليل يخص النسخة الأساسية قبل تعديلات هذا الفرع، وليس بناء هذه التعديلات.
+- الإصدار التالي المخصص للمعاينة: Web `0.24.6`، OTA config `0.24.6`، وAndroid versionCode المستهدف وفق معادلة workflow هو `1003246`. لم يُثبت بعد داخل APK.
+- حالة بناء هذا الفرع: نجح GitHub Actions run `47497517778` (run #445)، job `145603857254`. Artifact ID `15923445909`، حجم APK `8,302,967` bytes، وSHA-256 للـAPK `da6ec1c1b78bf8ece9971d44e98c7a6a129f009886eb500f1d5b80d46e4963ed`. تم التحقق من `versionName 0.24.6` و`versionCode 1003246` وPackage ID `com.study.dailytasks` وminSdk 26 وtargetSdk 35 وتوقيع APK v2 وبصمة شهادة الإنتاج المحددة في workflow. لم يتم اختبار التثبيت أو التشغيل على محاكي أو هاتف حقيقي.
+- لم يتم نشر OTA أو GitHub Release أو نشر Vercel إنتاجي أو دمج إلى `main`/فروع الإصدار.
+- المتبقي: بناء 0.24.6 والتحقق من APK والتوقيع وPackage ID وVersion Name/Code، ثم اختبار القائمة والثيم واللمس والتمرير على أجهزة فعلية، وبعدها مواصلة هندسة المهام والتركيز والصوت والتحديثات.
+
+
+## مطابقة الملفات المرفقة مع مصدر المشروع
+- الملفان المرفقان هما APK binaries وليسا أرشيفي مصدر؛ لا يحتويان على ملفات React/Vite المصدرية.
+- SHA-256 للملف `تحديث study_ByOrabi`: `4d68473a8b28ef0c6dd3302e25908f05c6647764a532c49af1ccf6a3abbce9ea`. وCapacitorUpdater version داخل config: `1.3.12`.
+- SHA-256 للملف `app-release.apk`: `f9bfffab57150003b70c3162a1e48cac40260ba18babd4bd17fef380124ec906`. وCapacitorUpdater version داخل config: `0.24.2`.
+- كلا الملفين يعرضان `appName: Study Pharma` وHTML title `Study Pharma` داخل الأصول المضمّنة، بخلاف مصدر الفرع الحالي الذي يحدد Android appName `نبض الصيدلة` والاسم الداخلي `Pharma Plus`.
+- لذلك لا تُستخدم الملفات المرفقة كمرجع مصدر أو كدليل على أن أحدث تغييرات الفرع مثبتة؛ يلزم اعتماد APK الذي ينتج من CI الحالي بعد فحصه.
+
+- نتيجة CI: تم تخطي خطوة نشر GitHub Release، كما أن `publish-ota.mjs` يتخطى نشر OTA لأي GitHub Actions ref غير `main` أو `stady_by_orabi_0.1`. لم يتم نشر OTA أو إرسال إشعار جماعي.
+
+
+## إصلاح حفظ الإشعارات غير المقروءة — 0.24.7 قيد التحقق
+- تم تحديد السبب الجذري: `NotificationCenter.jsx` كان يحذف `sdt_announcement_read_ids_v1` عند كل فتح، كما كان يبدأ حالة القراءة بقائمة فارغة بدلاً من قراءتها من التخزين.
+- تم إنشاء `src/notification-state.js` لتوحيد تصفية الإعلانات وقراءة/حفظ معرفات الإشعارات وعدّ غير المقروء منها.
+- تم ربط عدد غير المقروء الحقيقي بالشريط الجانبي، ولا يظهر المؤشر الأحمر إلا عند وجود إشعارات غير مقروءة مؤكدة من مصدر الإعلانات.
+- أضيف خيار «تحديد الكل كمقروء» إلى مركز الإشعارات، واختبارات وحدة لحفظ الحالة والتصفية والعد وجلب العدد.
+- تم رفع Web/OTA إلى `0.24.7` لتجنب إعادة استخدام Android versionCode `1003246` الذي بُني بنجاح في 0.24.6؛ رقم البناء المستهدف الجديد `1003247`.
+- أضيف تشغيل مجموعة الاختبارات الكاملة `npm test` إلى Workflow.
+- حالة 0.24.7: CI queued/running، ولا يوجد APK متحقق منه بعد. لم يتم نشر OTA أو GitHub Release أو إرسال إشعارات.
+
+
+## نتيجة إصدار 0.24.7
+- GitHub Actions run `47497855375` اكتمل بنجاح، job `145604928262`.
+- Artifact ID `15923158156`، الاسم `study_ByOrabi-APK`، الحجم `8,303,632` bytes.
+- Android versionName `0.24.7`، versionCode `1003247`، Package ID `com.study.dailytasks`، minSdk 26، targetSdk 35.
+- اجتاز فحص APK signature v2، وفحص شهادة التوقيع الأصلية، ووجود DEX وAndroidManifest.
+- اجتازت مجموعة اختبارات الوحدة الكاملة، واختبارات التفضيلات، وفحوص Firebase UID ownership وPush API syntax وبيانات المحتوى وفحص الثغرات.
+- لا نشر OTA أو GitHub Release من فرع التطوير. لم يتم تثبيت APK على هاتف أو محاكي.
+- رابط تفاصيل البناء: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47497855375
+
+## المرحلة التالية — 0.24.8
+- إضافة ساعة Tick-Tock أصلية مولّدة برمجياً مع نمط ميكانيكي/رقمي، مستوى صوت مستقل، حفظ الإعدادات، وإيقاف عند إيقاف المؤقت.
+- تم وصل الساعة بالمؤقت الفعلي في الواجهة الأمامية على Android WebView والويب. تشغيلها في الخلفية غير مدعوم حالياً ويظل عبر إشعارات/خدمات Android الموجودة.
+- تمت إضافة اختبارات تطبيع وحفظ تفضيلات الساعة.
+- 0.24.8 قيد CI؛ لم يتم اعتماد APK قبل نجاح التحقق من التوقيع والهوية.
+
+
+## متابعة موثقة | Android 0.24.8 ودفعة ألوان مساحة العمل — 2026-12-05
+- تم التحقق من GitHub Actions run `47498430825` (run #475) على commit `3a131d49237bac27a0018314bbe9f847a7798c33`: نجاح جميع خطوات CI، بما فيها الاختبارات وبناء الويب ومزامنة Capacitor وبناء APK الموقّع والتحقق ورفع Artifact.
+- Artifact `study_ByOrabi-APK` ID `15923986132`، الحجم 8,304,259 bytes، SHA-256 للأرشيف `d1988bb533b34a311f5a73e422c27c1ffe3ada2dbdaa03a2de8d73198c661d61`.
+- Version Name المستهدف `0.24.8` وVersion Code وفق workflow `1003248`؛ Package ID `com.study.dailytasks`. لا يوجد اختبار تثبيت أو تشغيل على هاتف/محاكي.
+- بعد نجاح ذلك البناء، تم تعديل `src/workspace-v2.css` في commit `3491e8fb534df152163ff492dd0fe5def6097518` لتوحيد لوحة مساحة العمل: بنفسجي `#7047b8`، بنفسجي فاتح `#9a76d6`، أخضر `#18865b`، ذهبي `#c99a32`. بقيت ألوان الثيمات والخلفيات كما هي، ولم تُمس البيانات أو خدمات Firebase/Supabase.
+- **مهم:** APK Artifact أعلاه سابق لتعديل الألوان ولا يتضمنه. يلزم انتظار CI جديد على رأس الفرع الحالي قبل تسليم APK يحتوي التغيير.
+- لم يتم نشر OTA أو GitHub Release أو Vercel إنتاجي أو دمج إلى فروع الإنتاج.
+
+
+## آخر تحقق للبناء — 2026-12-05 (run #476)
+- الحالة: نجاح GitHub Actions run `47498801340` على commit `3491e8fb534df152163ff492dd0fe5def6097518`، ويتضمن لوحة ألوان مساحة العمل الموحدة.
+- APK Artifact: `study_ByOrabi-APK` ID `15923607941`، الحجم `8,304,241` bytes، SHA-256 لأرشيف ZIP `57b38e80c8c61b09ca76edeaad5138a36befb986eb08f608b86e8f91fa88e60d`.
+- Version Name `0.24.8`، Version Code وفق Workflow `1003248`، Package ID `com.study.dailytasks`. نجح فحص APK compatibility/signature في CI.
+- لم يتم التثبيت أو الاختبار على جهاز فعلي أو محاكي. لم يتم نشر GitHub Release أو OTA أو الدمج إلى main/release.
+- رابط البناء: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47498801340
+- الخطوة العملية التالية: مراجعة التشغيل على Android حقيقي، خصوصاً القائمة واللمس والثيم، ثم مواصلة تحسين واجهتي المهام والتركيز مع الحفاظ على جميع عمليات CRUD والبيانات الحالية.
+
+- تم تنزيل Artifact واستخراج APK فعلياً: `app-release.apk` بحجم `8,944,661` bytes؛ SHA-256 للـAPK: `938bf5362c4594282a40fd57f226f7e6cd1a081fc7170661a54646f80c67d9e1`. تم التحقق من وجود AndroidManifest وDEX داخل الحزمة. تحقق التوقيع والتوافق النهائي من CI الناجح؛ لم يتم إجراء تثبيت أو اختبار جهاز.
+
+
+## متابعة إصلاح اللمس والقائمة والصوت | 2026-12-05
+- الفرع الحالي: `redesign/holistic-ui-motion-audio-2026-12`، آخر commit كود: `e863c97750770585a493fff0503e8e972b57c979`.
+- تم توحيد إتاحة القائمة الجانبية على الشاشة الرئيسية ومساحة المهام/التركيز، ونقل زر الإعدادات من رأس مساحة المهام إلى القائمة.
+- تم تكبير مناطق اللمس المرئية/العملية للقائمة وضبط ارتفاع عناصرها ومحاذاة الأيقونات والنصوص، وإضافة حركة دخول خفيفة.
+- تم منع تعارض سحب حافة RTL مع سحب تحديث الرئيسية والسحب الأفقي لمساحة المهام بحجز 36px من الحافة اليمنى لتفاعل القائمة.
+- تم استبدال fallback إصدار OTA الثابت بمنع المقارنة عند تعذر قراءة الإصدار المثبت، كي لا يظهر تحديث مبني على إصدار مفترض.
+- تم فصل صوت Tick-Tock عن محرك أصوات واجهة المستخدم، مع إعادة استخدام AudioContext وتناوب صحيح يبدأ بـ tick ثم tock.
+- مؤشر تحديث القائمة يظهر فقط إذا أكد مصدر OTA أو GitHub APK توفر تحديث، ومؤشر الإشعارات يعتمد على العدد غير المقروء.
+- CI run #486 / `47516444524` قيد التنفيذ؛ يلزم انتظار النتيجة قبل اعتماد APK.
+- الاختبارات الكاملة وفحوص Firebase UID وPush API وفحص الاعتماديات وVite build وتهيئة Android نجحت في run #484 السابق على commit `f2c70f6adfe53f53a1346b873ae0ea1b9964ffc3`، لكن run #484 لا يشمل آخر إصلاح edge gesture ولا تصحيح ترتيب tick/tock. لذلك لا يُعد دليلاً على آخر commit.
+- لا يوجد اختبار هاتف أو محاكي حتى الآن. لا نشر OTA أو GitHub Release أو دمج أو تغيير خدمات/بيانات الإنتاج.
+
+
+### آخر تحديث للواجهة الرئيسية
+- تم تثبيت تخطيط الشاشة الرئيسية على ارتفاع viewport ديناميكي واحد مع مراعاة safe-area وتقليل المسافات والبطاقات على الشاشات القصيرة.
+- آخر commit كود: `7297635cf10f3211befd6db69727dbcca88d99e2`.
+- CI run #487 / `47516536844` هو التحقق المطلوب للـhead الحالي؛ لا تعتمد run #484 أو #486 على أنها تغطي هذا التغيير.
+- الاختبارات السابقة في run #484 نجحت، لكنها تخص commit أقدم. لا تزال مراجعة اللمس/الأصوات على هاتف فعلي مطلوبة.
+
+
+## تحديث هندسي — 2026-12-05 (0.24.9 قيد التحقق)
+- آخر commit مصدر وقت بدء البناء: `518bcf61d7562142b47c8e634e62c920d09091dd` على فرع التطوير الحالي.
+- الإصدار المستهدف: Web/Package `0.24.9`، وCapacitor OTA baseline `0.24.9`، Android versionCode المتوقع `1003249`؛ لم يُثبت بعد من APK.
+- القائمة الجانبية أصبحت متاحة من المكتبة الصيدلانية أيضاً، وأزيل زر إعداداتها المنفصل لصالح القائمة المشتركة.
+- أضيف زر رجوع مرئي إلى ترويسة مساحة المهام، وأزيلت حركة CSS التي كانت تتنافس مع transform الخاص بالسحب على لوحة القائمة.
+- عُززت أهداف اللمس، وثُبّت touch-action لمساحة العمل، وأضيف تهيئة WebAudio من ضغطة بدء المؤقت.
+- مؤشر التحديث اليدوي يستخدم حلقة سهمين متعاكسة الحركة حول رمز الصيدلة؛ فحص التحديث ما زال يعتمد على manifest وإصدار APK المنشور ولا ينشئ تحديثاً وهمياً.
+- CI run `47516800657` (#492) اجتاز الاختبارات وفحوص الخدمات وبناء الويب وCapacitor sync، لكنه فشل في Gradle بسبب HTTP 429 من Maven Central. لم ينتج APK.
+- CI run `47517051364` (#498) بدأ من commit `518bcf61d7562142b47c8e634e62c920d09091dd`؛ بانتظار نتيجة بناء APK والتحقق من التوقيع.
+- لم تُجرَ تغييرات على Firebase/Firestore أو Supabase أو بيانات المستخدمين. لم يُرسل أي إشعار جماعي، ولم يحدث نشر رسمي أو دمج.
+- لا يوجد اختبار هاتف حقيقي أو محاكي مثبت حتى الآن.
+
+
+## حالة البناء والتحقق — 0.24.9 | 2026-12-05
+- الحالة: APK إنتاجي موقّع تم بناؤه والتحقق منه في CI، وجاهز للتثبيت اليدوي والاختبار الميداني؛ لم يتم نشره رسمياً.
+- الفرع: `redesign/holistic-ui-motion-audio-2026-12`; مصدر البناء: `518bcf61d7562142b47c8e634e62c920d09091dd`.
+- GitHub Actions run #498 / `47517051364`: نجاح كامل؛ Gradle BUILD SUCCESSFUL، وفحص APK أكد archive وDEX وPackage ID وSDK range والحجم وتوقيع الإنتاج المثبّت.
+- Native Android versionName `0.24.9`; versionCode `1003249`; Package ID `com.study.dailytasks`.
+- Artifact ID `15931148616` (`study_ByOrabi-APK`)، حجم ZIP 8,305,466 bytes، SHA-256: `a6c99e924e9495f4501066e6a216483d2228ad8fe284b724ea269397b231663e`.
+- APK المستخرج: 8,946,185 bytes، SHA-256: `e58e8908ad7ebc27aee1bdd2eb5c5ceb758a308e87d8acbf3168f0cf793f3458`.
+- اجتازت الاختبارات الآلية، فحوص Firestore UID/Push API، تدقيق الاعتماديات، بناء Web، Capacitor sync، وفحص التوقيع والتوافق.
+- لم يتم تثبيت APK على هاتف أو محاكي؛ يجب اختبار اللمس والسحب والقائمة والأيقونات والصوت والمؤقت والإشعارات على جهاز فعلي قبل اعتبار إصلاحات UX مكتملة.
+- لم يتم نشر OTA أو GitHub Release أو Vercel production، ولم يحدث دمج إلى main/release. لم تتغير بيانات أو إعدادات Firebase/Supabase.
+- رابط CI: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47517051364
+
+## Drawer and focus redesign — 0.24.10 | 2026-12-05
+- Active isolated branch: `redesign/drawer-focus-ux-2026-12`.
+- Based on previously verified 0.24.9 development head; no production branch was changed.
+- Updated app/Capacitor version to `0.24.10`; expected Android versionCode from the checked workflow formula is `1003250`. Package ID remains `com.study.dailytasks`.
+- Fixed drawer gesture detection to support horizontal left swipes from the main screen surface, including fast swipes, while preserving vertical scrolling and form controls.
+- Removed backdrop and drawer backdrop-filter blur; panel now uses a crisp opaque surface.
+- Removed the duplicate Tasks/Focus entry from the drawer and restored the blue welcome CTA «ابدأ بتنظيم وقتك» as the single home entry into the tasks/focus workspace.
+- Updated task/focus visual tokens, cards, text hierarchy, button/tap dimensions, focus controls, and reduced-motion behavior.
+- Replaced harsh mechanical/digital clock clicks with a quiet low-amplitude sine pulse; old stored sound modes normalize to the gentle profile. Timer sound remains foreground-only unless native notification/foreground-service sound is separately implemented.
+- Added the isolated branch to the Android validation workflow. Its direct GitHub Release publishing condition remains limited to `main` and `stady_by_orabi_0.1`; the non-production OTA postbuild guard remains active for this redesign branch.
+- No Firebase, Firestore, Supabase, RLS, FCM, user data, device tokens, backups, or production configuration was changed.
+- No OTA bundle, public release, Vercel production deployment, push announcement, or merge was performed.
+- Pending: inspect the Actions run, test suite/build/APK signature/version integrity, review the final diff, then request physical-device QA.
+
+## 0.24.10 build verification — 2026-12-05
+- GitHub Actions run #505 `47538868991` succeeded for source commit `ff41663eb2f99eebe5518d0d3fec51f910dfa8a6`.
+- All unit tests passed, including preferences migration and drawer fast-swipe tests. Firestore UID guard, push API syntax, dependency audit, content checks, PDF/material library checks passed.
+- Vite production build, Capacitor sync, Android Gradle release build, and APK signature/manifest validation passed.
+- APK identity: `com.study.dailytasks`, versionName `0.24.10`, versionCode `1003250`, minSdk 26, targetSdk 35, launcher appName `نبض الصيدلة`.
+- APK signature v2 verified against the pinned original production signer SHA-256 `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- Artifact ID `15940646953`; extracted APK size `8,946,749` bytes; SHA-256 `be66197490d2a6eb787c7d57581200c194805352537c6890ec1995548b4a39b8`.
+- OTA postbuild guard explicitly skipped publication on this non-production branch. Direct GitHub Release step skipped. No Vercel production deploy, FCM announcement, data/service changes, or merge occurred.
+- Remaining QA: install and exercise the APK on a physical Android device. CI does not prove the drawer gesture, blur appearance, touch feel, or audio quality on the user's hardware.
+
+
+## 0.24.11 — requested welcome restoration and Android verification | 2026-12-05
+- Branch: `redesign/drawer-focus-ux-2026-12`; app-code source commit: `f1852985172ac571a22236e4ce6b48d3b79d25d2`.
+- GitHub Actions run #511 / `47547947323`: success. Pull-request validation run #513 / `47547986281`: success.
+- Restored the exact welcome copy: «مركزك اليومي للتعلّم»، «كل ما تحتاجه لدراستك، في مكان واحد.» and «انتقل بين تنظيم المهام وجلسات التركيز ومراجع الصيدلة من مساحة واحدة واضحة وسهلة الاستخدام.».
+- Primary home CTA is «ابدأ بتنظيم يومك» and remains the single home entry to Tasks/Focus. Pharmacy Library remains a separate home entry. Drawer contains Home, Pharmacy, Notifications, Updates and Settings.
+- Added `tests/home-entry.test.js` to guard the welcome copy and single home task entry. Complete Node test suite passed.
+- Android: versionName `0.24.11`; versionCode `1003251`; Package ID `com.study.dailytasks`; minSdk `26`; targetSdk `35`; Capacitor updater baseline `0.24.11`; launcher app name `نبض الصيدلة`.
+- APK Artifact ID `15944482225`; artifact ZIP size 8,305,940 bytes; artifact ZIP SHA-256 `6298a3c952de4810103c1a35f906c01f97f5c612911bba92e6f10359d39633ff`.
+- Extracted APK size 8,946,845 bytes; APK SHA-256 `66078c8b91537ad72cc317bff0c197a40041e83db8dd272c8ef00c74c1b2d583`.
+- APK Signature Scheme v2 verified; original signer certificate SHA-256 `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- Workflow confirmed the OTA publisher skipped publication on the non-production branch and direct GitHub Release publication was skipped. No Vercel deployment, merge, FCM announcement, Firebase/Supabase schema or data change occurred.
+- Source artifact ID `15944058074`; source content was repackaged locally with a correct `PharmaPlus-0.24.11/` root directory as `PharmaPlus-0.24.11_FULL_SOURCE.zip`.
+- No physical-device or emulator test has been performed. Drawer touch/velocity, background behavior, and audio quality still require hands-on Android QA.
+
+
+### 0.24.11 — CI workflow naming follow-up build
+- Workflow run #514 / `47548446177` succeeded on CI-only commit `f5fdefce1e5204f5fefeb4e1a5d6684e9e41b5f5`; app code is unchanged from the already tested `f1852985172ac571a22236e4ce6b48d3b79d25d2`.
+- Final delivered APK is from Artifact ID `15944158581`; artifact ZIP SHA-256 `05d8c3dfd44e0c4905063e8ee1bd5ac8f5594ab461aaa2577132c24fd0a04435`.
+- Extracted APK: 8,946,845 bytes; SHA-256 `b724bc3d49cbb220c3d061c6f369aa92e11e9480d21c1a828a4e7620a0a0475a`. Signature v2 and original pinned signer verified again.
+- Source artifact ID `15944663984`; the workflow now derives the source archive name and root folder from the canonical package version.
+
+
+## 0.24.12 drawer refinement in progress
+- Development branch: `redesign/drawer-focus-ux-2026-12`; draft PR #8.
+- Drawer redesign: solid opaque panel with no backdrop blur or visible dimming; transparent click-catcher only for outside dismissal.
+- Drawer opening button and pointer gesture listeners are active only on `section === 'home'`. Drawer-opening controls have been removed from Tasks and Pharmacy screens. Leaving home closes the drawer.
+- Drawer destinations remain real buttons for Home, Pharmacy Library, Notifications, Updates, and Settings, each with an explanatory subtitle and larger hit target.
+- New regression coverage: `tests/drawer-scope.test.js`.
+- Package/Web/Capacitor updater candidate: `0.24.12`; expected Android versionCode `1003252`. CI build pending; no APK or device test claimed yet.
+
+
+## تحديث القائمة الجانبية — 0.24.13 قيد التحقق
+- تم اعتماد لوحة ألوان بيج/عاجي وذهبي شامبانيا وبنفسجي، مع أيقونات ذات طبقات زجاجية ولمعان وحدود شفافة وظلال دقيقة.
+- تحسين دخول/خروج اللوحة بتأثير translate3d + opacity + scale، وتأخير متتابع خفيف لعناصر القائمة، مع احترام إعداد تقليل الحركة.
+- إصلاح دورة إظهار المكوّن عند الإغلاق حتى لا يُزال فوراً قبل اكتمال حركة الخروج؛ مدة الإغلاق 430ms.
+- بقي backdrop شفافاً تماماً بلا تعتيم أو blur، واقتصر الزجاج على حاويات الأيقونات.
+- إصدار المرشح: `0.24.13`؛ versionCode المتوقع `1003253`، بانتظار إثبات CI وAPK.
+- لا تغييرات في Firebase أو Supabase أو البيانات أو Package ID. لا نشر OTA أو دمج أو نشر رسمي.

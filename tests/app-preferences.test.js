@@ -9,3 +9,24 @@ test('resolves system theme from the operating-system preference', () => { asser
 test('recovers from malformed persisted JSON', () => { const value = readAppPreferences(createStorage({ [APP_PREFERENCES_KEY]: 'null' })); assert.equal(value.themeMode, 'light'); assert.equal(value.fontScale, 1); });
 test('persists bounded timer durations without changing task records', () => { const storage = createStorage({ sdt_tasks: '[{"id":"preserve"}]' }); const value = writeAppPreferences({ focusDuration: 150, breakDuration: 0 }, storage); assert.equal(value.focusDuration, 120); assert.equal(value.breakDuration, 5); assert.equal(storage.getItem('sdt_tasks'), '[{"id":"preserve"}]'); assert.deepEqual(readAppPreferences(storage), value); });
 test('normalizes null and array payloads safely', () => { assert.equal(normalizeAppPreferences(null).themeMode, 'light'); assert.equal(normalizeAppPreferences([]).focusDuration, 25); });
+
+test('clock sound preferences default off and retain bounded volume and mode', () => {
+  const storage = createStorage();
+  const defaults = readAppPreferences(storage);
+  assert.equal(defaults.clockSoundEnabled, false);
+  assert.equal(defaults.clockSoundVolume, 0.18);
+  assert.equal(defaults.clockSoundMode, 'gentle');
+  const value = writeAppPreferences({ clockSoundEnabled: true, clockSoundVolume: 1.8, clockSoundMode: 'digital' }, storage);
+  assert.equal(value.clockSoundEnabled, true);
+  assert.equal(value.clockSoundVolume, 1);
+  assert.equal(value.clockSoundMode, 'gentle');
+  assert.deepEqual(readAppPreferences(storage), value);
+});
+test('clock sound settings reject unsupported modes and clamp volume', () => {
+  const value = normalizeAppPreferences({ clockSoundEnabled: true, clockSoundVolume: -2, clockSoundMode: 'radio' });
+  assert.equal(value.clockSoundEnabled, true);
+  assert.equal(value.clockSoundVolume, 0);
+  assert.equal(value.clockSoundMode, 'gentle');
+});
+
+test('migrates old ticking sound modes to a gentle timer pulse', () => { const value = normalizeAppPreferences({ clockSoundMode: 'mechanical', clockSoundVolume: 0.9 }); assert.equal(value.clockSoundMode, 'gentle'); assert.equal(value.clockSoundVolume, 0.9); });

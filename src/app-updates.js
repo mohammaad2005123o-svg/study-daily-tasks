@@ -1,4 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { compareNativeVersions } from './version-utils.js';
 
 const NativeDownloads = registerPlugin('NativeDownloads');
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
@@ -19,9 +21,14 @@ export async function checkRemoteUpdate() {
   if (!Capacitor.isNativePlatform()) return { available: false, manifest };
 
   const builtinResult = await CapacitorUpdater.getBuiltinVersion();
-  const builtinVersion = builtinResult?.version || '1.2.9';
+  const builtinVersion = String(builtinResult?.version || '').trim();
+  if (!builtinVersion) {
+    // Never invent an installed native/OTA version: an unknown baseline
+    // cannot safely be compared with a remote manifest.
+    return { available: false, verificationUnavailable: true, reason: 'تعذّرت قراءة إصدار الحزمة المثبتة؛ لم يتم اقتراح تحديث.' };
+  }
   const current = await CapacitorUpdater.current();
-  const currentVersion = current?.bundle?.version || builtinVersion;
+  const currentVersion = String(current?.bundle?.version || builtinVersion).trim();
 
   // A web bundle cannot safely replace native plugins or Android resources.
   // Direct the user to the signed APK when the published bundle targets another native version.
@@ -96,15 +103,6 @@ export async function downloadFullApkUpdate(update = {}) {
 
 const NativeInstall = registerPlugin('NativeDownloads');
 
-function compareVersions(left, right) {
-  const a = String(left || '0').replace(/^v/, '').split('.').map(part => Number.parseInt(part, 10) || 0);
-  const b = String(right || '0').replace(/^v/, '').split('.').map(part => Number.parseInt(part, 10) || 0);
-  for (let i = 0; i < 3; i += 1) {
-    if ((a[i] || 0) > (b[i] || 0)) return 1;
-    if ((a[i] || 0) < (b[i] || 0)) return -1;
-  }
-  return 0;
-}
 
 export async function checkLatestApkUpdate() {
   const response = await fetch('https://api.github.com/repos/mohammaad2005123o-svg/study-daily-tasks/releases/latest', {
@@ -115,10 +113,14 @@ export async function checkLatestApkUpdate() {
   const release = await response.json();
   const asset = (release.assets || []).find(item => item.name === 'app-release.apk');
   if (!asset?.browser_download_url) throw new Error('لم يُرفق ملف APK بإصدار GitHub الأخير.');
-  const installed = (await CapacitorUpdater.getBuiltinVersion())?.version || '0.0.0';
+  // Compare APK release tags only with Android's installed native versionName.
+  // CapacitorUpdater versions belong to OTA bundles and are not comparable here.
+  const installed = (await CapacitorApp.getInfo())?.version;
   const latest = String(release.tag_name || '').replace(/^v/, '');
+  if (!installed) throw new Error('تعذّر قراءة إصدار Android الأصلي المثبّت؛ أُوقف فحص APK لتجنب مقارنة غير صحيحة.');
+  if (!latest) throw new Error('إصدار APK المنشور لا يحتوي على رقم إصدار صالح.');
   return {
-    available: compareVersions(latest, installed) > 0,
+    available: compareNativeVersions(latest, installed) > 0,
     installedVersion: installed,
     latestVersion: latest,
     apkUrl: asset.browser_download_url,

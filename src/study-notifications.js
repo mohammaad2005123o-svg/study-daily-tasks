@@ -8,7 +8,7 @@ const CHANNELS = {
   task: { id: 'study_tasks_v6', name: 'إنجاز المهام', sound: 'success_bright' },
   reminder: { id: 'study_reminders_v6', name: 'التذكيرات والاستراحة', sound: 'reminder_double_chime' },
 };
-export const DEFAULT_SOUND_CHOICES = { tap: 'soft-click', focus: 'focus-bell', task: 'success-bright', reminder: 'double-chime' };
+export const DEFAULT_SOUND_CHOICES = { tap: 'sonar-tap', focus: 'deep-chime', task: 'victory-bells', reminder: 'soft-pulse' };
 const NOTIFICATION_SOUND_CHOICES = {
   focus: { 'focus-bell': 'focus_bell', ascending: 'focus_ascending', 'soft-bell': 'focus_soft_bell' },
   task: { 'success-bright': 'success_bright', marimba: 'success_marimba', 'crystal-success': 'success_crystal' },
@@ -95,6 +95,55 @@ let activeAudio = null;
 let activeAudioContext = null;
 let activeOscillators = [];
 let activeSoundTimer = null;
+let clockAudioContext = null;
+let clockNoiseBuffer = null;
+
+export function unlockStudyAudio() {
+  if (typeof window === 'undefined') return false;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return false;
+  try {
+    if (!clockAudioContext || clockAudioContext.state === 'closed') {
+      clockAudioContext = new AudioContextClass();
+    }
+    if (clockAudioContext.state === 'suspended') {
+      clockAudioContext.resume().catch(error => console.debug('Clock audio unlock failed:', error));
+    }
+    return true;
+  } catch (error) {
+    console.debug('Clock audio initialization unavailable:', error);
+    return false;
+  }
+}
+
+export function playClockTick(_mode = 'gentle', volume = 0.18, isTick = true) {
+  if (typeof window === 'undefined') return false;
+  const level = Math.max(0, Math.min(1, Number(volume) || 0));
+  if (level === 0) return false;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return false;
+  try {
+    if (!clockAudioContext || clockAudioContext.state === 'closed') clockAudioContext = new AudioContextClass();
+    const context = clockAudioContext;
+    if (context.state === 'suspended') context.resume().catch(() => {});
+    const now = context.currentTime;
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(isTick ? 523.25 : 493.88, now);
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, level * 0.035), now + 0.035);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+    oscillator.connect(envelope);
+    envelope.connect(context.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.2);
+    return true;
+  } catch (error) {
+    console.debug('Gentle timer tone unavailable:', error);
+    return false;
+  }
+}
 
 export function stopStudySound() {
   if (activeSoundTimer) { clearTimeout(activeSoundTimer); activeSoundTimer = null; }
@@ -165,6 +214,8 @@ const SOUND_FILES = {
 const TONES = {
   'soft-click': [760, 0.045, 'sine'],
   'digital-tick': [1180, 0.055, 'square'],
+  'mechanical-tick': [1520, 0.052, 'square'],
+  'mechanical-tock': [920, 0.078, 'triangle'],
   'crystal-tap': [1450, 0.12, 'sine'],
   'success-bright': [[660, 880, 1175], 0.48, 'sine'],
   marimba: [[523, 659, 784], 0.62, 'triangle'],
@@ -175,9 +226,17 @@ const TONES = {
   'soft-ping': [880, 0.42, 'sine'],
   'double-chime': [[659, 880], 0.72, 'sine'],
   pulse: [[440, 660, 440], 0.8, 'triangle'],
+  'sonar-tap': [[920, 1380], 0.18, 'sine'],
+  'soft-pulse': [[520, 740, 520], 0.34, 'triangle'],
+  triumph: [[523, 659, 784, 1047, 1318], 1.65, 'triangle'],
+  'victory-bells': [[784, 988, 1175, 1568, 1175], 2.1, 'sine'],
+  'grand-bell': [[392, 523, 659, 784, 1047], 2.35, 'sine'],
+  'long-ascending': [[349, 440, 523, 659, 784, 988, 1175], 2.5, 'triangle'],
+  'urgent-alert': [[880, 660, 880, 660, 1047], 1.75, 'square'],
+  'deep-chime': [[294, 392, 587, 784], 2.0, 'sine'],
 };
 
-function playToneSequence(frequencies, duration, waveform = 'sine') {
+function playToneSequence(frequencies, duration, waveform = 'sine', volume = 1) {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return false;
   const context = new AudioContextClass();
@@ -193,7 +252,7 @@ function playToneSequence(frequencies, duration, waveform = 'sine') {
     oscillator.type = waveform;
     oscillator.frequency.setValueAtTime(frequency, start);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.12 * Math.max(0.001, Math.min(1, volume)), start + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + noteDuration * 0.92);
     activeOscillators.push(oscillator);
     oscillator.connect(gain);
@@ -205,8 +264,10 @@ function playToneSequence(frequencies, duration, waveform = 'sine') {
   return true;
 }
 
-export function playStudySound(kind = 'focus', choice) {
+export function playStudySound(kind = 'focus', choice, volume = 1) {
   if (typeof window === 'undefined') return;
+  const safeVolume = Math.max(0, Math.min(1, Number(volume) || 0));
+  if (safeVolume <= 0) return;
   stopStudySound();
   const now = Date.now();
   if (kind === 'tap' && now - lastTapAt < 65) return;
@@ -218,13 +279,13 @@ export function playStudySound(kind = 'focus', choice) {
   if (!selected || selected === 'classic') selected = DEFAULT_SOUND_CHOICES[kind] || 'soft-click';
   if (TONES[selected]) {
     const [frequencies, duration, waveform] = TONES[selected];
-    try { if (playToneSequence(frequencies, duration, waveform)) return; } catch (error) { console.debug('Tone playback unavailable:', error); }
+    try { if (playToneSequence(frequencies, duration, waveform, safeVolume)) return; } catch (error) { console.debug('Tone playback unavailable:', error); }
   }
   try {
     const audio = new Audio(`/sounds/${SOUND_FILES[kind] || SOUND_FILES.focus}.wav`);
     activeAudio = audio;
     audio.preload = 'auto';
-    audio.volume = kind === 'tap' ? 0.18 : 0.82;
+    audio.volume = (kind === 'tap' ? 0.18 : 0.82) * safeVolume;
     const playback = audio.play();
     if (playback?.catch) playback.catch((error) => { if (activeAudio === audio) activeAudio = null; console.debug('Audio playback blocked:', error); });
   } catch (error) {

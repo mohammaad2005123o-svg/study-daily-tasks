@@ -3,11 +3,20 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 const AppSettings = lazy(() => import('./AppSettings.jsx'));
 import { readAppPreferences, normalizeAppPreferences, writeAppPreferences, resolveThemeMode } from './app-preferences.js';
-import { DownloadCloud, RefreshCw } from 'lucide-react';
-import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission } from './app-updates.js';
+import { DownloadCloud, RefreshCw, Menu } from 'lucide-react';
+import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission, SERVER_BASE_URL } from './app-updates.js';
+import { fetchUnreadNotificationCount } from './notification-state.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
+import NavigationDrawer from './NavigationDrawer.jsx';
+import TaskEditor from './TaskEditor.jsx';
+import FocusWorkspace from './FocusWorkspace.jsx';
+import TaskScreen from './TaskScreen.jsx';
+import './workspace-v2.css';
+import { getTasksForView } from './task-view.js';
+import { getElapsedSeconds } from './timer-utils.js';
+import { readLockScreenTimerState, startLockScreenTimer, stopLockScreenTimer } from './timer-lockscreen.js';
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
-import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
+import { playStudySound, playClockTick, unlockStudyAudio, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -66,11 +75,36 @@ let db = null;
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'study-daily-tasks-app';
 
 try {
-  if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-    const firebaseConfig = JSON.parse(__firebase_config);
+  // Keep compatibility with the hosted runtime injection, while supporting
+  // standard Vite environment variables for Vercel and Android builds.
+  const injectedFirebaseConfig =
+    typeof __firebase_config !== 'undefined' && __firebase_config
+      ? JSON.parse(__firebase_config)
+      : null;
+  const envFirebaseConfig = {
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+  };
+  const hasRequiredFirebaseConfig = [
+    'apiKey',
+    'authDomain',
+    'projectId',
+    'messagingSenderId',
+    'appId',
+  ].every((key) => typeof envFirebaseConfig[key] === 'string' && envFirebaseConfig[key].trim());
+
+  const firebaseConfig = injectedFirebaseConfig || (hasRequiredFirebaseConfig ? envFirebaseConfig : null);
+  if (firebaseConfig) {
     app = initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = getFirestore(app);
+  } else {
+    console.info('Firebase Web config is not set; continuing in local-only mode.');
   }
 } catch (err) {
   console.error('Firebase initialization error:', err);
@@ -151,11 +185,12 @@ function formatDateKey(date) {
 function formatArabicDate(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dateObj = new Date(y, m - 1, d);
-  return new Intl.DateTimeFormat('ar-EG', {
+  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    numberingSystem: 'latn',
   }).format(dateObj);
 }
 
@@ -182,8 +217,26 @@ function readLocalData(key, fallback) {
   }
 }
 
-function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices, soundEnabled, setSoundEnabled }) {
+function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, setSoundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode }) {
   // حالة المصادقة والمستخدم
+  const [tasksView, setTasksView] = useState('tasks');
+  const [taskListMode, setTaskListMode] = useState('day');
+  const [taskPresentation, setTaskPresentation] = useState('list');
+  const taskSwipeStartRef = useRef(null);
+  const handleTasksTouchStart = event => {
+    if (event.touches.length !== 1 || event.touches[0].clientX >= window.innerWidth - 36) { taskSwipeStartRef.current = null; return; }
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('button,a,input,textarea,select,[role="button"],[role="dialog"],[data-no-workspace-swipe]')) { taskSwipeStartRef.current = null; return; }
+    taskSwipeStartRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  };
+  const handleTasksTouchEnd = event => {
+    const start = taskSwipeStartRef.current;
+    taskSwipeStartRef.current = null;
+    if (!start || !event.changedTouches?.length) return;
+    const dx = event.changedTouches[0].clientX - start.x;
+    const dy = event.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.25) setTasksView(dx > 0 ? 'tasks' : 'focus');
+  };
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [syncError, setSyncError] = useState(null);
@@ -198,6 +251,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   const [tasks, setTasks] = useState(() => readLocalData('sdt_tasks', []));
   const [customSubjects, setCustomSubjects] = useState(() => readLocalData('sdt_subjects', []));
   const [studyLogs, setStudyLogs] = useState(() => readLocalData('sdt_logs', []));
+  const [backupTasksReady, setBackupTasksReady] = useState(false);
+  const [backupSubjectsReady, setBackupSubjectsReady] = useState(false);
+  const [backupLogsReady, setBackupLogsReady] = useState(false);
+  const backupAttemptRef = useRef('');
 
   // Persist local data only after the corresponding state hooks are initialized.
   // Keeping these effects below useState prevents a temporal-dead-zone crash on first render.
@@ -250,9 +307,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   // حالة مؤقت بومودورو
   const [focusDuration, setFocusDuration] = useState(() => readAppPreferences().focusDuration);
   const [breakDuration, setBreakDuration] = useState(() => readAppPreferences().breakDuration);
-  const [timerMode, setTimerMode] = useState('focus'); // focus | break
-  const [secondsLeft, setSecondsLeft] = useState(() => readAppPreferences().focusDuration * 60);
-  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [timerMode, setTimerMode] = useState(() => readLockScreenTimerState()?.mode || 'focus'); // focus | break
+  const [secondsLeft, setSecondsLeft] = useState(() => readLockScreenTimerState()?.remainingSeconds ?? readAppPreferences().focusDuration * 60);
+  const [isTimerRunning, setIsTimerRunning] = useState(() => Boolean(readLockScreenTimerState()?.running));
   const [linkedTaskId, setLinkedTaskId] = useState('');
   const [showTimerSettings, setShowTimerSettings] = useState(false);
   useEffect(() => {
@@ -267,7 +324,13 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem('sdt_reminder_enabled') === 'true');
   const [reminderTime, setReminderTime] = useState(() => localStorage.getItem('sdt_reminder_time') || '19:00');
   const [notificationPermission, setNotificationPermission] = useState('default');
-  const sessionElapsedSecondsRef = useRef(0);
+  const restoredElapsedSeconds = Math.max(
+    0,
+    (timerMode === 'focus' ? focusDuration : breakDuration) * 60 - secondsLeft
+  );
+  const sessionElapsedSecondsRef = useRef(restoredElapsedSeconds);
+  const sessionRunBaseSecondsRef = useRef(restoredElapsedSeconds);
+  const sessionRunStartedAtRef = useRef(0);
   const timerDeadlineRef = useRef(null);
 
   useEffect(() => { localStorage.setItem('sdt_sound_profile', soundProfile); }, [soundProfile]);
@@ -285,6 +348,27 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     }
     scheduleTimerNotification(secondsLeft, timerMode).catch((error) => console.warn('Timer notification schedule:', error));
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, soundChoices.focus, soundChoices.reminder]);
+
+  useEffect(() => {
+    if (isTimerRunning) {
+      startLockScreenTimer(secondsLeft, timerMode, soundEnabled).catch((error) => console.warn('Native lock-screen timer start:', error));
+    } else {
+      stopLockScreenTimer().catch((error) => console.warn('Native timer stop:', error));
+    }
+  }, [isTimerRunning, timerMode]);
+
+  // Foreground mechanical clock follows the actual running timer.
+  // Android background/lock-screen audio is not simulated by this foreground loop.
+  useEffect(() => {
+    if (!isTimerRunning || !soundEnabled || !clockSoundEnabled) return undefined;
+    let beat = 0;
+    const tickSound = window.setInterval(() => {
+      const isTick = beat % 2 === 0;
+      beat += 1;
+      playClockTick(clockSoundMode, clockSoundVolume, isTick);
+    }, 1000);
+    return () => window.clearInterval(tickSound);
+  }, [isTimerRunning, soundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode]);
 
   useEffect(() => {
     if (!reminderEnabled) return;
@@ -375,6 +459,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   // 5. جلب البيانات من Firestore (القواعد 1، 2، 3)
   // ==========================================
   useEffect(() => {
+    setBackupTasksReady(false);
+    setBackupSubjectsReady(false);
+    setBackupLogsReady(false);
     if (!user || !db) return;
 
     const tasksRef = collection(db, 'artifacts', appId, 'users', user.uid, 'tasks');
@@ -383,9 +470,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
     const unsubTasks = onSnapshot(
       tasksRef,
+      { includeMetadataChanges: true },
       (snapshot) => {
         const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setTasks(list);
+        if (!snapshot.metadata.fromCache) setBackupTasksReady(true);
       },
       (err) => {
         console.error('Tasks listener error:', err);
@@ -395,23 +484,31 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
     const unsubSubjects = onSnapshot(
       subjectsRef,
+      { includeMetadataChanges: true },
       (snapshot) => {
         const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setCustomSubjects(list);
+        if (!snapshot.metadata.fromCache) setBackupSubjectsReady(true);
       },
       (err) => {
         console.error('Subjects listener error:', err);
+        setSyncError('تعذر مزامنة المواد الدراسية مع السحابة.');
+        showToast('فشل تحميل المواد من Firebase.', 'error');
       }
     );
 
     const unsubLogs = onSnapshot(
       logsRef,
+      { includeMetadataChanges: true },
       (snapshot) => {
         const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setStudyLogs(list);
+        if (!snapshot.metadata.fromCache) setBackupLogsReady(true);
       },
       (err) => {
         console.error('Study logs listener error:', err);
+        setSyncError('تعذر مزامنة سجلات الدراسة مع السحابة.');
+        showToast('فشل تحميل سجلات الدراسة من Firebase.', 'error');
       }
     );
 
@@ -423,6 +520,55 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   }, [user]);
 
   // ==========================================
+  // 5.5 النسخ الاحتياطي اليومي الإضافي إلى Supabase بعد اكتمال تحميل بيانات Firebase
+  // لا يغيّر هذا المسار بيانات Firebase ولا يقرأ إلا بيانات المستخدم المسجّل نفسه.
+  useEffect(() => {
+    if (!user || !db || !backupTasksReady || !backupSubjectsReady || !backupLogsReady) return;
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const storageKey = `sdt_supabase_backup_${user.uid}_${todayKey}`;
+    if (localStorage.getItem(storageKey) === 'done' || backupAttemptRef.current === storageKey) return;
+
+    backupAttemptRef.current = storageKey;
+    const sendBackup = async () => {
+      try {
+        const idToken = await user.getIdToken();
+        const response = await fetch('https://zcsaxlehefhralunealq.supabase.co/functions/v1/firebase-backup', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`,
+            'apikey': 'sb_publishable_rcLmWOq_jq6MtQVC0dSInA_JXLEMSSE',
+          },
+          body: JSON.stringify({
+            firebaseUid: user.uid,
+            appId,
+            tasks,
+            subjects: customSubjects,
+            studyLogs,
+          }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.ok !== true) {
+          throw new Error(result.error || `Backup request failed (${response.status})`);
+        }
+        const hasBackupData = tasks.length > 0 || customSubjects.length > 0 || studyLogs.length > 0;
+        if (hasBackupData) {
+          localStorage.setItem(storageKey, 'done');
+        } else {
+          // An empty first snapshot must not block a retry after the user adds data today.
+          backupAttemptRef.current = '';
+        }
+        console.info('Daily Supabase backup completed:', result.itemCounts);
+      } catch (error) {
+        backupAttemptRef.current = '';
+        console.error('Daily Supabase backup failed; Firebase data remains unchanged:', error);
+      }
+    };
+    sendBackup();
+  }, [user, db, backupTasksReady, backupSubjectsReady, backupLogsReady, tasks, customSubjects, studyLogs]);
+
+  // ==========================================
   // 6. منطق مؤقت بومودورو
   // ==========================================
   useEffect(() => {
@@ -432,13 +578,21 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     }
     // Use a wall-clock deadline so Android can throttle the WebView in background
     // without making the visible countdown lose elapsed time.
-    timerDeadlineRef.current = Date.now() + Math.max(1, secondsLeft) * 1000;
+    const runStartedAt = Date.now();
+    const elapsedBeforeRun = sessionElapsedSecondsRef.current;
+    sessionRunBaseSecondsRef.current = elapsedBeforeRun;
+    sessionRunStartedAtRef.current = runStartedAt;
+    timerDeadlineRef.current = runStartedAt + Math.max(1, secondsLeft) * 1000;
     let completed = false;
     const tick = () => {
-      const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - Date.now()) / 1000));
+      const now = Date.now();
+      const elapsedThisRun = Math.max(0, Math.floor((now - runStartedAt) / 1000));
+      sessionElapsedSecondsRef.current = elapsedBeforeRun + elapsedThisRun;
+      const remaining = Math.max(0, Math.ceil((timerDeadlineRef.current - now) / 1000));
       setSecondsLeft(remaining);
       if (remaining === 0 && !completed) {
         completed = true;
+        sessionElapsedSecondsRef.current = elapsedBeforeRun + Math.max(0, Math.floor((timerDeadlineRef.current - runStartedAt) / 1000));
         setIsTimerRunning(false);
         handleTimerComplete();
       }
@@ -448,8 +602,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, linkedTaskId]);
 
   const logStudyMinutes = async (minutes, taskId = '') => {
-    if (minutes <= 0) return;
-    const todayKey = selectedDate;
+    if (minutes <= 0) return false;
+    const todayKey = formatDateKey(new Date());
     const logEntry = {
       date: todayKey,
       minutes,
@@ -474,8 +628,12 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             );
           }
         }
+        return true;
       } catch (err) {
         console.error('Error logging study time:', err);
+        setSyncError('تعذر تسجيل جلسة الدراسة في السحابة.');
+        showToast('فشل تسجيل وقت الدراسة في Firebase؛ لم نؤكد حفظ الجلسة.', 'error');
+        return false;
       }
     } else {
       setStudyLogs((prev) => [...prev, { id: String(Date.now()), ...logEntry }]);
@@ -488,18 +646,23 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           )
         );
       }
+      return true;
     }
   };
 
-  const handleTimerComplete = () => {
+  const handleTimerComplete = async () => {
     if (timerMode === 'focus') {
       const completedMins = Math.max(
         1,
         Math.round(sessionElapsedSecondsRef.current / 60) || focusDuration
       );
       sessionElapsedSecondsRef.current = 0;
-      logStudyMinutes(completedMins, linkedTaskId);
-      showToast(`أحسنت! تم تسجيل ${completedMins} دقيقة من التركيز.`, 'success');
+      const saved = await logStudyMinutes(completedMins, linkedTaskId);
+      if (saved) {
+        showToast(user && db
+          ? `أحسنت! تم حفظ ${completedMins} دقيقة في Firebase.`
+          : `أحسنت! تم تسجيل ${completedMins} دقيقة محلياً.`, 'success');
+      }
       if (soundEnabled) playStudySound('focus');
       showStudyNotification('اكتملت جلسة التركيز', `أحسنت! أنجزت ${completedMins} دقيقة من التركيز.`, 'focus').catch(() => {});
       setTimerMode('break');
@@ -513,26 +676,69 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     }
   };
 
-  const handleManualLogTimer = () => {
+  const handleManualLogTimer = async () => {
+    if (isTimerRunning) {
+      const now = Date.now();
+      sessionElapsedSecondsRef.current = getElapsedSeconds(
+        sessionRunBaseSecondsRef.current,
+        sessionRunStartedAtRef.current,
+        now
+      );
+      if (timerDeadlineRef.current) {
+        setSecondsLeft(Math.max(0, Math.ceil((timerDeadlineRef.current - now) / 1000)));
+      }
+      setIsTimerRunning(false);
+    }
     const elapsedMins = Math.floor(sessionElapsedSecondsRef.current / 60);
     if (elapsedMins < 1) {
       showToast('أكمل دقيقة واحدة على الأقل لتسجيل الوقت.', 'info');
       return;
     }
+    const saved = await logStudyMinutes(elapsedMins, linkedTaskId);
+    if (!saved) return;
     sessionElapsedSecondsRef.current = 0;
-    logStudyMinutes(elapsedMins, linkedTaskId);
-    showToast(`تم تسجيل ${elapsedMins} دقيقة دراسة بنجاح!`, 'success');
+    sessionRunBaseSecondsRef.current = 0;
+    sessionRunStartedAtRef.current = 0;
+    showToast(user && db
+      ? `تم حفظ ${elapsedMins} دقيقة دراسة في Firebase.`
+      : `تم تسجيل ${elapsedMins} دقيقة دراسة محلياً فقط.`, 'success');
   };
 
   const handleResetTimer = () => {
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
+    sessionRunBaseSecondsRef.current = 0;
+    sessionRunStartedAtRef.current = 0;
     setSecondsLeft((timerMode === 'focus' ? focusDuration : breakDuration) * 60);
+  };
+
+  const handleToggleTimerRunning = async () => {
+    if (isTimerRunning) {
+      sessionElapsedSecondsRef.current = getElapsedSeconds(
+        sessionRunBaseSecondsRef.current,
+        sessionRunStartedAtRef.current,
+        Date.now()
+      );
+      setIsTimerRunning(false);
+    } else {
+      // Unlock WebAudio synchronously inside the user's tap before any permission await.
+      if (soundEnabled && clockSoundEnabled) unlockStudyAudio();
+      if (Capacitor.isNativePlatform()) {
+        const permission = await requestStudyNotificationPermission();
+        setNotificationPermission(permission);
+        if (permission !== 'granted') {
+          showToast('اسمح بإشعارات التطبيق ليظهر عدّاد المؤقت على شاشة القفل.', 'info');
+        }
+      }
+      setIsTimerRunning(true);
+    }
   };
 
   const handleSwitchTimerMode = (mode) => {
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
+    sessionRunBaseSecondsRef.current = 0;
+    sessionRunStartedAtRef.current = 0;
     setTimerMode(mode);
     setSecondsLeft((mode === 'focus' ? focusDuration : breakDuration) * 60);
   };
@@ -544,6 +750,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     setBreakDuration(b);
     setIsTimerRunning(false);
     sessionElapsedSecondsRef.current = 0;
+    sessionRunBaseSecondsRef.current = 0;
+    sessionRunStartedAtRef.current = 0;
     setSecondsLeft((timerMode === 'focus' ? f : b) * 60);
     setShowTimerSettings(false);
     showToast('تم تحديث إعدادات المؤقت.', 'success');
@@ -600,6 +808,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         );
       } catch (err) {
         console.error('Error adding subject:', err);
+        setSyncError('تعذر حفظ المادة في السحابة. تحقق من الاتصال ثم حاول مجدداً.');
+        showToast('فشل حفظ المادة في Firebase؛ لم نؤكد إضافتها.', 'error');
+        return;
       }
     } else {
       setCustomSubjects((prev) => [...prev, subjectObj]);
@@ -628,10 +839,20 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         name: typedSubject,
         color: SUBJECT_COLOR_PALETTE[customSubjects.length % SUBJECT_COLOR_PALETTE.length],
       };
-      setCustomSubjects((prev) => [...prev, resolvedSubject]);
       if (user && db) {
-        setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id), resolvedSubject)
-          .catch((error) => console.error('Could not save custom category:', error));
+        try {
+          await setDoc(
+            doc(db, 'artifacts', appId, 'users', user.uid, 'subjects', resolvedSubject.id),
+            resolvedSubject
+          );
+        } catch (error) {
+          console.error('Could not save custom category:', error);
+          setSyncError('تعذر حفظ المادة الجديدة في السحابة.');
+          showToast('فشل حفظ المادة الجديدة في Firebase؛ لم نؤكد إضافتها.', 'error');
+          return;
+        }
+      } else {
+        setCustomSubjects((prev) => [...prev, resolvedSubject]);
       }
     }
     const payload = {
@@ -652,13 +873,16 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           );
         } catch (err) {
           console.error('Update task error:', err);
+          setSyncError('تعذر حفظ تعديل المهمة في السحابة. تحقق من الاتصال ثم حاول مجدداً.');
+          showToast('فشل حفظ التعديل في Firebase؛ لم نؤكد حفظه.', 'error');
+          return;
         }
       } else {
         setTasks((prev) =>
           prev.map((t) => (t.id === editingTask.id ? { ...t, ...payload } : t))
         );
       }
-      showToast('تم تحديث المهمة بنجاح.', 'success');
+      showToast(user && db ? 'تم حفظ تعديل المهمة في Firebase.' : 'تم تحديث المهمة محلياً.', 'success');
     } else {
       const newTask = {
         ...payload,
@@ -674,13 +898,17 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
           );
         } catch (err) {
           console.error('Add task error:', err);
+          setSyncError('تعذر حفظ المهمة في السحابة. تحقق من الاتصال ثم حاول مجدداً.');
+          showToast('فشل حفظ المهمة في Firebase؛ لم نؤكد وصولها.', 'error');
+          return;
         }
       } else {
         setTasks((prev) => [...prev, { id: String(Date.now()), ...newTask }]);
       }
-      showToast('تمت إضافة المهمة إلى جدولك.', 'success');
+      showToast(user && db ? 'تم حفظ المهمة في Firebase.' : 'تمت إضافة المهمة محلياً فقط.', 'success');
     }
 
+    setSyncError(null);
     setIsTaskModalOpen(false);
     setEditingTask(null);
   };
@@ -695,6 +923,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         );
       } catch (err) {
         console.error('Toggle complete error:', err);
+        setSyncError('تعذر تحديث حالة المهمة في السحابة.');
+        showToast('فشل تحديث المهمة في Firebase؛ لم نؤكد التغيير.', 'error');
+        return;
       }
     } else {
       setTasks((prev) =>
@@ -705,6 +936,8 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       if (soundEnabled) playStudySound('task');
       showStudyNotification('إنجاز جديد!', `اكتملت المهمة: ${task.title}`, 'task').catch(() => {});
       showToast('رائع! تم تسجيل إنجاز المهمة.', 'success');
+    } else {
+      showToast(user && db ? 'تم تحديث حالة المهمة في Firebase.' : 'تم تحديث حالة المهمة محلياً.', 'info');
     }
   };
 
@@ -723,13 +956,16 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         );
       } catch (err) {
         console.error('Delete task error:', err);
+        setSyncError('تعذر حذف المهمة من السحابة.');
+        showToast('فشل حذف المهمة من Firebase؛ لم نؤكد الحذف.', 'error');
+        return;
       }
     } else {
       setTasks((prev) => prev.filter((t) => t.id !== idToDelete));
     }
 
     setDeleteConfirmTask(null);
-    showToast('تم حذف المهمة.', 'info');
+    showToast(user && db ? 'تم حذف المهمة من Firebase.' : 'تم حذف المهمة محلياً.', 'info');
   };
 
   // التنقل بين التواريخ
@@ -764,8 +1000,13 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     return { total, completed, remaining, progress, loggedToday, estimatedToday };
   }, [tasksForSelectedDate, studyLogs, selectedDate]);
 
+  const tasksForListMode = useMemo(
+    () => getTasksForView(tasks, taskListMode, selectedDate, formatDateKey(new Date())),
+    [tasks, taskListMode, selectedDate]
+  );
+
   const filteredTasks = useMemo(() => {
-    return tasksForSelectedDate
+    return tasksForListMode
       .filter((task) => {
         if (statusFilter === 'completed' && !task.completed) return false;
         if (statusFilter === 'pending' && task.completed) return false;
@@ -789,7 +1030,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
         return (b.createdAt || 0) - (a.createdAt || 0);
       });
   }, [
-    tasksForSelectedDate,
+    tasksForListMode,
     statusFilter,
     subjectFilter,
     priorityFilter,
@@ -852,7 +1093,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             </div>
             <div>
               <h1 className="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
-                Study Pharma
+                Pharma Plus
               </h1>
               <p
                 className={`text-xs hidden sm:block ${
@@ -885,7 +1126,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
               {authLoading ? 'جاري الاتصال...' : user ? 'محفوظ سحابياً' : 'وضع محلي'}
             </div>
 
-            <button onClick={onOpenSettings} aria-label="إعدادات التطبيق" title="إعدادات التطبيق" className={`p-2.5 rounded-xl border ${darkMode ? 'bg-slate-800 border-slate-700 text-indigo-300' : 'bg-slate-100 border-slate-200 text-indigo-700'}`}><Settings className="w-5 h-5" /></button>
+            <button type="button" onClick={onBack} aria-label="العودة إلى الشاشة الرئيسية" title="رجوع" className={`sdt-glass-control sdt-back-control ${darkMode ? "sdt-glass-control-dark" : "sdt-glass-control-light"}`}><ChevronRight className="h-5 w-5" /></button>
 
             {/* زر تبديل الوضع الفاتح / الداكن */}
             <button
@@ -931,1068 +1172,101 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       )}
 
       {/* المحتوى الرئيسي */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* شريط التاريخ والتنقل بين الأيام */}
-        <section
-          className={`p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-            darkMode
-              ? 'bg-slate-900 border-slate-800'
-              : 'bg-white border-slate-200 shadow-sm'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-11 h-11 rounded-xl flex items-center justify-center ${
-                darkMode
-                  ? 'bg-indigo-500/15 text-indigo-400'
-                  : 'bg-indigo-50 text-indigo-600'
-              }`}
-            >
-              <Calendar className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold">
-                  {formatArabicDate(selectedDate)}
-                </h2>
-                {isToday && (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-600 text-white">
-                    اليوم
-                  </span>
-                )}
-              </div>
-              <p
-                className={`text-xs mt-0.5 ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                {stats.total === 0
-                  ? 'لا توجد مهام مجدولة لهذا اليوم بعد'
-                  : `أنجزت ${stats.completed} من أصل ${stats.total} مهام`}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => shiftDate(-1)}
-              className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-                darkMode
-                  ? 'bg-slate-800 border-slate-700 hover:bg-slate-700'
-                  : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-              }`}
-              title="اليوم السابق"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-              className={`px-3 py-2 rounded-xl border text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500 ${
-                darkMode
-                  ? 'bg-slate-800 border-slate-700 text-slate-100'
-                  : 'bg-slate-50 border-slate-200 text-slate-800'
-              }`}
+      <main onTouchStart={handleTasksTouchStart} onTouchEnd={handleTasksTouchEnd} className={`sdt-v2-app-shell ${darkMode ? 'is-dark' : 'is-light'}`}>
+        <nav className="sdt-v2-workspace-switch" aria-label="التبديل بين المهام والتركيز">
+          <button type="button" onClick={() => setTasksView('tasks')} aria-pressed={tasksView === 'tasks'} className={tasksView === 'tasks' ? 'active' : ''}><CheckCircle2 size={16}/> المهام</button>
+          <button type="button" onClick={() => setTasksView('focus')} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'active' : ''}><Timer size={16}/> التركيز</button>
+        </nav>
+        <div className={`sdt-v2-page-transition ${tasksView === 'tasks' ? 'show-tasks' : 'show-focus'}`} key={tasksView}>
+          {tasksView === 'tasks' ? (
+            <TaskScreen
+              darkMode={darkMode}
+              tasks={tasks}
+              filteredTasks={filteredTasks}
+              stats={stats}
+              selectedDate={selectedDate}
+              setSelectedDate={setSelectedDate}
+              formatArabicDate={formatArabicDate}
+              formatDateKey={formatDateKey}
+              taskListMode={taskListMode}
+              setTaskListMode={setTaskListMode}
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+              statusFilter={statusFilter}
+              setStatusFilter={setStatusFilter}
+              subjectFilter={subjectFilter}
+              setSubjectFilter={setSubjectFilter}
+              priorityFilter={priorityFilter}
+              setPriorityFilter={setPriorityFilter}
+              allSubjects={allSubjects}
+              getSubjectById={getSubjectById}
+              onAdd={openAddTaskModal}
+              onEdit={openEditTaskModal}
+              onDelete={setDeleteConfirmTask}
+              onToggleComplete={handleToggleTaskComplete}
+              onFocus={(task) => { setLinkedTaskId(task.id); setTasksView('focus'); }}
             />
-
-            <button
-              onClick={() => shiftDate(1)}
-              className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-                darkMode
-                  ? 'bg-slate-800 border-slate-700 hover:bg-slate-700'
-                  : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-              }`}
-              title="اليوم التالي"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            {!isToday && (
-              <button
-                onClick={() => setSelectedDate(formatDateKey(new Date()))}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                  darkMode
-                    ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/25'
-                    : 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
-                }`}
-              >
-                العودة لليوم
-              </button>
-            )}
-          </div>
-        </section>
-
-        {/* بطاقات الإحصائيات وشريط التقدم */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* نسبة الإنجاز */}
-          <div
-            className={`p-5 rounded-2xl border ${
-              darkMode
-                ? 'bg-slate-900 border-slate-800'
-                : 'bg-white border-slate-200 shadow-sm'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span
-                className={`text-sm font-medium ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                الإنجاز اليومي
-              </span>
-              <Target className="w-5 h-5 text-indigo-500" />
-            </div>
-            <div className="flex items-baseline justify-between mb-2">
-              <span className="text-2xl font-extrabold">{stats.progress}%</span>
-              <span
-                className={`text-xs ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                {stats.completed}/{stats.total} مهمة
-              </span>
-            </div>
-            <div
-              className={`w-full h-2.5 rounded-full overflow-hidden ${
-                darkMode ? 'bg-slate-800' : 'bg-slate-100'
-              }`}
-            >
-              <div
-                className="h-full rounded-full bg-gradient-to-l from-indigo-500 to-violet-500 transition-all duration-500"
-                style={{ width: `${stats.progress}%` }}
-              />
-            </div>
-          </div>
-
-          {/* المهام المكتملة */}
-          <div
-            className={`p-5 rounded-2xl border ${
-              darkMode
-                ? 'bg-slate-900 border-slate-800'
-                : 'bg-white border-slate-200 shadow-sm'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span
-                className={`text-sm font-medium ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                المهام المكتملة
-              </span>
-              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-            </div>
-            <div className="text-2xl font-extrabold text-emerald-500">
-              {stats.completed}
-            </div>
-            <p
-              className={`text-xs mt-1 ${
-                darkMode ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              استمر في هذا التقدم الرائع
-            </p>
-          </div>
-
-          {/* المهام المتبقية */}
-          <div
-            className={`p-5 rounded-2xl border ${
-              darkMode
-                ? 'bg-slate-900 border-slate-800'
-                : 'bg-white border-slate-200 shadow-sm'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span
-                className={`text-sm font-medium ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                المهام المتبقية
-              </span>
-              <Flame className="w-5 h-5 text-amber-500" />
-            </div>
-            <div className="text-2xl font-extrabold text-amber-500">
-              {stats.remaining}
-            </div>
-            <p
-              className={`text-xs mt-1 ${
-                darkMode ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              الوقت المقدر: {formatMinutesArabic(stats.estimatedToday)}
-            </p>
-          </div>
-
-          {/* وقت الدراسة المسجل */}
-          <div
-            className={`p-5 rounded-2xl border ${
-              darkMode
-                ? 'bg-slate-900 border-slate-800'
-                : 'bg-white border-slate-200 shadow-sm'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span
-                className={`text-sm font-medium ${
-                  darkMode ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                وقت الدراسة المسجل
-              </span>
-              <Clock className="w-5 h-5 text-violet-500" />
-            </div>
-            <div className="text-2xl font-extrabold text-violet-500">
-              {formatMinutesArabic(stats.loggedToday)}
-            </div>
-            <p
-              className={`text-xs mt-1 ${
-                darkMode ? 'text-slate-400' : 'text-slate-500'
-              }`}
-            >
-              عبر مؤقت التركيز اليوم
-            </p>
-          </div>
-        </section>
-
-        {/* الشبكة الرئيسية: قائمة المهام (يمين) + مؤقت بومودورو (يسار) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* عمود المهام والفلاتر */}
-          <div className="lg:col-span-8 space-y-4">
-            {/* شريط البحث والفلاتر */}
-            <div
-              className={`p-4 rounded-2xl border space-y-3 ${
-                darkMode
-                  ? 'bg-slate-900 border-slate-800'
-                  : 'bg-white border-slate-200 shadow-sm'
-              }`}
-            >
-              <div className="flex flex-col sm:flex-row gap-3">
-                {/* البحث */}
-                <div className="relative flex-1">
-                  <Search
-                    className={`w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 ${
-                      darkMode ? 'text-slate-400' : 'text-slate-400'
-                    }`}
-                  />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="ابحث عن مهمة أو مادة أو ملاحظة..."
-                    className={`w-full pr-10 pl-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 transition-all ${
-                      darkMode
-                        ? 'bg-slate-800 border-slate-700 text-slate-100 placeholder-slate-500'
-                        : 'bg-slate-50 border-slate-200 text-slate-800 placeholder-slate-400'
-                    }`}
-                  />
-                </div>
-
-                {/* فلتر المادة */}
-                <select
-                  value={subjectFilter}
-                  onChange={(e) => setSubjectFilter(e.target.value)}
-                  className={`px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-100'
-                      : 'bg-slate-50 border-slate-200 text-slate-800'
-                  }`}
-                >
-                  <option value="all">كل المواد</option>
-                  {allSubjects.map((subj) => (
-                    <option key={subj.id} value={subj.id}>
-                      {subj.name}
-                    </option>
-                  ))}
-                </select>
-
-                {/* فلتر الأولوية */}
-                <select
-                  value={priorityFilter}
-                  onChange={(e) => setPriorityFilter(e.target.value)}
-                  className={`px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-100'
-                      : 'bg-slate-50 border-slate-200 text-slate-800'
-                  }`}
-                >
-                  <option value="all">كل الأولويات</option>
-                  <option value="high">أولوية عالية</option>
-                  <option value="medium">أولوية متوسطة</option>
-                  <option value="low">أولوية منخفضة</option>
-                </select>
-              </div>
-
-              {/* أزرار فلترة الحالة */}
-              <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-                <div className="flex items-center gap-1.5">
-                  {[
-                    { key: 'all', label: 'الكل' },
-                    { key: 'pending', label: 'قيد التنفيذ' },
-                    { key: 'completed', label: 'مكتملة' },
-                  ].map((tab) => (
-                    <button
-                      key={tab.key}
-                      onClick={() => setStatusFilter(tab.key)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        statusFilter === tab.key
-                          ? 'bg-indigo-600 text-white shadow-sm'
-                          : darkMode
-                          ? 'text-slate-400 hover:bg-slate-800'
-                          : 'text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-
-                {(statusFilter !== 'all' ||
-                  subjectFilter !== 'all' ||
-                  priorityFilter !== 'all' ||
-                  searchQuery) && (
-                  <button
-                    onClick={() => {
-                      setStatusFilter('all');
-                      setSubjectFilter('all');
-                      setPriorityFilter('all');
-                      setSearchQuery('');
-                    }}
-                    className="text-xs text-indigo-500 hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Filter className="w-3.5 h-3.5" />
-                    إعادة ضبط الفلاتر
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* قائمة المهام */}
-            <div className="space-y-3">
-              {filteredTasks.length === 0 ? (
-                <div
-                  className={`p-10 rounded-2xl border border-dashed text-center ${
-                    darkMode
-                      ? 'bg-slate-900/50 border-slate-800'
-                      : 'bg-white border-slate-300'
-                  }`}
-                >
-                  <div
-                    className={`w-14 h-14 mx-auto mb-3 rounded-2xl flex items-center justify-center ${
-                      darkMode
-                        ? 'bg-slate-800 text-indigo-400'
-                        : 'bg-indigo-50 text-indigo-600'
-                    }`}
-                  >
-                    <Sparkles className="w-7 h-7" />
-                  </div>
-                  <h3 className="text-base font-bold mb-1">
-                    {tasksForSelectedDate.length === 0
-                      ? 'لا توجد مهام دراسية لهذا اليوم'
-                      : 'لا توجد مهام مطابقة للبحث أو الفلتر'}
-                  </h3>
-                  <p
-                    className={`text-sm mb-4 ${
-                      darkMode ? 'text-slate-400' : 'text-slate-500'
-                    }`}
-                  >
-                    {tasksForSelectedDate.length === 0
-                      ? 'ابدأ بإضافة مهمتك الدراسية الأولى لتنظيم وقتك بفعالية.'
-                      : 'جرّب تغيير خيارات الفلترة أو البحث بكلمات أخرى.'}
-                  </p>
-                  {tasksForSelectedDate.length === 0 && (
-                    <button
-                      onClick={openAddTaskModal}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-all cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      إضافة مهمة جديدة
-                    </button>
-                  )}
-                </div>
-              ) : (
-                filteredTasks.map((task) => {
-                  const subj = getSubjectById(task.subjectId);
-                  const prio = PRIORITIES[task.priority] || PRIORITIES.medium;
-                  const isLinked = linkedTaskId === task.id;
-
-                  return (
-                    <div
-                      key={task.id}
-                      className={`animate-fade-up group p-4 rounded-2xl border transition-all ${
-                        darkMode
-                          ? 'bg-slate-900 border-slate-800 hover:border-slate-700'
-                          : 'bg-white border-slate-200 hover:border-indigo-200 shadow-sm'
-                      } ${task.completed ? 'opacity-70' : ''} ${
-                        isLinked ? 'ring-2 ring-indigo-500/60' : ''
-                      }`}
-                    >
-                      <div className="flex items-start gap-3.5">
-                        {/* زر إكمال المهمة */}
-                        <button
-                          onClick={() => handleToggleTaskComplete(task)}
-                          className="mt-0.5 shrink-0 transition-transform active:scale-90 cursor-pointer"
-                          aria-label={task.completed ? 'إلغاء الإكمال' : 'تحديد كمكتملة'}
-                        >
-                          {task.completed ? (
-                            <CheckCircle2 className="w-6 h-6 text-emerald-500" />
-                          ) : (
-                            <Circle
-                              className={`w-6 h-6 ${
-                                darkMode
-                                  ? 'text-slate-600 hover:text-indigo-400'
-                                  : 'text-slate-300 hover:text-indigo-600'
-                              }`}
-                            />
-                          )}
-                        </button>
-
-                        {/* تفاصيل المهمة */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                            <h3
-                              className={`text-base font-bold break-words ${
-                                task.completed ? 'line-through text-slate-400' : ''
-                              }`}
-                            >
-                              {task.title}
-                            </h3>
-                            {isLinked && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
-                                <Timer className="w-3 h-3" />
-                                مرتبطة بالمؤقت
-                              </span>
-                            )}
-                          </div>
-
-                          {/* الشارات: المادة، الأولوية، المدة */}
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold"
-                              style={{
-                                backgroundColor: `${subj.color}20`,
-                                color: subj.color,
-                              }}
-                            >
-                              <span
-                                className="w-2 h-2 rounded-full"
-                                style={{ backgroundColor: subj.color }}
-                              />
-                              {subj.name}
-                            </span>
-
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-medium ${
-                                darkMode ? prio.badgeDark : prio.badgeLight
-                              }`}
-                            >
-                              <span className={`w-1.5 h-1.5 rounded-full ${prio.dot}`} />
-                              أولوية {prio.label}
-                            </span>
-
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ${
-                                darkMode
-                                  ? 'bg-slate-800 text-slate-300'
-                                  : 'bg-slate-100 text-slate-600'
-                              }`}
-                            >
-                              <Clock className="w-3.5 h-3.5" />
-                              {task.estimatedMinutes} دقيقة
-                            </span>
-
-                            {task.loggedMinutes > 0 && (
-                              <span
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg ${
-                                  darkMode
-                                    ? 'bg-violet-950/60 text-violet-300'
-                                    : 'bg-violet-50 text-violet-700'
-                                }`}
-                              >
-                                <Timer className="w-3.5 h-3.5" />
-                                مسجل: {task.loggedMinutes} د
-                              </span>
-                            )}
-                          </div>
-
-                          {/* الملاحظات */}
-                          {task.notes && (
-                            <p
-                              className={`mt-2.5 text-xs leading-relaxed flex items-start gap-1.5 ${
-                                darkMode ? 'text-slate-400' : 'text-slate-500'
-                              }`}
-                            >
-                              <FileText className="w-3.5 h-3.5 mt-0.5 shrink-0 opacity-70" />
-                              <span>{task.notes}</span>
-                            </p>
-                          )}
-                        </div>
-
-                        {/* أزرار التحكم بالمهمة */}
-                        <div className="flex items-center gap-1 shrink-0">
-                          {!task.completed && (
-                            <button
-                              onClick={() => {
-                                setLinkedTaskId(isLinked ? '' : task.id);
-                                if (!isLinked) {
-                                  showToast(`تم ربط المؤقت بمهمة "${task.title}"`, 'info');
-                                }
-                              }}
-                              title={
-                                isLinked ? 'إلغاء الربط بالمؤقت' : 'تركيز على هذه المهمة'
-                              }
-                              className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                                isLinked
-                                  ? 'bg-indigo-600 text-white'
-                                  : darkMode
-                                  ? 'text-slate-400 hover:bg-slate-800 hover:text-indigo-400'
-                                  : 'text-slate-400 hover:bg-indigo-50 hover:text-indigo-600'
-                              }`}
-                            >
-                              <Timer className="w-4 h-4" />
-                            </button>
-                          )}
-
-                          <button
-                            onClick={() => openEditTaskModal(task)}
-                            title="تعديل المهمة"
-                            className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                              darkMode
-                                ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
-                            }`}
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => setDeleteConfirmTask(task)}
-                            title="حذف المهمة"
-                            className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                              darkMode
-                                ? 'text-slate-400 hover:bg-rose-950/60 hover:text-rose-400'
-                                : 'text-slate-400 hover:bg-rose-50 hover:text-rose-600'
-                            }`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          {/* عمود مؤقت بومودورو (التركيز) */}
-          <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
-            <div
-              className={`p-5 rounded-2xl border ${
-                darkMode
-                  ? 'bg-slate-900 border-slate-800'
-                  : 'bg-white border-slate-200 shadow-sm'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-white">
-                    <Timer className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="font-bold text-base">مؤقت التركيز</h2>
-                    <p
-                      className={`text-xs ${
-                        darkMode ? 'text-slate-400' : 'text-slate-500'
-                      }`}
-                    >
-                      تقنية بومودورو للدراسة
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => setShowTimerSettings((prev) => !prev)}
-                  className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
-                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                  }`}
-                  title="إعدادات المؤقت"
-                >
-                  <Settings className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* إعدادات مدة التركيز والاستراحة */}
-              {showTimerSettings && (
-                <div className={`mb-4 p-4 rounded-xl border space-y-3 ${darkMode ? 'bg-slate-800/70 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
-                  <TimerSettingsPanel darkMode={darkMode} focusDuration={focusDuration} breakDuration={breakDuration} onApply={handleApplyTimerSettings} onCancel={() => setShowTimerSettings(false)} />
-                  <div className="border-t border-slate-300/40 pt-3 space-y-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div><p className="text-sm font-bold">المؤثرات الصوتية</p><p className="text-xs opacity-65">نغمات مخصصة للتركيز والإنجاز والتذكير</p></div>
-                      <input aria-label="تفعيل المؤثرات الصوتية" type="checkbox" checked={soundEnabled} onChange={(e) => setSoundEnabled(e.target.checked)} className="w-5 h-5 accent-indigo-600" />
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => playStudySound('focus')} className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">تجربة نغمة المؤقت</button>
-                      <button type="button" onClick={() => playStudySound('task')} className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">تجربة نغمة الإنجاز</button>
-                      <button type="button" onClick={() => playStudySound('reminder')} className="px-3 py-2 rounded-lg bg-amber-500 text-white text-xs font-bold">تجربة التذكير</button>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <div><p className="text-sm font-bold">الإشعارات الحقيقية</p><p className="text-xs opacity-65">تصل من Android حتى عند تصغير التطبيق</p></div>
-                      <button type="button" onClick={enableStudyNotifications} className="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">تفعيل الإذن</button>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <label htmlFor="study-reminder-time" className="text-sm font-semibold">موعد التذكير اليومي</label>
-                      <input id="study-reminder-time" type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} className="rounded-lg border px-2 py-2 text-sm text-slate-900" />
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <label className="text-sm font-semibold flex items-center gap-2"><input type="checkbox" checked={reminderEnabled} onChange={(e) => setReminderEnabled(e.target.checked)} className="w-4 h-4 accent-indigo-600" /> تذكير دراسي يومي</label>
-                      <button type="button" onClick={saveDailyReminder} className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">حفظ التذكير</button>
-                    </div>
-                    <p className="text-[11px] opacity-60">تعمل تنبيهات المؤقت المجدولة من نظام Android. قد تحتاج بعض الأجهزة إلى استثناء التطبيق من تحسين البطارية لضمان أفضل موثوقية.</p>
-                  </div>
-                </div>
-              )}
-
-              {/* تبديل وضع التركيز / الاستراحة */}
-              <div
-                className={`grid grid-cols-2 gap-1.5 p-1 rounded-xl mb-5 ${
-                  darkMode ? 'bg-slate-800' : 'bg-slate-100'
-                }`}
-              >
-                <button
-                  onClick={() => handleSwitchTimerMode('focus')}
-                  className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    timerMode === 'focus'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : darkMode
-                      ? 'text-slate-400 hover:text-slate-200'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Flame className="w-3.5 h-3.5" />
-                  تركيز ({focusDuration} د)
-                </button>
-                <button
-                  onClick={() => handleSwitchTimerMode('break')}
-                  className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    timerMode === 'break'
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : darkMode
-                      ? 'text-slate-400 hover:text-slate-200'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Coffee className="w-3.5 h-3.5" />
-                  استراحة ({breakDuration} د)
-                </button>
-              </div>
-
-              {/* عرض الوقت الدائري */}
-              <div className="relative flex flex-col items-center justify-center py-4">
-                <div className="relative w-48 h-48 flex items-center justify-center">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
-                    <circle
-                      cx="60"
-                      cy="60"
-                      r="52"
-                      fill="none"
-                      stroke={darkMode ? '#1e293b' : '#f1f5f9'}
-                      strokeWidth="8"
-                    />
-                    <circle
-                      cx="60"
-                      cy="60"
-                      r="52"
-                      fill="none"
-                      stroke={timerMode === 'focus' ? '#6366f1' : '#10b981'}
-                      strokeWidth="8"
-                      strokeLinecap="round"
-                      strokeDasharray={2 * Math.PI * 52}
-                      strokeDashoffset={
-                        2 * Math.PI * 52 * (1 - timerProgressPercent / 100)
-                      }
-                      className="transition-all duration-500"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span
-                      className="text-4xl font-extrabold tracking-wider"
-                      dir="ltr"
-                    >
-                      {formattedTimer}
-                    </span>
-                    <span
-                      className={`text-xs mt-1 font-medium ${
-                        darkMode ? 'text-slate-400' : 'text-slate-500'
-                      }`}
-                    >
-                      {timerMode === 'focus' ? 'وقت التركيز' : 'وقت الاستراحة'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* ربط المؤقت بمهمة */}
-              <div className="mt-2 mb-4">
-                <label
-                  className={`block text-xs font-semibold mb-1.5 ${
-                    darkMode ? 'text-slate-400' : 'text-slate-600'
-                  }`}
-                >
-                  المهمة المرتبطة بالمؤقت:
-                </label>
-                <select
-                  value={linkedTaskId}
-                  onChange={(e) => setLinkedTaskId(e.target.value)}
-                  className={`w-full px-3 py-2 rounded-xl border text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-500 ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-100'
-                      : 'bg-slate-50 border-slate-200 text-slate-800'
-                  }`}
-                >
-                  <option value="">-- دراسة عامة (بدون مهمة محددة) --</option>
-                  {tasksForSelectedDate
-                    .filter((t) => !t.completed)
-                    .map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.title}
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              {/* أزرار التحكم بالمؤقت */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setIsTimerRunning((prev) => !prev)}
-                  className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm text-white shadow-md transition-all active:scale-95 cursor-pointer ${
-                    isTimerRunning
-                      ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20'
-                      : timerMode === 'focus'
-                      ? 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/25'
-                      : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25'
-                  }`}
-                >
-                  {isTimerRunning ? (
-                    <>
-                      <Pause className="w-4 h-4" />
-                      إيقاف مؤقت
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-4 h-4" />
-                      {secondsLeft ===
-                      (timerMode === 'focus' ? focusDuration : breakDuration) * 60
-                        ? 'ابدأ الآن'
-                        : 'استئناف'}
-                    </>
-                  )}
-                </button>
-
-                <button
-                  onClick={handleResetTimer}
-                  title="إعادة ضبط"
-                  className={`p-3 rounded-xl border transition-colors cursor-pointer ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
-                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* زر تسجيل الوقت المنقضي يدوياً */}
-              {timerMode === 'focus' && (
-                <button
-                  onClick={handleManualLogTimer}
-                  className={`w-full mt-2.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                    darkMode
-                      ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
-                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  تسجيل الدقائق المنقضية الآن
-                </button>
-              )}
-
-              {/* الصوت والإشعارات الحقيقية */}
-              <section className={`mt-4 rounded-2xl border p-3 space-y-3 ${
-                darkMode ? 'border-slate-700 bg-slate-800/60' : 'border-slate-200 bg-slate-50'
-              }`}>
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold">الصوت والتفاعلات</p>
-                    <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>نقرة للأزرار ونغمات للإنجاز والمؤقت</p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={soundEnabled}
-                    onClick={() => setSoundEnabled((value) => !value)}
-                    className={`min-w-12 h-7 rounded-full p-1 transition-colors ${soundEnabled ? 'bg-indigo-600' : 'bg-slate-400'}`}
-                    aria-label="تشغيل أو إيقاف المؤثرات الصوتية"
-                  >
-                    <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${soundEnabled ? 'translate-x-0' : '-translate-x-5'}`} />
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => playStudySound('focus')} className="rounded-xl border border-indigo-300/50 px-2 py-2 text-xs font-semibold text-indigo-600 dark:text-indigo-300">معاينة رنين المؤقت</button>
-                  <button type="button" onClick={() => playStudySound('task')} className="rounded-xl border border-emerald-300/50 px-2 py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-300">معاينة إنجاز المهمة</button>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold">إشعارات الجهاز</p>
-                    <p className={`text-[11px] ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                      {notificationPermission === 'granted' ? 'الإذن مفعّل' : 'يلزم السماح من نافذة Android'}
-                    </p>
-                  </div>
-                  <button type="button" onClick={enableStudyNotifications} className="shrink-0 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white">تفعيل الإشعارات</button>
-                </div>
-                <div className="border-t border-slate-300/40 pt-3 space-y-2">
-                  <label className="flex items-center justify-between gap-2 text-xs font-semibold">
-                    <span>تذكير دراسي يومي</span>
-                    <input type="checkbox" checked={reminderEnabled} onChange={(e) => setReminderEnabled(e.target.checked)} className="h-4 w-4 accent-indigo-600" />
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input aria-label="وقت التذكير اليومي" type="time" value={reminderTime} onChange={(e) => setReminderTime(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-800" />
-                    <button type="button" onClick={saveDailyReminder} className="rounded-xl bg-slate-800 px-3 py-2 text-xs font-bold text-white">حفظ</button>
-                  </div>
-                </div>
-                <p className={`text-[10px] leading-5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>يمكنك رفض الإذن من Android؛ عندها لن تعمل إشعارات الخلفية. لا يستطيع التطبيق تجاوز اختيارك أو فرض السماح.</p>
-              </section>
-            </div>
-          </aside>
+          ) : (
+            <FocusWorkspace
+              darkMode={darkMode}
+              studyLogs={studyLogs}
+              tasks={tasks}
+              formatDateKey={formatDateKey}
+              timerMode={timerMode}
+              secondsLeft={secondsLeft}
+              handleSwitchTimerMode={handleSwitchTimerMode}
+              focusDuration={focusDuration}
+              breakDuration={breakDuration}
+              showTimerSettings={showTimerSettings}
+              setShowTimerSettings={setShowTimerSettings}
+              TimerSettingsPanel={TimerSettingsPanel}
+              handleApplyTimerSettings={handleApplyTimerSettings}
+              timerProgressPercent={timerProgressPercent}
+              formattedTimer={formattedTimer}
+              linkedTaskId={linkedTaskId}
+              setLinkedTaskId={setLinkedTaskId}
+              isTimerRunning={isTimerRunning}
+              handleToggleTimerRunning={handleToggleTimerRunning}
+              handleResetTimer={handleResetTimer}
+              handleManualLogTimer={handleManualLogTimer}
+              soundEnabled={soundEnabled}
+              setSoundEnabled={setSoundEnabled}
+              clockSoundEnabled={clockSoundEnabled}
+              clockSoundVolume={clockSoundVolume}
+              clockSoundMode={clockSoundMode}
+              playStudySound={playStudySound}
+              notificationPermission={notificationPermission}
+              enableStudyNotifications={enableStudyNotifications}
+              reminderEnabled={reminderEnabled}
+              setReminderEnabled={setReminderEnabled}
+              reminderTime={reminderTime}
+              setReminderTime={setReminderTime}
+              saveDailyReminder={saveDailyReminder}
+            />
+          )}
         </div>
       </main>
 
       {/* ==========================================
           نافذة إضافة / تعديل مهمة (Modal)
          ========================================== */}
-      {isTaskModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div
-            className={`animate-fade-up w-full max-w-lg rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${
-              darkMode
-                ? 'bg-slate-900 border-slate-800 text-slate-100'
-                : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="text-lg font-extrabold">
-                {editingTask ? 'تعديل المهمة الدراسية' : 'إضافة مهمة دراسية جديدة'}
-              </h3>
-              <button
-                onClick={() => setIsTaskModalOpen(false)}
-                className={`p-1.5 rounded-lg cursor-pointer ${
-                  darkMode ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
-                }`}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveTask} className="space-y-4">
-              {/* عنوان المهمة */}
-              <div>
-                <label className="block text-sm font-semibold mb-1.5">
-                  عنوان المهمة <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={taskForm.title}
-                  onFocus={() => { setTaskTitleQuery(taskForm.title); setShowTaskTitleSuggestions(true); }}
-                  onBlur={() => window.setTimeout(() => setShowTaskTitleSuggestions(false), 140)}
-                  onChange={(e) => {
-                    setTaskForm((prev) => ({ ...prev, title: e.target.value }));
-                    setTaskTitleQuery(e.target.value);
-                    setShowTaskTitleSuggestions(true);
-                  }}
-                  placeholder="اكتب المهمة؛ ستظهر اقتراحات من مهامك السابقة"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-100'
-                      : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
-                />
-                {showTaskTitleSuggestions && taskTitleQuery.trim() && (() => {
-                  const query = taskTitleQuery.trim().toLocaleLowerCase('ar');
-                  const suggestions = tasks.map((task) => task.title)
-                    .filter((title, index, list) => title && list.indexOf(title) === index)
-                    .filter((title) => title.toLocaleLowerCase('ar').includes(query))
-                    .slice(0, 5);
-                  return suggestions.length ? (
-                    <div className={darkMode ? "mt-1 rounded-xl border border-slate-700 bg-slate-900 p-2 space-y-1" : "mt-1 rounded-xl border border-slate-200 bg-white p-2 space-y-1"}>
-                      {suggestions.map((title) => (
-                        <button key={title} type="button"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => {
-                            setTaskForm((prev) => ({ ...prev, title }));
-                            setTaskTitleQuery('');
-                            setShowTaskTitleSuggestions(false);
-                          }}
-                          className={darkMode ? "block min-h-10 w-full rounded-lg px-3 text-right text-xs hover:bg-slate-800" : "block min-h-10 w-full rounded-lg px-3 text-right text-xs hover:bg-indigo-50"}>{title}</button>
-                      ))}
-                    </div>
-                  ) : null;
-                })()}
-              </div>
-
-              {/* نوع النشاط أو المادة: اقتراحات عامة وكتابة حرة */}
-              <div className="relative">
-                <label className="block text-sm font-semibold mb-1.5">نوع النشاط / المادة</label>
-                <input
-                  type="text"
-                  role="combobox"
-                  aria-autocomplete="list"
-                  aria-expanded={showSubjectSuggestions}
-                  value={taskForm.subjectName || ''}
-                  onFocus={() => setShowSubjectSuggestions(true)}
-                  onBlur={() => window.setTimeout(() => setShowSubjectSuggestions(false), 140)}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    const match = [...ACTIVITY_PRESETS, ...DEFAULT_SUBJECTS, ...customSubjects]
-                      .find((item) => item.name.toLocaleLowerCase('ar') === value.trim().toLocaleLowerCase('ar'));
-                    setTaskForm((prev) => ({ ...prev, subjectName: value, subjectId: match?.id || prev.subjectId }));
-                    setShowSubjectSuggestions(true);
-                  }}
-                  placeholder="مثلاً: دراسة، زيارة، حضور بودكاست، أو اكتب ما تريد..."
-                  className={darkMode ? "w-full px-3.5 py-2.5 rounded-xl border text-sm bg-slate-800 border-slate-700 text-slate-100" : "w-full px-3.5 py-2.5 rounded-xl border text-sm bg-slate-50 border-slate-200 text-slate-900"}
-                />
-                {showSubjectSuggestions && (() => {
-                  const query = (taskForm.subjectName || '').trim().toLocaleLowerCase('ar');
-                  const options = [...ACTIVITY_PRESETS, ...DEFAULT_SUBJECTS, ...customSubjects]
-                    .filter((item, index, list) => list.findIndex((x) => x.name === item.name) === index)
-                    .filter((item) => !query || item.name.toLocaleLowerCase('ar').includes(query))
-                    .slice(0, 8);
-                  return options.length ? (
-                    <div role="listbox" className={darkMode ? "absolute z-20 top-full mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 p-2 grid grid-cols-2 gap-2 shadow-xl" : "absolute z-20 top-full mt-1 w-full rounded-xl border border-slate-200 bg-white p-2 grid grid-cols-2 gap-2 shadow-xl"}>
-                      {options.map((item) => (
-                        <button key={item.id} type="button" role="option"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => {
-                            setTaskForm((prev) => ({ ...prev, subjectId: item.id, subjectName: item.name }));
-                            setShowSubjectSuggestions(false);
-                          }}
-                          className={darkMode ? "min-h-10 rounded-lg px-3 text-right text-xs font-semibold bg-slate-800 hover:bg-indigo-900" : "min-h-10 rounded-lg px-3 text-right text-xs font-semibold bg-slate-50 hover:bg-indigo-50"}>{item.name}</button>
-                      ))}
-                    </div>
-                  ) : null;
-                })()}
-                <p className="mt-1 text-[11px] opacity-60">اكتب أي تصنيف من اختيارك؛ سيُحفظ تلقائياً ويظهر ضمن اقتراحاتك لاحقاً.</p>
-              </div>
-
-              {/* الأولوية والمدة والتاريخ */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">الأولوية</label>
-                  <select
-                    value={taskForm.priority}
-                    onChange={(e) =>
-                      setTaskForm((prev) => ({ ...prev, priority: e.target.value }))
-                    }
-                    className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                      darkMode
-                        ? 'bg-slate-800 border-slate-700 text-slate-100'
-                        : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
-                  >
-                    <option value="high">عالية</option>
-                    <option value="medium">متوسطة</option>
-                    <option value="low">منخفضة</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">
-                    المدة (بالدقائق)
-                  </label>
-                  <input
-                    type="number"
-                    min="5"
-                    max="480"
-                    step="5"
-                    value={taskForm.estimatedMinutes}
-                    onChange={(e) =>
-                      setTaskForm((prev) => ({
-                        ...prev,
-                        estimatedMinutes: e.target.value,
-                      }))
-                    }
-                    className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                      darkMode
-                        ? 'bg-slate-800 border-slate-700 text-slate-100'
-                        : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">التاريخ</label>
-                  <input
-                    type="date"
-                    value={taskForm.date}
-                    onChange={(e) =>
-                      setTaskForm((prev) => ({ ...prev, date: e.target.value }))
-                    }
-                    className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                      darkMode
-                        ? 'bg-slate-800 border-slate-700 text-slate-100'
-                        : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
-                  />
-                </div>
-              </div>
-
-              {/* ملاحظات اختيارية */}
-              <div>
-                <label className="block text-sm font-semibold mb-1.5">
-                  ملاحظات (اختياري)
-                </label>
-                <textarea
-                  rows={3}
-                  value={taskForm.notes}
-                  onChange={(e) =>
-                    setTaskForm((prev) => ({ ...prev, notes: e.target.value }))
-                  }
-                  placeholder="أضف أرقام الصفحات، روابط، أو نقاط مهمة للمراجعة..."
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 resize-none ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-100'
-                      : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
-                />
-              </div>
-
-              {/* أزرار الحفظ والإلغاء */}
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsTaskModalOpen(false)}
-                  className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-                    darkMode
-                      ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
-                >
-                  {editingTask ? 'حفظ التعديلات' : 'إضافة المهمة'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <TaskEditor
+        isOpen={isTaskModalOpen}
+        darkMode={darkMode}
+        editingTask={editingTask}
+        taskForm={taskForm}
+        setTaskForm={setTaskForm}
+        onSave={handleSaveTask}
+        onClose={() => { setIsTaskModalOpen(false); setEditingTask(null); }}
+        tasks={tasks}
+        subjectOptions={allSubjects}
+        taskTitleQuery={taskTitleQuery}
+        setTaskTitleQuery={setTaskTitleQuery}
+        showTaskTitleSuggestions={showTaskTitleSuggestions}
+        setShowTaskTitleSuggestions={setShowTaskTitleSuggestions}
+        showSubjectSuggestions={showSubjectSuggestions}
+        setShowSubjectSuggestions={setShowSubjectSuggestions}
+      />
 
       {/* ==========================================
           نافذة تأكيد الحذف (بدلاً من confirm)
@@ -2042,9 +1316,9 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
       {/* إشعار Toast */}
       {toast && (
-        <div className="fixed bottom-5 left-5 z-50 animate-fade-up">
+        <div className="fixed inset-x-4 top-4 z-[100] flex justify-center pointer-events-none" role="status" aria-live="polite">
           <div
-            className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white ${
+            className={`flex w-full max-w-lg items-center justify-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white ${
               toast.type === 'error'
                 ? 'bg-rose-600'
                 : toast.type === 'info'
@@ -2052,7 +1326,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
                 : 'bg-emerald-600'
             }`}
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
             <span>{toast.message}</span>
           </div>
         </div>
@@ -2145,7 +1419,9 @@ function TimerSettingsPanel({
 
 function App() {
   const [section, setSection] = useState('home');
+  const [showHomeDrawer, setShowHomeDrawer] = useState(false);
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
   const [splashExiting, setSplashExiting] = useState(false);
   const [apkUpdateInfo, setApkUpdateInfo] = useState(null);
@@ -2156,6 +1432,25 @@ function App() {
   const [installConsentBusy, setInstallConsentBusy] = useState(false);
   const manualRefreshRef = useRef(null);
   const pullStartRef = useRef(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    fetchUnreadNotificationCount({
+      url: SERVER_BASE_URL + '/api/announcements',
+      signal: controller.signal,
+    }).then(count => {
+      if (active) setUnreadNotificationCount(count);
+    }).catch(error => {
+      if (active && error?.name !== 'AbortError') {
+        console.warn('Unread notification summary unavailable:', error);
+      }
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [showNotificationCenter]);
   useEffect(() => {
     let active = true;
     if (!Capacitor.isNativePlatform() || localStorage.getItem('sdt_apk_install_consent')) return undefined;
@@ -2283,6 +1578,7 @@ function App() {
   const handleHomeTouchStart = event => {
     const target = event.target instanceof Element ? event.target : null;
     if (!isHomeAtTop() || event.touches.length !== 1 || isRefreshing ||
+        event.touches[0].clientX >= window.innerWidth - 36 ||
         target?.closest('button,a,input,textarea,select,[data-no-pull-refresh]')) {
       pullStartRef.current = null;
       return;
@@ -2363,6 +1659,28 @@ function App() {
   const [setupDone, setSetupDone] = useState(() => localStorage.getItem('sdt_first_run_done') === 'true');
   useEffect(() => { if (setupDone) initializeRemotePushNotifications(false).catch(error => console.warn('Push setup:', error)); }, [setupDone]);
   const [permissionStatus, setPermissionStatus] = useState('default');
+  const launchPermissionRequested = useRef(false);
+  // On native Android, request the notification permission during the first launch.
+  // File access is granted per-file through Android's system picker; broad storage
+  // access is intentionally not requested because the app does not need it.
+  useEffect(() => {
+    if (setupDone || !Capacitor.isNativePlatform() || launchPermissionRequested.current) return;
+    launchPermissionRequested.current = true;
+    (async () => {
+      try {
+        const status = await requestStudyNotificationPermission();
+        setPermissionStatus(status);
+        if (status === 'granted') {
+          await initializeRemotePushNotifications(true);
+          localStorage.setItem('sdt_first_run_done', 'true');
+          setSetupDone(true);
+        }
+      } catch (error) {
+        console.warn('First-launch permission request failed:', error);
+        setPermissionStatus('denied');
+      }
+    })();
+  }, [setupDone]);
   useEffect(() => {
     const isEditableTarget = target =>
       target instanceof Element && !!target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]');
@@ -2398,8 +1716,10 @@ function App() {
   }, []);
   const sectionRef = useRef(section);
   const settingsOpenRef = useRef(showAppSettings);
+  const drawerOpenRef = useRef(showHomeDrawer);
   sectionRef.current = section;
   settingsOpenRef.current = showAppSettings;
+  drawerOpenRef.current = showHomeDrawer;
   useEffect(() => {
     const onPopState = event => {
       stopStudySound();
@@ -2408,6 +1728,7 @@ function App() {
     };
     const onNativeBack = () => {
       if (settingsOpenRef.current) { setShowAppSettings(false); return; }
+      if (drawerOpenRef.current) { setShowHomeDrawer(false); return; }
       const internalBack = new Event('sdt:back', { cancelable: true });
       window.dispatchEvent(internalBack);
       if (internalBack.defaultPrevented) return;
@@ -2423,38 +1744,37 @@ function App() {
     CapacitorApp.addListener('backButton', onNativeBack).then(handle => { listener = handle; }).catch(() => {});
     return () => { window.removeEventListener('popstate', onPopState); listener?.remove(); };
   }, []);
+  useEffect(() => { if (section !== 'home') setShowHomeDrawer(false); }, [section]);
   const navigate = next => { window.history.pushState({ appSection: next }, ''); setSection(next); };
   const finishSetup = async ask => { if (ask) { const status = await requestStudyNotificationPermission(); setPermissionStatus(status); if (status !== 'granted') return; await initializeRemotePushNotifications(true); } localStorage.setItem('sdt_first_run_done', 'true'); setSetupDone(true); };
   return (
-    <div dir="rtl" className={`min-h-screen ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
-      {showSplash && <div className={`sdt-splash ${darkMode ? "sdt-splash-dark" : "sdt-splash-light"} ${splashExiting ? "sdt-splash-exit" : ""}`} onAnimationEnd={event => { if (event.target === event.currentTarget && splashExiting) setShowSplash(false); }} role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">Study Pharma</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
-      {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">قبل الدخول، اطلب إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات والإنجازات. سيظهر طلب Android فوق هذه الشاشة ولن تحتاج إلى مغادرة التطبيق.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
+    <div dir="rtl" data-drawer-swipe-root className={`min-h-screen sdt-drawer-gesture-root ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
+      {showSplash && <div className={`sdt-splash ${darkMode ? "sdt-splash-dark" : "sdt-splash-light"} ${splashExiting ? "sdt-splash-exit" : ""}`} onAnimationEnd={event => { if (event.target === event.currentTarget && splashExiting) setShowSplash(false); }} role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">Pharma Plus</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
+      {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">عند تشغيل التطبيق سيطلب Android إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات. عند اختيار ملف PDF أو صورة، سيعرض Android منتقي الملفات الآمن دون منح التطبيق صلاحية الوصول الشامل إلى ذاكرة الهاتف. وسيُطلب إذن تثبيت التطبيقات فقط عند تنفيذ تحديث APK.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
       {setupDone && section === 'home' && (
         <main onTouchStart={handleHomeTouchStart} onTouchMove={handleHomeTouchMove} onTouchEnd={handleHomeTouchEnd} onTouchCancel={handleHomeTouchCancel} className={`sdt-home-screen touch-pan-y ${(splashExiting || !showSplash) ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
-          {(pullDistance > 2 || isRefreshing) && <div className={`sdt-pull-indicator ${darkMode ? 'sdt-pull-indicator-dark' : 'sdt-pull-indicator-light'}`} style={{ transform: `translate3d(-50%, ${isRefreshing ? 0 : Math.min(42, pullDistance * 0.34)}px, 0)`, opacity: isRefreshing ? 1 : Math.min(1, pullDistance / 36) }} role="status" aria-live="polite"><span className="sdt-pharmacy-symbol">⚕</span><span>{isRefreshing ? 'جارٍ فحص التحديثات...' : pullDistance > 68 ? 'أفلت الآن لبدء الفحص' : 'اسحب للأسفل للتحديث'}</span>{isRefreshing && <span className="sdt-pull-progress" aria-hidden="true"><i /></span>}</div>}
-          <div dir="ltr" className="absolute top-4 left-4 right-4 z-10 flex items-start justify-between gap-2">
-            <div role="group" aria-label="روابط التطبيق السريعة" className="flex shrink-0 flex-col items-center gap-2">
-              <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب" title="خدمة العملاء عبر واتساب" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-600 shadow-sm"><MessageCircle className="h-[18px] w-[18px]"/></a>
-              {(apkUpdateInfo?.available || updateInfo?.available) && <button onClick={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} aria-label="يتوفر تحديث جديد للتطبيق" title="يتوفر تحديث جديد" className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-sm ${darkMode ? 'border-cyan-800 bg-slate-900 text-cyan-300' : 'border-cyan-300 bg-white text-cyan-700'}`}><DownloadCloud className="h-[19px] w-[19px]"/><span className={`sdt-update-dot absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 ${darkMode ? 'border-slate-900' : 'border-white'} bg-rose-500`} aria-hidden="true"/></button>}
-              <button onClick={() => setShowNotificationCenter(true)} aria-label="مركز الإشعارات" title="مركز الإشعارات" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-sm ${darkMode ? 'border-slate-700 bg-slate-900 text-indigo-300' : 'border-slate-200 bg-white text-indigo-700'}`}><Bell className="h-5 w-5"/></button>
-            </div>
+          {(pullDistance > 2 || isRefreshing) && <div className={`sdt-pull-indicator ${darkMode ? 'sdt-pull-indicator-dark' : 'sdt-pull-indicator-light'}`} style={{ transform: `translate3d(-50%, ${isRefreshing ? 0 : Math.min(42, pullDistance * 0.34)}px, 0)`, opacity: isRefreshing ? 1 : Math.min(1, pullDistance / 36) }} role="status" aria-live="polite"><span className="sdt-refresh-emblem" aria-hidden="true"><RefreshCw className="sdt-refresh-arrows"/><span className="sdt-pharmacy-symbol">⚕</span></span><span>{isRefreshing ? 'جارٍ فحص التحديثات...' : pullDistance > 68 ? 'أفلت الآن لبدء الفحص' : 'اسحب للأسفل للتحديث'}</span>{isRefreshing && <span className="sdt-pull-progress" aria-hidden="true"><i /></span>}</div>}
+          <div dir="ltr" className="sdt-home-toolbar absolute top-4 left-4 right-4 z-10 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <button onClick={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
-              <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-amber-300":"border-slate-200 bg-white text-slate-700"}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
+              <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" title="تبديل المظهر" className={`sdt-glass-control ${darkMode ? 'sdt-glass-control-dark sdt-glass-control-gold' : 'sdt-glass-control-light'}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
+              <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="التواصل مع التطبيق عبر واتساب" title="التواصل مع التطبيق" className="sdt-glass-control sdt-glass-control-contact"><MessageCircle className="h-[18px] w-[18px]"/></a>
             </div>
+            <button type="button" onClick={() => setShowHomeDrawer(true)} aria-label="فتح القائمة الجانبية" aria-haspopup="dialog" title="القائمة الرئيسية" className="sdt-menu-hit-area"><span className={`sdt-glass-control sdt-menu-trigger ${darkMode ? "sdt-glass-control-dark" : "sdt-glass-control-light"}`}><Menu className="h-5 w-5"/></span></button>
           </div>
-          <div className="sdt-home-content w-full max-w-md space-y-4">
+<div className="sdt-home-content w-full max-w-md space-y-4">
             {isRefreshing && <div className="mx-auto mb-3 flex items-center justify-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-2 text-xs font-bold text-cyan-600" role="status"><RefreshCw className="h-4 w-4 animate-spin"/> جارٍ تحديث المحتوى وفحص الإصدارات...</div>}
             <div className="text-center mb-8">
               <div className="sdt-home-mark mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">⚕</div>
-              <h1 className="text-2xl font-black tracking-tight">Study Pharma</h1>
-              <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مساحتك الذكية للدراسة والإنجاز</p>
+              <h1 className="text-2xl font-black tracking-tight">Pharma Plus</h1>
+              <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مركزك اليومي للتعلّم</p>
+              <p className={`mt-2 text-xs leading-6 ${darkMode?"text-slate-300":"text-slate-600"}`}>كل ما تحتاجه لدراستك، في مكان واحد.</p>
+              <p className={`mt-2 text-xs leading-6 ${darkMode?"text-slate-400":"text-slate-500"}`}>انتقل بين تنظيم المهام وجلسات التركيز ومراجع الصيدلة من مساحة واحدة واضحة وسهلة الاستخدام.</p>
               <p className={`mt-2 inline-flex items-center gap-1 text-[10px] ${darkMode?"text-slate-400":"text-slate-500"}`}><RefreshCw className="h-3 w-3"/> اسحب الشاشة للأسفل للتحديث اليدوي</p>
             </div>
-            <button onClick={() => navigate('tasks')} style={{background:darkMode?'linear-gradient(110deg,#65518f,#8e7747)':'linear-gradient(110deg,#e4d6ff,#f7e8b8)',color:darkMode?'#fff':'#34254f'}} className="sdt-home-card sdt-home-card-one w-full p-5 rounded-2xl text-right border border-violet-300/50 shadow-lg hover:scale-[1.01] transition">
-              <Target className="h-7 w-7"/>
-              <span className="block text-lg font-extrabold mt-2">المهام والتركيز</span>
-              <span className="block text-xs mt-1 opacity-80">المهام اليومية، العادات، ومؤقت التركيز</span>
+            <button type="button" onClick={() => navigate('tasks')} data-no-pull-refresh style={{background:darkMode?'linear-gradient(115deg,#243fbd,#4f46e5 58%,#6d5be8)':'linear-gradient(115deg,#2563eb,#4f46e5 58%,#6758df)',color:'#fff'}} className="sdt-home-card sdt-home-card-one sdt-welcome-entry w-full p-5 rounded-2xl text-right border border-blue-300/40 shadow-lg hover:scale-[1.01] transition">
+              <span className="flex items-center justify-between gap-3"><Target className="h-7 w-7"/><span className="rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold">ابدأ الآن</span></span>
+              <span className="block text-lg font-extrabold mt-2">ابدأ بتنظيم يومك</span>
+              <span className="block text-xs mt-1 opacity-90">خطّط لمهامك وابدأ جلسة تركيز من مساحة واحدة</span>
             </button>
             <button onClick={() => navigate('pharmacy')} style={{background:darkMode?'linear-gradient(110deg,#416c55,#8c7748)':'linear-gradient(110deg,#ccefd8,#f6e7b5)',color:darkMode?'#fff':'#244735'}} className="sdt-home-card sdt-home-card-two w-full p-5 rounded-2xl text-right border border-emerald-300/50 shadow-lg hover:scale-[1.01] transition">
               <BookOpen className="h-7 w-7"/>
@@ -2465,15 +1785,16 @@ function App() {
           <p className={`mt-auto pt-12 text-xs tracking-wide ${darkMode?"text-slate-400":"text-slate-500"}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
         </main>
       )}
-      {setupDone && section === 'tasks' && <div key="tasks-page" className="sdt-page-enter"><TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} soundChoices={soundChoices} soundEnabled={appPreferences.soundEnabled} setSoundEnabled={enabled => updateAppPreferences({ soundEnabled: enabled })} /></div>}
+      {setupDone && section === 'tasks' && <div key="tasks-page" className="sdt-page-enter"><TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} soundChoices={soundChoices} soundEnabled={appPreferences.soundEnabled} setSoundEnabled={enabled => updateAppPreferences({ soundEnabled: enabled })} clockSoundEnabled={appPreferences.clockSoundEnabled} clockSoundVolume={appPreferences.clockSoundVolume} clockSoundMode={appPreferences.clockSoundMode} /></div>}
       {setupDone && section === 'pharmacy' && (
         <div key="pharmacy-page" className="sdt-page-enter">
           <Suspense fallback={<main dir="rtl" className={`grid min-h-screen place-items-center ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}><p className="text-sm font-bold">جارٍ فتح المكتبة الصيدلانية...</p></main>}>
-            <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
+            <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} />
           </Suspense>
         </div>
       )}
-      {showNotificationCenter && <Suspense fallback={<div className="fixed inset-0 z-[220] grid place-items-center bg-slate-950/60 text-white">جارٍ فتح مركز الإشعارات...</div>}><NotificationCenter darkMode={darkMode} onClose={() => setShowNotificationCenter(false)} /></Suspense>}
+      {setupDone && <NavigationDrawer open={showHomeDrawer && section === 'home'} onOpenChange={setShowHomeDrawer} active={setupDone && section === 'home'} darkMode={darkMode} unreadNotificationCount={unreadNotificationCount} hasUpdate={!!(updateInfo?.available || apkUpdateInfo?.available)} onNavigate={navigate} onNotifications={() => setShowNotificationCenter(true)} onUpdates={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} onSettings={() => { setAppSettingsMode('all'); setShowAppSettings(true); }} />}
+      {showNotificationCenter && <Suspense fallback={<div className="fixed inset-0 z-[220] grid place-items-center bg-slate-950/60 text-white">جارٍ فتح مركز الإشعارات...</div>}><NotificationCenter darkMode={darkMode} onClose={() => setShowNotificationCenter(false)} onUnreadCountChange={setUnreadNotificationCount} /></Suspense>}
       {showAppSettings && <Suspense fallback={<div className="fixed inset-0 z-[200] grid place-items-center bg-slate-950/35" role="status"><div className="rounded-2xl bg-white px-5 py-4 text-sm font-bold text-slate-800 shadow-xl">جارٍ فتح الإعدادات...</div></div>}><AppSettings darkMode={darkMode} mode={appSettingsMode} onClose={() => setShowAppSettings(false)} soundChoices={soundChoices} setSoundChoices={setSoundChoices} updateInfo={updateInfo} onUpdateInfo={setUpdateInfo} onApkUpdateInfo={setApkUpdateInfo} themeMode={appPreferences.themeMode} onThemeModeChange={themeMode => updateAppPreferences({ themeMode })} appPreferences={appPreferences} onUpdatePreferences={updateAppPreferences} /></Suspense>}
       {showInstallConsent && setupDone && <div className="fixed inset-0 z-[180] grid place-items-center bg-slate-950/75 p-5 backdrop-blur-sm"><section dir="rtl" role="dialog" aria-modal="true" aria-labelledby="apk-consent-title" className={`w-full max-w-md rounded-3xl border p-6 shadow-2xl ${darkMode ? 'border-slate-700 bg-slate-900 text-slate-100' : 'border-slate-200 bg-white text-slate-900'}`}><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-600"><DownloadCloud className="h-7 w-7"/></div><h2 id="apk-consent-title" className="mt-4 text-center text-lg font-black">السماح بتحديث التطبيق</h2><p className="mt-3 text-center text-xs leading-7 opacity-75">يمكن للتطبيق تنزيل تحديثات APK الرسمية. لتشغيل مُثبّت Android بعد التنزيل، يحتاج النظام إلى إذنك للسماح بتثبيت التطبيقات من هذا المصدر. لن يتم التثبيت دون تأكيدك داخل Android.</p><div className="mt-5 grid grid-cols-2 gap-2"><button type="button" disabled={installConsentBusy} onClick={acceptInstallConsent} className="min-h-12 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white disabled:opacity-50">{installConsentBusy ? 'جارٍ فتح الإعداد...' : 'قبول وفتح الإعداد'}</button><button type="button" onClick={declineInstallConsent} className={`min-h-12 rounded-xl border px-3 text-xs font-bold ${darkMode ? 'border-slate-600' : 'border-slate-300'}`}>رفض الآن</button></div><p className="mt-3 text-center text-[10px] leading-5 opacity-50">يمكنك تغيير القرار لاحقاً من شاشة تحديث التطبيق. رفض الإذن لا يوقف استخدام التطبيق أو تحديثات OTA.</p></section></div>}
     </div>

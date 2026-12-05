@@ -8,6 +8,14 @@ if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') {
   console.log('Skipping OTA publication for non-production Vercel deployment.');
   process.exit(0);
 }
+if (
+  process.env.GITHUB_ACTIONS === 'true' &&
+  !['refs/heads/main', 'refs/heads/stady_by_orabi_0.1'].includes(process.env.GITHUB_REF)
+) {
+  console.log('Skipping OTA publication from non-production GitHub Actions ref.');
+  process.exit(0);
+}
+
 const token = process.env.BLOB_READ_WRITE_TOKEN;
 if (!token) { console.log('Skipping OTA publication: BLOB_READ_WRITE_TOKEN is not configured in this environment.'); process.exit(0); }
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
