@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 const config: CapacitorConfig = {
   appId: 'com.study.dailytasks',
-  appName: 'Study Pharma',
+  appName: 'نبض الصيدلة',
   webDir: 'dist',
   bundledWebRuntime: false,
   server: { androidScheme: 'https' },
