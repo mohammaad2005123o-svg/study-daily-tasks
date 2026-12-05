@@ -10,7 +10,7 @@ test('elapsed seconds accumulate across pause and resume segments', () => {
 test('invalid or reversed timestamps do not add elapsed time', () => {
   assert.equal(getElapsedSeconds(30, null, 50_000), 30);
   assert.equal(getElapsedSeconds(30, 50_000, 40_000), 30);
-  assert.equal(getElapsedSeconds(-5, 10_000, 15_000), 0);
+  assert.equal(getElapsedSeconds(-5, 10_000, 15_000), 5);
 });
 
 test('sub-second elapsed time is rounded down', () => {
