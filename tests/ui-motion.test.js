@@ -10,6 +10,7 @@ const drawer = readFileSync(new URL('../src/NavigationDrawer.jsx', import.meta.u
 const editor = readFileSync(new URL('../src/TaskEditor.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/motion-system.css', import.meta.url), 'utf8');
 const drawerCss = readFileSync(new URL('../src/navigation-drawer.css', import.meta.url), 'utf8');
+const workspaceCss = readFileSync(new URL('../src/workspace-v2.css', import.meta.url), 'utf8');
 
 test('Motion for React is pinned and compatible with the existing React 18 app', () => {
   assert.equal(pkg.dependencies.react, '^18.3.1');
@@ -37,6 +38,16 @@ test('home pull-to-refresh writes per-frame visual values without rerendering th
   const moveHandler = app.split('const handleHomeTouchMove = event => {')[1]?.split('const handleHomeTouchEnd =')[0] ?? '';
   assert.ok(moveHandler.includes('indicator.style.setProperty'));
   assert.ok(!moveHandler.includes('setPullDistance(Math.min('));
+});
+
+test('Motion-owned page and task transforms are not overridden by legacy CSS animations', () => {
+  const pageRule = workspaceCss.match(/\\.sdt-v2-page-transition\\s*\\{([^}]*)\\}/)?.[1] ?? '';
+  const taskRule = workspaceCss.match(/\\.sdt-v2-task-row\\s*\\{([^}]*)\\}/)?.[1] ?? '';
+  assert.ok(!/animation\\s*:/.test(pageRule));
+  assert.ok(!/animation\\s*:/.test(taskRule));
+  assert.ok(!/transition:[^;]*transform/.test(taskRule));
+  assert.ok(!workspaceCss.includes('@keyframes sdt-v2-page-in'));
+  assert.ok(!workspaceCss.includes('@keyframes sdt-v2-row-in'));
 });
 
 test('drawer pointer movement updates MotionValues without React state renders', () => {
