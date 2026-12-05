@@ -12,7 +12,7 @@ Updated: 2026-12-05
 
 ## Implemented on the redesign branch
 
-- Added a right-to-left navigation drawer with shortcuts to Tasks/Focus, Pharmacy Library, Notifications, Updates and Settings.
+- Added a right-to-left navigation drawer for Home, Pharmacy Library, Notifications, Updates and Settings. Tasks/Focus are entered from the primary welcome CTA only; they are not separate drawer entries.
 - Replaced mixed task/timer layout with distinct Tasks and Focus screens.
 - Added touch gestures: swipe right selects Tasks; swipe left selects Focus; added an on-screen swipe cue and animated transition.
 - Added synthesized sound profiles for longer completion and reminder tones.
@@ -462,3 +462,18 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Artifact ID `15940646953`; extracted APK size `8,946,749` bytes; SHA-256 `be66197490d2a6eb787c7d57581200c194805352537c6890ec1995548b4a39b8`.
 - OTA postbuild guard explicitly skipped publication on this non-production branch. Direct GitHub Release step skipped. No Vercel production deploy, FCM announcement, data/service changes, or merge occurred.
 - Remaining QA: install and exercise the APK on a physical Android device. CI does not prove the drawer gesture, blur appearance, touch feel, or audio quality on the user's hardware.
+
+
+## 0.24.11 — requested welcome restoration and Android verification | 2026-12-05
+- Branch: `redesign/drawer-focus-ux-2026-12`; app-code source commit: `f1852985172ac571a22236e4ce6b48d3b79d25d2`.
+- GitHub Actions run #511 / `47547947323`: success. Pull-request validation run #513 / `47547986281`: success.
+- Restored the exact welcome copy: «مركزك اليومي للتعلّم»، «كل ما تحتاجه لدراستك، في مكان واحد.» and «انتقل بين تنظيم المهام وجلسات التركيز ومراجع الصيدلة من مساحة واحدة واضحة وسهلة الاستخدام.».
+- Primary home CTA is «ابدأ بتنظيم يومك» and remains the single home entry to Tasks/Focus. Pharmacy Library remains a separate home entry. Drawer contains Home, Pharmacy, Notifications, Updates and Settings.
+- Added `tests/home-entry.test.js` to guard the welcome copy and single home task entry. Complete Node test suite passed.
+- Android: versionName `0.24.11`; versionCode `1003251`; Package ID `com.study.dailytasks`; minSdk `26`; targetSdk `35`; Capacitor updater baseline `0.24.11`; launcher app name `نبض الصيدلة`.
+- APK Artifact ID `15944482225`; artifact ZIP size 8,305,940 bytes; artifact ZIP SHA-256 `6298a3c952de4810103c1a35f906c01f97f5c612911bba92e6f10359d39633ff`.
+- Extracted APK size 8,946,845 bytes; APK SHA-256 `66078c8b91537ad72cc317bff0c197a40041e83db8dd272c8ef00c74c1b2d583`.
+- APK Signature Scheme v2 verified; original signer certificate SHA-256 `95f7d2e3ea036c8791839e8c94a00e8296b2c8d723e75252a400037337699fd5`.
+- Workflow confirmed the OTA publisher skipped publication on the non-production branch and direct GitHub Release publication was skipped. No Vercel deployment, merge, FCM announcement, Firebase/Supabase schema or data change occurred.
+- Source artifact ID `15944058074`; source content was repackaged locally with a correct `PharmaPlus-0.24.11/` root directory as `PharmaPlus-0.24.11_FULL_SOURCE.zip`.
+- No physical-device or emulator test has been performed. Drawer touch/velocity, background behavior, and audio quality still require hands-on Android QA.
