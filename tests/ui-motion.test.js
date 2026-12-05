@@ -41,8 +41,8 @@ test('drawer pointer movement updates MotionValues without React state renders',
   const moveHandler = drawer.split('const onPointerMove = (event) => {')[1]?.split('const onPointerUp =')[0] ?? '';
   assert.ok(moveHandler.includes('panelX.set('));
   assert.ok(moveHandler.includes('if (!g.activated)'));
-  assert.equal((moveHandler.match(/setGestureActive\\(/g) || []).length, 1);
-  assert.equal((moveHandler.match(/setEdgeDragging\\(/g) || []).length, 1);
+  assert.equal(moveHandler.split('setGestureActive(').length - 1, 1);
+  assert.equal(moveHandler.split('setEdgeDragging(').length - 1, 1);
   assert.ok(!moveHandler.includes('setDragX('));
   assert.ok(!drawer.includes('whileTap={{ scale: 0.96 }}'));
   assert.ok(drawerCss.includes('.sdt-drawer-layer .sdt-home-drawer.is-dragging'));
