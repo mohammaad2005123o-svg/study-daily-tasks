@@ -28,6 +28,12 @@ test('workspace transitions use a single MotionValue layer and preserve reduced-
   assert.ok(!main.includes('installUiMotion'));
 });
 
+test('workspace swipe does not compete with the RTL drawer right-half gesture zone', () => {
+  const downHandler = app.split('const handleTasksPointerDown = event => {')[1]?.split('const handleTasksPointerMove =')[0] ?? '';
+  assert.ok(downHandler.includes('event.clientX >= (window.innerWidth || 360) * 0.5'));
+  assert.ok(downHandler.indexOf('event.clientX >= (window.innerWidth || 360) * 0.5') > downHandler.indexOf('const target ='));
+});
+
 test('workspace swipe follows the pointer with a shared MotionValue and spring settle', () => {
   assert.ok(app.includes('useMotionValue(0)'));
   assert.ok(app.includes('onPointerMove={handleTasksPointerMove}'));
