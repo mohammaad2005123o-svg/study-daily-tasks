@@ -58,19 +58,19 @@ export default function NavigationDrawer({
   }, [open, active, panelX]);
 
   useEffect(() => {
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    const duration = reduceMotion ? 0.01 : 0.24;
+    const shouldReduceMotion = reducedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const duration = shouldReduceMotion ? 0.01 : 0.24;
     const xControls = animate(panelX, open ? 0 : widthRef.current, { duration, ease: open ? [0.16, 1, 0.3, 1] : [0.4, 0, 1, 1] });
-    const opacityControls = animate(panelOpacity, open ? 1 : 0, { duration: reduceMotion ? 0.01 : 0.18, ease: 'linear' });
+    const opacityControls = animate(panelOpacity, open ? 1 : 0, { duration: shouldReduceMotion ? 0.01 : 0.18, ease: 'linear' });
     return () => { xControls.stop(); opacityControls.stop(); };
   }, [open, panelX, panelOpacity, reducedMotion]);
 
   useEffect(() => {
     if (!active) return undefined;
     const settlePanel = (targetX, targetOpacity, releaseEdge = false) => {
-      const reduceMotion = reducedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-      const xControls = animate(panelX, targetX, { duration: reduceMotion ? 0.01 : 0.18, ease: [0.16, 1, 0.3, 1] });
-      animate(panelOpacity, targetOpacity, { duration: reduceMotion ? 0.01 : 0.14, ease: 'linear' });
+      const shouldReduceMotion = reducedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      const xControls = animate(panelX, targetX, { duration: shouldReduceMotion ? 0.01 : 0.18, ease: [0.16, 1, 0.3, 1] });
+      animate(panelOpacity, targetOpacity, { duration: shouldReduceMotion ? 0.01 : 0.14, ease: 'linear' });
       if (releaseEdge) xControls.then(() => { if (!gestureRef.current && !open) setEdgeDragging(false); });
     };
 
