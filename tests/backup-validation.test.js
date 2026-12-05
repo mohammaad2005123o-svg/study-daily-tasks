@@ -34,8 +34,8 @@ test('rejects malformed or oversized collections', () => {
 });
 
 test('client skips all-empty daily backups before calling the Edge Function', () => {
-  const start = app.indexOf('const todayKey = new Date().toISOString().slice(0, 10);', app.indexOf('firebase-backup'));
-  const guard = app.indexOf('if (tasks.length === 0 && customSubjects.length === 0 && studyLogs.length === 0) return;', app.indexOf('firebase-backup'));
-  const request = app.indexOf("fetch('https://zcsaxlehefhralunealq.supabase.co/functions/v1/firebase-backup'", app.indexOf('firebase-backup'));
-  assert.ok(guard >= 0 && start > guard && request > start);
+  const effectStart = app.indexOf('const storageKey = `sdt_supabase_backup_');
+  const guard = app.indexOf('if (tasks.length === 0 && customSubjects.length === 0 && studyLogs.length === 0) return;', effectStart);
+  const request = app.indexOf("fetch('https://zcsaxlehefhralunealq.supabase.co/functions/v1/firebase-backup'", effectStart);
+  assert.ok(effectStart >= 0 && guard > effectStart && request > guard);
 });
