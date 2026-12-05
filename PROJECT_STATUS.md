@@ -493,3 +493,12 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Drawer destinations remain real buttons for Home, Pharmacy Library, Notifications, Updates, and Settings, each with an explanatory subtitle and larger hit target.
 - New regression coverage: `tests/drawer-scope.test.js`.
 - Package/Web/Capacitor updater candidate: `0.24.12`; expected Android versionCode `1003252`. CI build pending; no APK or device test claimed yet.
+
+
+## تحديث القائمة الجانبية — 0.24.13 قيد التحقق
+- تم اعتماد لوحة ألوان بيج/عاجي وذهبي شامبانيا وبنفسجي، مع أيقونات ذات طبقات زجاجية ولمعان وحدود شفافة وظلال دقيقة.
+- تحسين دخول/خروج اللوحة بتأثير translate3d + opacity + scale، وتأخير متتابع خفيف لعناصر القائمة، مع احترام إعداد تقليل الحركة.
+- إصلاح دورة إظهار المكوّن عند الإغلاق حتى لا يُزال فوراً قبل اكتمال حركة الخروج؛ مدة الإغلاق 430ms.
+- بقي backdrop شفافاً تماماً بلا تعتيم أو blur، واقتصر الزجاج على حاويات الأيقونات.
+- إصدار المرشح: `0.24.13`؛ versionCode المتوقع `1003253`، بانتظار إثبات CI وAPK.
+- لا تغييرات في Firebase أو Supabase أو البيانات أو Package ID. لا نشر OTA أو دمج أو نشر رسمي.
