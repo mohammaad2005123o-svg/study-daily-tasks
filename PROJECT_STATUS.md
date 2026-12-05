@@ -438,3 +438,17 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - لم يتم تثبيت APK على هاتف أو محاكي؛ يجب اختبار اللمس والسحب والقائمة والأيقونات والصوت والمؤقت والإشعارات على جهاز فعلي قبل اعتبار إصلاحات UX مكتملة.
 - لم يتم نشر OTA أو GitHub Release أو Vercel production، ولم يحدث دمج إلى main/release. لم تتغير بيانات أو إعدادات Firebase/Supabase.
 - رابط CI: https://github.com/mohammaad2005123o-svg/study-daily-tasks/actions/runs/47517051364
+
+## Drawer and focus redesign — 0.24.10 | 2026-12-05
+- Active isolated branch: `redesign/drawer-focus-ux-2026-12`.
+- Based on previously verified 0.24.9 development head; no production branch was changed.
+- Updated app/Capacitor version to `0.24.10`; expected Android versionCode from the checked workflow formula is `1003250`. Package ID remains `com.study.dailytasks`.
+- Fixed drawer gesture detection to support horizontal left swipes from the main screen surface, including fast swipes, while preserving vertical scrolling and form controls.
+- Removed backdrop and drawer backdrop-filter blur; panel now uses a crisp opaque surface.
+- Removed the duplicate Tasks/Focus entry from the drawer and restored the blue welcome CTA «ابدأ بتنظيم وقتك» as the single home entry into the tasks/focus workspace.
+- Updated task/focus visual tokens, cards, text hierarchy, button/tap dimensions, focus controls, and reduced-motion behavior.
+- Replaced harsh mechanical/digital clock clicks with a quiet low-amplitude sine pulse; old stored sound modes normalize to the gentle profile. Timer sound remains foreground-only unless native notification/foreground-service sound is separately implemented.
+- Added the isolated branch to the Android validation workflow. Its direct GitHub Release publishing condition remains limited to `main` and `stady_by_orabi_0.1`; the non-production OTA postbuild guard remains active for this redesign branch.
+- No Firebase, Firestore, Supabase, RLS, FCM, user data, device tokens, backups, or production configuration was changed.
+- No OTA bundle, public release, Vercel production deployment, push announcement, or merge was performed.
+- Pending: inspect the Actions run, test suite/build/APK signature/version integrity, review the final diff, then request physical-device QA.
