@@ -1,9 +1,9 @@
 import type { CapacitorConfig } from '@capacitor/cli';
-import { readFileSync } from 'node:fs';
 
-const nativeCompatibilityVersion = JSON.parse(
-  readFileSync(new URL('./native-compatibility.json', import.meta.url), 'utf8')
-).compatibilityVersion;
+// Keep aligned with native-compatibility.json; tests enforce this contract.
+// Capacitor's TypeScript config loader evaluates this file through a CJS hook,
+// so runtime ESM imports/import.meta are intentionally avoided here.
+const nativeCompatibilityVersion = '1.0.0';
 const config: CapacitorConfig = {
   appId: 'com.study.dailytasks',
   appName: 'نبض الصيدلة',
