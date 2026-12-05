@@ -18,11 +18,12 @@ test('Motion for React is pinned and compatible with the existing React 18 app',
   assert.equal(pkg.dependencies.motion, '15.0.1');
 });
 
-test('React lifecycle transitions replace the global MutationObserver runtime', () => {
-  assert.ok(app.includes('<AnimatePresence initial={false}>'));
-  assert.ok(!app.includes('AnimatePresence mode="wait"'));
-  assert.ok(app.includes('<motion.div key={tasksView}'));
+test('workspace transitions use a single MotionValue layer and preserve reduced-motion settings', () => {
+  assert.ok(app.includes('const workspaceX = useMotionValue(0)'));
+  assert.ok(app.includes('style={{ x: workspaceX, willChange: \'transform\' }}'));
   assert.ok(app.includes("MotionConfig reducedMotion={appPreferences.reducedMotion ? 'always' : 'user'}"));
+  assert.ok(app.includes("classList.contains('sdt-reduce-motion')"));
+  assert.ok(!app.includes('AnimatePresence'));
   assert.ok(!main.includes('installUiMotion'));
 });
 
@@ -40,6 +41,24 @@ test('workspace swipe follows the pointer with a shared MotionValue and spring s
 });
 
 test('timer clock does not rerender the task workspace while the task view is active', () => {
+  assert.ok(app.includes("if (tasksViewRef.current === 'focus') setSecondsLeft(remaining)"));
+  assert.ok(app.includes('setInterval(tick, 1000)'));
+});
+
+test('workspace swipe follows the pointer and uses velocity-aware spring settling', () => {
+  assert.ok(app.includes('onPointerMove={handleTasksPointerMove}'));
+  assert.ok(app.includes('workspaceX.set('));
+  assert.ok(app.includes('velocityX * 0.16'));
+  assert.ok(app.includes('stiffness: 430'));
+  assert.ok(app.includes('allowedDirection'));
+  assert.ok(!app.includes('handleTasksTouchStart'));
+  assert.ok(!app.includes('handleTasksTouchEnd'));
+  const moveHandler = app.split('const handleTasksPointerMove = event => {')[1]?.split('const finishTasksPointerGesture =')[0] ?? '';
+  assert.ok(moveHandler.includes('workspaceX.set('));
+  assert.ok(!moveHandler.includes('setTasksView('), 'pointermove must not rerender React');
+});
+
+test('timer clock avoids rerendering the task screen while it is not visible', () => {
   assert.ok(app.includes("if (tasksViewRef.current === 'focus') setSecondsLeft(remaining)"));
   assert.ok(app.includes('setInterval(tick, 1000)'));
 });
