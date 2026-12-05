@@ -284,3 +284,9 @@
 - CI run #486 / `47516444524` is queued/running on the latest commit. Build and APK signature are not yet confirmed.
 - No production deployment, OTA publication, GitHub Release, or merge to `main`/release was performed. No Firebase/Supabase data or project configuration was changed.
 - No real-device or emulator interaction/audio test has been performed; touch, drawer latency, visual sharpness, and sound must still be checked on a physical Android device.
+
+
+### متابعة تخطيط الشاشة الرئيسية | 2026-12-05
+- أضيف تخطيط home بارتفاع viewport ديناميكي واحد مع مراعاة safe areas وتقليل أبعاد البطاقات والمسافات على الشاشات القصيرة، مع منع تجاوز الصفحة عمودياً قدر الإمكان.
+- commit: `7297635cf10f3211befd6db69727dbcca88d99e2`.
+- CI run #487 / `47516536844` queued/pending للتحقق من آخر التعديلات؛ لا يوجد APK نهائي مؤكد بعد.
