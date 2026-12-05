@@ -54,7 +54,7 @@ export default function FocusWorkspace({
           <svg className="sdt-v2-timer-svg" viewBox="0 0 270 270" role="img" aria-label={`التقدم ${Math.round(progress)} بالمئة`}>
             <circle className="sdt-v2-timer-track" cx="135" cy="135" r="118"/>
             <circle className="sdt-v2-timer-progress" cx="135" cy="135" r="118" strokeDasharray={circumference} strokeDashoffset={dashOffset}/>
-            <circle className="sdt-v2-timer-marker" cx="135" cy="17" r="5" transform={`rotate(${progress * 3.6} 135 135)`}/>
+            <circle className="sdt-v2-timer-marker" cx="253" cy="135" r="5" transform={`rotate(${progress * 3.6} 135 135)`}/>
           </svg>
           <div className="sdt-v2-timer-center">
             <span className="sdt-v2-timer-caption">{isFocus ? 'وقت التركيز' : 'وقت الاستراحة'}</span>
