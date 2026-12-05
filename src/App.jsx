@@ -182,11 +182,12 @@ function formatDateKey(date) {
 function formatArabicDate(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dateObj = new Date(y, m - 1, d);
-  return new Intl.DateTimeFormat('ar-EG', {
+  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    numberingSystem: 'latn',
   }).format(dateObj);
 }
 
@@ -340,6 +341,16 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     }
     scheduleTimerNotification(secondsLeft, timerMode).catch((error) => console.warn('Timer notification schedule:', error));
   }, [isTimerRunning, timerMode, focusDuration, breakDuration, soundChoices.focus, soundChoices.reminder]);
+
+  // Foreground tick feedback. Android lock-screen playback needs a native
+  // foreground service and is intentionally not simulated by this web timer.
+  useEffect(() => {
+    if (!isTimerRunning || !soundEnabled) return undefined;
+    const tickSound = window.setInterval(() => {
+      playStudySound('tap', 'digital-tick');
+    }, 1000);
+    return () => window.clearInterval(tickSound);
+  }, [isTimerRunning, soundEnabled]);
 
   useEffect(() => {
     if (!reminderEnabled) return;
@@ -1136,8 +1147,10 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       {/* المحتوى الرئيسي */}
       <main onTouchStart={handleTasksTouchStart} onTouchEnd={handleTasksTouchEnd} className="sdt-workspace max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <section className={`sdt-workspace-switch ${darkMode ? 'sdt-workspace-switch-dark' : 'sdt-workspace-switch-light'}`} aria-label="التنقل بين المهام والتركيز">
-          <button type="button" onClick={() => setTasksView('tasks')} aria-pressed={tasksView === 'tasks'} className={tasksView === 'tasks' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><CheckCircle2 className="h-4 w-4"/> المهام</button>
-          <button type="button" onClick={() => setTasksView('focus')} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><Timer className="h-4 w-4"/> التركيز</button>
+          <div className="sdt-workspace-tabs">
+            <button type="button" onClick={() => setTasksView('tasks')} aria-pressed={tasksView === 'tasks'} className={tasksView === 'tasks' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><CheckCircle2 className="h-4 w-4"/> المهام</button>
+            <button type="button" onClick={() => setTasksView('focus')} aria-pressed={tasksView === 'focus'} className={tasksView === 'focus' ? 'sdt-workspace-tab sdt-workspace-tab-active' : 'sdt-workspace-tab'}><Timer className="h-4 w-4"/> التركيز</button>
+          </div>
           <span className="sdt-workspace-hint"><span className="sdt-swipe-glyph" aria-hidden="true">‹ ›</span> اسحب يميناً أو يساراً للتنقل</span>
         </section>
         {tasksView === 'tasks' && taskListMode === 'day' && (
@@ -1741,13 +1754,15 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
             )}
           </div>
-          <FocusWorkspace
+          {tasksView === 'focus' && <FocusWorkspace
             darkMode={darkMode}
             tasksView={tasksView}
             studyLogs={studyLogs}
             tasks={tasks}
             formatDateKey={formatDateKey}
             timerMode={timerMode}
+            secondsLeft={secondsLeft}
+            handleSwitchTimerMode={handleSwitchTimerMode}
             focusDuration={focusDuration}
             breakDuration={breakDuration}
             showTimerSettings={showTimerSettings}
@@ -1772,7 +1787,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
             reminderTime={reminderTime}
             setReminderTime={setReminderTime}
             saveDailyReminder={saveDailyReminder}
-          />
+          />}
         </div>
         <div className="sdt-swipe-rail" aria-hidden="true"><span className={tasksView === 'tasks' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/><span className={tasksView === 'focus' ? 'sdt-swipe-dot sdt-swipe-dot-active' : 'sdt-swipe-dot'}/></div>
       </main>
