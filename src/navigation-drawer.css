@@ -227,3 +227,39 @@
 @media (prefers-reduced-motion: reduce) {
   .sdt-drawer-layer .sdt-home-drawer .sdt-drawer-link { animation: none !important; }
 }
+
+
+/* Expanded invisible hit zone around the glass menu trigger. */
+.sdt-menu-hit-area {
+  position: relative;
+  display: grid;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  place-items: center;
+  margin: -12px;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.sdt-menu-hit-area:focus-visible {
+  outline: 2px solid #c99a32;
+  outline-offset: 2px;
+}
+.sdt-drawer-layer .sdt-home-drawer {
+  animation: sdt-drawer-panel-arrive 280ms cubic-bezier(.18,.82,.24,1) both !important;
+}
+@keyframes sdt-drawer-panel-arrive {
+  from { opacity: .72; transform: translate3d(18px,0,0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
+.sdt-drawer-layer .sdt-drawer-backdrop {
+  transition: opacity 220ms ease, backdrop-filter 220ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sdt-drawer-layer .sdt-home-drawer { animation: none !important; }
+  .sdt-drawer-layer .sdt-drawer-backdrop { transition: none; }
+}
