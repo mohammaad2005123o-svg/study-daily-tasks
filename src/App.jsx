@@ -16,7 +16,7 @@ import { getTasksForView } from './task-view.js';
 import { getElapsedSeconds } from './timer-utils.js';
 import { readLockScreenTimerState, startLockScreenTimer, stopLockScreenTimer } from './timer-lockscreen.js';
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
-import { playStudySound, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
+import { playStudySound, playClockTick, stopStudySound, requestStudyNotificationPermission, initializeRemotePushNotifications, scheduleTimerNotification, cancelTimerNotification, scheduleDailyReminder, cancelDailyReminder, showStudyNotification, DEFAULT_SOUND_CHOICES } from './study-notifications.js';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -365,7 +365,7 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
     const tickSound = window.setInterval(() => {
       const choice = clockSoundMode === 'digital' ? 'digital-tick' : (beat % 2 === 0 ? 'mechanical-tick' : 'mechanical-tock');
       beat += 1;
-      playStudySound('tap', choice, clockSoundVolume);
+      playClockTick(clockSoundMode, clockSoundVolume, beat % 2 === 0);
     }, 1000);
     return () => window.clearInterval(tickSound);
   }, [isTimerRunning, soundEnabled, clockSoundEnabled, clockSoundVolume, clockSoundMode]);
