@@ -10,6 +10,7 @@ import NavigationDrawer from './NavigationDrawer.jsx';
 import TaskEditor from './TaskEditor.jsx';
 import FocusWorkspace from './FocusWorkspace.jsx';
 import TaskScreen from './TaskScreen.jsx';
+import './workspace-v2.css';
 import { getTasksForView } from './task-view.js';
 import { getElapsedSeconds } from './timer-utils.js';
 import { readLockScreenTimerState, startLockScreenTimer, stopLockScreenTimer } from './timer-lockscreen.js';
