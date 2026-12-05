@@ -2488,6 +2488,30 @@ function App() {
     pullStartRef.current = null;
     setPullDistance(0);
   };
+
+  // Drawer gestures are intentionally independent from pull-to-refresh.
+  // In RTL, the navigation rail lives on the physical right edge.
+  const drawerGestureRef = useRef(null);
+  const handleDrawerTouchStart = event => {
+    if (event.touches.length !== 1) { drawerGestureRef.current = null; return; }
+    const touch = event.touches[0];
+    const inDrawer = !!(event.target instanceof Element && event.target.closest('.sdt-home-drawer'));
+    const fromEdge = touch.clientX >= window.innerWidth - 30;
+    if ((showHomeDrawer && inDrawer) || (!showHomeDrawer && fromEdge)) {
+      drawerGestureRef.current = { x: touch.clientX, y: touch.clientY, open: showHomeDrawer, inDrawer };
+    } else drawerGestureRef.current = null;
+  };
+  const handleDrawerTouchEnd = event => {
+    const start = drawerGestureRef.current;
+    drawerGestureRef.current = null;
+    if (!start || !event.changedTouches?.length) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+    if (!start.open && dx < 0) setShowHomeDrawer(true);
+    if (start.open && start.inDrawer && dx > 64) setShowHomeDrawer(false);
+  };
   const [appPreferences, setAppPreferences] = useState(() => readAppPreferences());
   const [darkMode, setDarkModeState] = useState(() => resolveThemeMode(readAppPreferences().themeMode, typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches));
   const setDarkMode = (nextValue) => {
@@ -2609,41 +2633,105 @@ function App() {
       {showSplash && <div className={`sdt-splash ${darkMode ? "sdt-splash-dark" : "sdt-splash-light"} ${splashExiting ? "sdt-splash-exit" : ""}`} onAnimationEnd={event => { if (event.target === event.currentTarget && splashExiting) setShowSplash(false); }} role="status" aria-label="جارٍ تشغيل التطبيق"><div className="sdt-orb-scene"><div className="sdt-orbit sdt-orbit-one" /><div className="sdt-orbit sdt-orbit-two" /><div className="sdt-orb"><span className="sdt-orb-glint" /></div><div className="sdt-orb-shadow" /></div><div className="sdt-splash-title">Pharma Plus</div><div className="sdt-splash-caption">مساحتك الذكية للدراسة والإنجاز</div></div>}
       {!setupDone && <main className={`min-h-screen grid place-items-center p-6 ${darkMode ? 'bg-slate-950 text-white' : 'bg-slate-50 text-slate-900'}`}><section className={`w-full max-w-md rounded-3xl border p-7 shadow-xl ${darkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}><div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-indigo-600 text-white"><Settings className="h-8 w-8"/></div><h1 className="text-2xl font-black text-center">تهيئة التطبيق لأول مرة</h1><p className="mt-3 text-sm leading-7 text-center opacity-70">عند تشغيل التطبيق سيطلب Android إذن الإشعارات لتعمل تنبيهات المؤقت والتذكيرات. عند اختيار ملف PDF أو صورة، سيعرض Android منتقي الملفات الآمن دون منح التطبيق صلاحية الوصول الشامل إلى ذاكرة الهاتف. وسيُطلب إذن تثبيت التطبيقات فقط عند تنفيذ تحديث APK.</p><button onClick={() => finishSetup(true)} className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white">{permissionStatus === "denied" ? "إعادة طلب الإذن" : "تفعيل الإشعارات والدخول"}</button>{permissionStatus === 'denied' && <p className="mt-3 text-xs text-amber-600">لم يُمنح الإذن بعد. أعد المحاولة، أو تحقق من خيار الإشعارات في نافذة Android إذا كان النظام قد منع الطلب مجدداً.</p>}{permissionStatus === "denied" && <button onClick={() => finishSetup(false)} className="mt-2 w-full rounded-xl border border-slate-300/50 px-4 py-3 text-xs font-bold opacity-75">الدخول بوضع محدود دون إشعارات</button>}</section></main>}
       {setupDone && section === 'home' && (
-        <main onTouchStart={handleHomeTouchStart} onTouchMove={handleHomeTouchMove} onTouchEnd={handleHomeTouchEnd} onTouchCancel={handleHomeTouchCancel} className={`sdt-home-screen touch-pan-y ${(splashExiting || !showSplash) ? 'sdt-home-reveal' : ''} min-h-screen flex flex-col items-center justify-center px-5 py-10 bg-gradient-to-br ${darkMode?"from-slate-950 via-slate-900 to-indigo-950 text-slate-100":"from-slate-50 via-white to-indigo-50 text-slate-900"}`}>
+        <main
+          onTouchStart={event => { handleHomeTouchStart(event); handleDrawerTouchStart(event); }}
+          onTouchMove={handleHomeTouchMove}
+          onTouchEnd={event => { handleHomeTouchEnd(event); handleDrawerTouchEnd(event); }}
+          onTouchCancel={() => { handleHomeTouchCancel(); drawerGestureRef.current = null; }}
+          className={`sdt-home-screen relative min-h-[100dvh] overflow-x-hidden px-4 pb-10 pt-5 sm:px-7 ${darkMode ? 'sdt-home-screen-dark text-slate-100' : 'sdt-home-screen-light text-slate-900'}`}
+        >
           {(pullDistance > 2 || isRefreshing) && <div className={`sdt-pull-indicator ${darkMode ? 'sdt-pull-indicator-dark' : 'sdt-pull-indicator-light'}`} style={{ transform: `translate3d(-50%, ${isRefreshing ? 0 : Math.min(42, pullDistance * 0.34)}px, 0)`, opacity: isRefreshing ? 1 : Math.min(1, pullDistance / 36) }} role="status" aria-live="polite"><span className="sdt-pharmacy-symbol">⚕</span><span>{isRefreshing ? 'جارٍ فحص التحديثات...' : pullDistance > 68 ? 'أفلت الآن لبدء الفحص' : 'اسحب للأسفل للتحديث'}</span>{isRefreshing && <span className="sdt-pull-progress" aria-hidden="true"><i /></span>}</div>}
-          <div dir="ltr" className="absolute top-4 left-4 right-4 z-10 flex items-start justify-between gap-2">
-            <div role="group" aria-label="روابط التطبيق السريعة" className="flex shrink-0 flex-col items-center gap-2">
-              <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء عبر واتساب" title="خدمة العملاء عبر واتساب" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-600 shadow-sm"><MessageCircle className="h-[18px] w-[18px]"/></a>
-              {(apkUpdateInfo?.available || updateInfo?.available) && <button onClick={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} aria-label="يتوفر تحديث جديد للتطبيق" title="يتوفر تحديث جديد" className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-sm ${darkMode ? 'border-cyan-800 bg-slate-900 text-cyan-300' : 'border-cyan-300 bg-white text-cyan-700'}`}><DownloadCloud className="h-[19px] w-[19px]"/><span className={`sdt-update-dot absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 ${darkMode ? 'border-slate-900' : 'border-white'} bg-rose-500`} aria-hidden="true"/></button>}
-              <button onClick={() => setShowNotificationCenter(true)} aria-label="مركز الإشعارات" title="مركز الإشعارات" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border shadow-sm ${darkMode ? 'border-slate-700 bg-slate-900 text-indigo-300' : 'border-slate-200 bg-white text-indigo-700'}`}><Bell className="h-5 w-5"/></button>
+
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[18px] border border-indigo-400/20 bg-gradient-to-br from-indigo-500 to-violet-700 text-2xl text-white shadow-lg shadow-indigo-900/15">⚕</div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-[.24em] text-indigo-500">STADY PHARMA</p>
+                <h1 className="truncate text-lg font-black tracking-tight sm:text-xl">مساحتك الدراسية</h1>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button onClick={() => setShowHomeDrawer(true)} aria-label="فتح القائمة الجانبية" title="القائمة الرئيسية" className={`rounded-xl border p-3 shadow-sm ${darkMode ? 'border-slate-700 bg-slate-900 text-indigo-300' : 'border-slate-200 bg-white text-indigo-700'}`}><Menu className="h-5 w-5"/></button>
-              <button onClick={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} aria-label="الإعدادات" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-indigo-300":"border-slate-200 bg-white text-indigo-700"}`}><Settings className="h-5 w-5"/></button>
-              <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" className={`rounded-xl border p-3 shadow-sm ${darkMode?"border-slate-700 bg-slate-900 text-amber-300":"border-slate-200 bg-white text-slate-700"}`}>{darkMode ? <Sun className="h-5 w-5"/> : <Moon className="h-5 w-5"/>}</button>
+            <div className="flex shrink-0 items-center gap-2">
+              <a href="https://wa.me/qr/SUJ3PIMKMCZBC1" target="_blank" rel="noreferrer" aria-label="خدمة العملاء" title="خدمة العملاء" className={`grid h-10 w-10 place-items-center rounded-2xl border ${darkMode ? 'border-slate-700 bg-slate-900 text-emerald-300' : 'border-slate-200 bg-white text-emerald-700'}`}><MessageCircle className="h-[18px] w-[18px]"/></a>
+              <button onClick={() => setShowNotificationCenter(true)} aria-label="مركز الإشعارات" title="الإشعارات" className={`relative grid h-10 w-10 place-items-center rounded-2xl border ${darkMode ? 'border-slate-700 bg-slate-900 text-indigo-300' : 'border-slate-200 bg-white text-indigo-700'}`}><Bell className="h-[18px] w-[18px]"/></button>
+              {(apkUpdateInfo?.available || updateInfo?.available) && <button onClick={() => { setAppSettingsMode('update'); setShowAppSettings(true); }} aria-label="يتوفر تحديث جديد" title="التحديثات" className={`relative grid h-10 w-10 place-items-center rounded-2xl border ${darkMode ? 'border-cyan-800 bg-slate-900 text-cyan-300' : 'border-cyan-200 bg-white text-cyan-700'}`}><DownloadCloud className="h-[18px] w-[18px]"/><span className="sdt-update-dot absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500"/></button>}
+              <button onClick={() => setDarkMode(v => !v)} aria-label="تبديل المظهر" title="المظهر" className={`grid h-10 w-10 place-items-center rounded-2xl border ${darkMode ? 'border-slate-700 bg-slate-900 text-amber-300' : 'border-slate-200 bg-white text-slate-700'}`}>{darkMode ? <Sun className="h-[18px] w-[18px]"/> : <Moon className="h-[18px] w-[18px]"/>}</button>
+              <button onClick={() => { setAppSettingsMode('all'); setShowAppSettings(true); }} aria-label="الإعدادات" title="الإعدادات" className={`grid h-10 w-10 place-items-center rounded-2xl border ${darkMode ? 'border-slate-700 bg-slate-900 text-indigo-300' : 'border-slate-200 bg-white text-indigo-700'}`}><Settings className="h-[18px] w-[18px]"/></button>
             </div>
           </div>
-          {showHomeDrawer && <div className="sdt-drawer-backdrop" onClick={() => setShowHomeDrawer(false)} role="presentation"><aside dir="rtl" className={`sdt-home-drawer ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'}`} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="القائمة الرئيسية"><div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.22em] text-indigo-500">Pharma Plus</p><h2 className="mt-1 text-xl font-black">القائمة الرئيسية</h2></div><button type="button" onClick={() => setShowHomeDrawer(false)} className="grid h-10 w-10 place-items-center rounded-xl border border-current/10" aria-label="إغلاق القائمة"><X className="h-5 w-5"/></button></div><div className="mt-7 space-y-2"><button type="button" onClick={() => { setShowHomeDrawer(false); navigate('tasks'); }} className="sdt-drawer-link"><Target className="h-5 w-5"/><span>المهام والتركيز</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); navigate('pharmacy'); }} className="sdt-drawer-link"><BookOpen className="h-5 w-5"/><span>المكتبة الصيدلانية</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); setShowNotificationCenter(true); }} className="sdt-drawer-link"><Bell className="h-5 w-5"/><span>مركز الإشعارات</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); setAppSettingsMode('update'); setShowAppSettings(true); }} className="sdt-drawer-link"><DownloadCloud className="h-5 w-5"/><span>التحديثات</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button><button type="button" onClick={() => { setShowHomeDrawer(false); setAppSettingsMode('all'); setShowAppSettings(true); }} className="sdt-drawer-link"><Settings className="h-5 w-5"/><span>الإعدادات والتخصيص</span><ChevronLeft className="mr-auto h-4 w-4 opacity-50"/></button></div><div className="mt-auto rounded-2xl border border-indigo-500/15 bg-indigo-500/5 p-4"><p className="text-xs font-bold">Pharma Plus</p><p className="mt-1 text-[11px] leading-6 opacity-65">مساحتك الذكية للدراسة والإنجاز</p><p className="mt-3 text-[10px] opacity-45">إدارة المهام · التركيز · مكتبة الصيدلة</p></div></aside></div>}
-          <div className="sdt-home-content w-full max-w-md space-y-4">
-            {isRefreshing && <div className="mx-auto mb-3 flex items-center justify-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-2 text-xs font-bold text-cyan-600" role="status"><RefreshCw className="h-4 w-4 animate-spin"/> جارٍ تحديث المحتوى وفحص الإصدارات...</div>}
-            <div className="text-center mb-8">
-              <div className="sdt-home-mark mx-auto mb-4 w-16 h-16 rounded-2xl bg-indigo-500/20 border border-indigo-300/20 grid place-items-center text-3xl">⚕</div>
-              <h1 className="text-2xl font-black tracking-tight">Pharma Plus</h1>
-              <p className={`text-sm mt-2 ${darkMode?"text-slate-300":"text-slate-600"}`}>مساحتك الذكية للدراسة والإنجاز</p>
-              <p className={`mt-2 inline-flex items-center gap-1 text-[10px] ${darkMode?"text-slate-400":"text-slate-500"}`}><RefreshCw className="h-3 w-3"/> اسحب الشاشة للأسفل للتحديث اليدوي</p>
-            </div>
-            <button onClick={() => navigate('tasks')} style={{background:darkMode?'linear-gradient(110deg,#65518f,#8e7747)':'linear-gradient(110deg,#e4d6ff,#f7e8b8)',color:darkMode?'#fff':'#34254f'}} className="sdt-home-card sdt-home-card-one w-full p-5 rounded-2xl text-right border border-violet-300/50 shadow-lg hover:scale-[1.01] transition">
-              <Target className="h-7 w-7"/>
-              <span className="block text-lg font-extrabold mt-2">المهام والتركيز</span>
-              <span className="block text-xs mt-1 opacity-80">المهام اليومية، العادات، ومؤقت التركيز</span>
-            </button>
-            <button onClick={() => navigate('pharmacy')} style={{background:darkMode?'linear-gradient(110deg,#416c55,#8c7748)':'linear-gradient(110deg,#ccefd8,#f6e7b5)',color:darkMode?'#fff':'#244735'}} className="sdt-home-card sdt-home-card-two w-full p-5 rounded-2xl text-right border border-emerald-300/50 shadow-lg hover:scale-[1.01] transition">
-              <BookOpen className="h-7 w-7"/>
-              <span className="block text-lg font-extrabold mt-2">المواد الخاصة بطلاب الصيدلة</span>
-              <span className="block text-xs mt-1 opacity-80">المواد، الأسئلة المؤتمتة، وملفات المقررات</span>
-            </button>
+
+          <div className="mx-auto mt-7 grid w-full max-w-6xl gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(270px,.8fr)]">
+            <section className={`sdt-home-hero relative isolate overflow-hidden rounded-[30px] border p-6 sm:p-9 ${darkMode ? 'border-indigo-400/15 bg-slate-900' : 'border-indigo-100 bg-white'}`}>
+              <div className="pointer-events-none absolute -left-16 -top-20 -z-10 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl"/>
+              <div className="pointer-events-none absolute -bottom-24 right-1/3 -z-10 h-56 w-56 rounded-full bg-cyan-400/10 blur-3xl"/>
+              <div className="flex items-center gap-2 text-[11px] font-extrabold text-indigo-500"><Sparkles className="h-4 w-4"/> مركزك اليومي للتعلّم</div>
+              <p className={`mt-5 text-xs font-semibold ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{new Date().toLocaleDateString('ar-EG', { weekday:'long', day:'numeric', month:'long' })}</p>
+              <h2 className="mt-2 max-w-xl text-3xl font-black leading-[1.45] tracking-tight sm:text-4xl">كل ما تحتاجه لدراستك، <span className="text-indigo-500">في مكان واحد.</span></h2>
+              <p className={`mt-3 max-w-lg text-sm leading-7 ${darkMode ? 'text-slate-300' : 'text-slate-600'}`}>انتقل بين تنظيم المهام وجلسات التركيز ومراجع الصيدلة من مساحة واحدة واضحة وسهلة الاستخدام.</p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <button onClick={() => navigate('tasks')} className="inline-flex min-h-12 items-center gap-3 rounded-2xl bg-indigo-600 px-5 text-sm font-black text-white shadow-lg shadow-indigo-600/20"><Target className="h-5 w-5"/> ابدأ تنظيم يومك <ChevronLeft className="h-4 w-4"/></button>
+                <span className={`text-[11px] font-semibold ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>واجهة عربية مصممة لتبقى واضحة</span>
+              </div>
+            </section>
+
+            <section className={`rounded-[30px] border p-5 sm:p-6 ${darkMode ? 'border-slate-800 bg-slate-900/75' : 'border-slate-200 bg-white'}`}>
+              <div className="flex items-center justify-between">
+                <div><p className="text-[10px] font-black tracking-[.18em] text-indigo-500">QUICK ACCESS</p><h2 className="mt-1 text-lg font-black">الوصول السريع</h2></div>
+                <div className="grid h-10 w-10 place-items-center rounded-2xl bg-indigo-500/10 text-indigo-500"><Layers3 className="h-5 w-5"/></div>
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <button onClick={() => navigate('tasks')} className={`sdt-quick-action ${darkMode ? 'sdt-quick-action-dark' : 'sdt-quick-action-light'}`}><span className="sdt-quick-icon bg-indigo-500/10 text-indigo-500"><Target className="h-5 w-5"/></span><span className="text-sm font-extrabold">المهام</span><span className="text-[10px] opacity-55">التنظيم والتركيز</span></button>
+                <button onClick={() => navigate('pharmacy')} className={`sdt-quick-action ${darkMode ? 'sdt-quick-action-dark' : 'sdt-quick-action-light'}`}><span className="sdt-quick-icon bg-emerald-500/10 text-emerald-500"><BookOpen className="h-5 w-5"/></span><span className="text-sm font-extrabold">المكتبة</span><span className="text-[10px] opacity-55">المقررات والمراجع</span></button>
+                <button onClick={() => setShowNotificationCenter(true)} className={`sdt-quick-action ${darkMode ? 'sdt-quick-action-dark' : 'sdt-quick-action-light'}`}><span className="sdt-quick-icon bg-amber-500/10 text-amber-500"><Bell className="h-5 w-5"/></span><span className="text-sm font-extrabold">الإشعارات</span><span className="text-[10px] opacity-55">التنبيهات والأرشيف</span></button>
+                <button onClick={() => { setAppSettingsMode('all'); setShowAppSettings(true); }} className={`sdt-quick-action ${darkMode ? 'sdt-quick-action-dark' : 'sdt-quick-action-light'}`}><span className="sdt-quick-icon bg-sky-500/10 text-sky-500"><Settings className="h-5 w-5"/></span><span className="text-sm font-extrabold">التخصيص</span><span className="text-[10px] opacity-55">إعدادات التطبيق</span></button>
+              </div>
+            </section>
           </div>
-          <p className={`mt-auto pt-12 text-xs tracking-wide ${darkMode?"text-slate-400":"text-slate-500"}`}>التطبيق مطوَّر بواسطة محمد اعرابي</p>
+
+          <section className="mx-auto mt-7 w-full max-w-6xl">
+            <div className="mb-4 flex items-end justify-between gap-3"><div><p className="text-[10px] font-black tracking-[.2em] text-indigo-500">YOUR WORKSPACE</p><h2 className="mt-1 text-xl font-black">مساحاتك الدراسية</h2></div><span className={`text-[10px] font-semibold ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>اختر مساحة للمتابعة</span></div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <button onClick={() => navigate('tasks')} className={`sdt-module-card sdt-module-tasks ${darkMode ? 'sdt-module-dark' : 'sdt-module-light'}`}>
+                <span className="sdt-module-art sdt-module-art-indigo"><Target className="h-8 w-8"/></span>
+                <span className="min-w-0 flex-1 text-right"><span className="block text-lg font-black">المهام والتركيز</span><span className="mt-1 block text-xs leading-6 opacity-65">خطط للمهام، تابع إنجازك، وابدأ جلسة تركيز بوضوح.</span></span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-500/10 text-indigo-500"><ChevronLeft className="h-5 w-5"/></span>
+              </button>
+              <button onClick={() => navigate('pharmacy')} className={`sdt-module-card sdt-module-library ${darkMode ? 'sdt-module-dark' : 'sdt-module-light'}`}>
+                <span className="sdt-module-art sdt-module-art-emerald"><BookOpen className="h-8 w-8"/></span>
+                <span className="min-w-0 flex-1 text-right"><span className="block text-lg font-black">المكتبة الصيدلانية</span><span className="mt-1 block text-xs leading-6 opacity-65">افتح المواد الدراسية والأسئلة والملفات التعليمية.</span></span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-500"><ChevronLeft className="h-5 w-5"/></span>
+              </button>
+            </div>
+          </section>
+
+          <footer className="mx-auto mt-8 flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-current/10 pt-5">
+            <div><p className="text-xs font-black tracking-[.16em] text-indigo-500">STADY PHARMA</p><p className={`mt-1 text-[10px] ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>مساحتك الذكية للدراسة والإنجاز</p></div>
+            <p className={`text-[10px] ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>التطبيق مطوّر لخدمة رحلتك الدراسية</p>
+          </footer>
+
+          {!showHomeDrawer && <button type="button" className="sdt-edge-drawer-trigger" onClick={() => setShowHomeDrawer(true)} aria-label="افتح القائمة الجانبية" title="اسحب أو اضغط لفتح القائمة"><span className="sdt-edge-grip"/><Menu className="h-4 w-4"/><span className="sdt-edge-label">القائمة</span></button>}
+
+          {showHomeDrawer && (
+            <div className="sdt-drawer-backdrop" onClick={() => setShowHomeDrawer(false)} role="presentation">
+              <aside dir="rtl" className={`sdt-home-drawer sdt-home-drawer-redesign ${darkMode ? 'sdt-home-drawer-dark' : 'sdt-home-drawer-light'}`} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="القائمة الرئيسية">
+                <div className="sdt-drawer-grab-area"><span className="sdt-drawer-grab"/></div>
+                <div className="flex items-center justify-between gap-3 border-b border-current/10 pb-5">
+                  <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-indigo-600 text-xl text-white">⚕</div><div><p className="text-[10px] font-black tracking-[.18em] text-indigo-500">STADY PHARMA</p><h2 className="mt-1 text-lg font-black">القائمة الرئيسية</h2></div></div>
+                  <button type="button" onClick={() => setShowHomeDrawer(false)} className="grid h-10 w-10 place-items-center rounded-xl border border-current/10" aria-label="إغلاق القائمة"><X className="h-5 w-5"/></button>
+                </div>
+                <div className="mt-6"><p className="mb-3 px-2 text-[10px] font-black tracking-[.18em] text-indigo-500">التنقّل الرئيسي</p>
+                  <button type="button" onClick={() => { setShowHomeDrawer(false); navigate('home'); }} className="sdt-drawer-link sdt-drawer-link-active"><span className="sdt-drawer-link-icon"><Sparkles className="h-5 w-5"/></span><span className="flex-1">الرئيسية</span><ChevronLeft className="h-4 w-4 opacity-45"/></button>
+                  <button type="button" onClick={() => { setShowHomeDrawer(false); navigate('tasks'); }} className="sdt-drawer-link"><span className="sdt-drawer-link-icon"><Target className="h-5 w-5"/></span><span className="flex-1">المهام والتركيز</span><ChevronLeft className="h-4 w-4 opacity-45"/></button>
+                  <button type="button" onClick={() => { setShowHomeDrawer(false); navigate('pharmacy'); }} className="sdt-drawer-link"><span className="sdt-drawer-link-icon"><BookOpen className="h-5 w-5"/></span><span className="flex-1">المكتبة الصيدلانية</span><ChevronLeft className="h-4 w-4 opacity-45"/></button>
+                </div>
+                <div className="mt-7"><p className="mb-3 px-2 text-[10px] font-black tracking-[.18em] text-indigo-500">الخدمات</p>
+                  <button type="button" onClick={() => { setShowHomeDrawer(false); setShowNotificationCenter(true); }} className="sdt-drawer-link"><span className="sdt-drawer-link-icon"><Bell className="h-5 w-5"/></span><span className="flex-1">مركز الإشعارات</span><ChevronLeft className="h-4 w-4 opacity-45"/></button>
+                  <button type="button" onClick={() => { setShowHomeDrawer(false); setAppSettingsMode('update'); setShowAppSettings(true); }} className="sdt-drawer-link"><span className="sdt-drawer-link-icon"><DownloadCloud className="h-5 w-5"/></span><span className="flex-1">التحديثات</span>{(apkUpdateInfo?.available || updateInfo?.available) && <span className="h-2 w-2 rounded-full bg-rose-500"/>}<ChevronLeft className="h-4 w-4 opacity-45"/></button>
+                  <button type="button" onClick={() => { setShowHomeDrawer(false); setAppSettingsMode('all'); setShowAppSettings(true); }} className="sdt-drawer-link"><span className="sdt-drawer-link-icon"><Settings className="h-5 w-5"/></span><span className="flex-1">الإعدادات والتخصيص</span><ChevronLeft className="h-4 w-4 opacity-45"/></button>
+                </div>
+                <div className="mt-auto rounded-2xl border border-indigo-500/15 bg-indigo-500/5 p-4"><p className="text-xs font-black">STADY PHARMA</p><p className="mt-1 text-[11px] leading-6 opacity-65">مساحتك الذكية للدراسة والإنجاز</p><p className="mt-3 text-[10px] opacity-45">تنظيم · تركيز · تعلّم</p></div>
+              </aside>
+            </div>
+          )}
         </main>
       )}
       {setupDone && section === 'tasks' && <div key="tasks-page" className="sdt-page-enter"><TasksApp darkMode={darkMode} setDarkMode={setDarkMode} onBack={() => setSection('home')} onOpenSettings={() => { setAppSettingsMode("all"); setShowAppSettings(true); }} soundChoices={soundChoices} soundEnabled={appPreferences.soundEnabled} setSoundEnabled={enabled => updateAppPreferences({ soundEnabled: enabled })} /></div>}
