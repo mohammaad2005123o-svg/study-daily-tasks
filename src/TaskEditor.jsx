@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 
 const fieldClass = (darkMode) =>
@@ -58,12 +59,15 @@ export default function TaskEditor({
   })();
 
   return (
-    <div className={`sdt-task-editor-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm ${isClosing ? "is-closing" : ""}`} role="presentation" aria-hidden={isClosing} inert={isClosing}>
-      <div
+    <motion.div className={`sdt-task-editor-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm ${isClosing ? "is-closing" : ""}`} role="presentation" aria-hidden={isClosing} inert={isClosing} initial={{ opacity: 0 }} animate={{ opacity: isClosing ? 0 : 1 }} transition={{ duration: isClosing ? 0.2 : 0.25, ease: isClosing ? 'easeIn' : 'easeOut' }}>
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby="sdt-task-editor-title"
-        className={`sdt-task-editor ${isClosing ? "is-closing" : ""} animate-fade-up w-full max-w-lg rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${darkMode
+        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+        animate={isClosing ? { opacity: 0, y: 6, scale: 0.97 } : { opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: isClosing ? 0.2 : 0.25, ease: isClosing ? 'easeIn' : [0.16, 1, 0.3, 1] }}
+        className={`sdt-task-editor ${isClosing ? "is-closing" : ""} w-full max-w-lg rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${darkMode
           ? 'bg-slate-900 border-slate-800 text-slate-100'
           : 'bg-white border-slate-200 text-slate-900'}`}
       >
@@ -175,7 +179,7 @@ export default function TaskEditor({
             <button type="submit" className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20">{editingTask ? 'حفظ التعديلات' : 'إضافة المهمة'}</button>
           </div>
         </form>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
