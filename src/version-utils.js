@@ -18,3 +18,28 @@ export function compareNativeVersions(left, right) {
   }
   return 0;
 }
+
+/**
+ * Must stay aligned with the versionCode formula in android-apk.yml.
+ * Android build numbers, not SemVer ordering, are authoritative across the
+ * historical 1.3.x -> reindexed 0.24.x versionName transition.
+ */
+export function getAndroidVersionCode(version) {
+  const [major, minor, patch] = parseNativeVersion(version);
+  if (major >= 2000 || minor >= 1000 || patch >= 1000) {
+    throw new RangeError('Version exceeds the Android versionCode mapping range.');
+  }
+  return major === 0
+    ? 1003000 + minor * 10 + patch
+    : major * 1000000 + minor * 1000 + patch;
+}
+
+export function isApkUpdateAvailable(latestVersion, installedBuild, installedVersion) {
+  const latestBuild = getAndroidVersionCode(latestVersion);
+  const currentBuild = Number(installedBuild);
+  if (Number.isSafeInteger(currentBuild) && currentBuild > 0) {
+    return latestBuild > currentBuild;
+  }
+  // Backward-compatible fallback for runtimes that do not expose versionCode.
+  return compareNativeVersions(latestVersion, installedVersion) > 0;
+}
