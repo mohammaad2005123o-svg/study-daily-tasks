@@ -23,3 +23,11 @@ export function getTaskScopeCounts(tasks, selectedDate, todayKey) {
     all: source.length,
   };
 }
+
+export function groupTasksByCompletion(tasks) {
+  const source = Array.isArray(tasks) ? tasks : [];
+  return {
+    pending: source.filter((task) => !task.completed),
+    completed: source.filter((task) => Boolean(task.completed)),
+  };
+}
