@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const pharmacy = readFileSync(new URL('../src/PharmacyHub.jsx', import.meta.url), 'utf8');
+const drawer = readFileSync(new URL('../src/NavigationDrawer.jsx', import.meta.url), 'utf8');
+const drawerCss = readFileSync(new URL('../src/navigation-drawer.css', import.meta.url), 'utf8');
+
+test('drawer visibility and gesture listeners are scoped to the home screen', () => {
+  assert.match(app, /open=\{showHomeDrawer && section === 'home'\}/);
+  assert.match(app, /active=\{setupDone && section === 'home'\}/);
+  assert.match(app, /if \(section !== 'home'\) setShowHomeDrawer\(false\)/);
+});
+
+test('tasks and pharmacy screens do not expose a drawer-opening control', () => {
+  assert.doesNotMatch(app, /onOpenMenu/);
+  assert.doesNotMatch(pharmacy, /onOpenMenu|فتح القائمة الجانبية/);
+  assert.equal([...app.matchAll(/aria-label="فتح القائمة الجانبية"/g)].length, 1); // only the home toolbar owns the trigger
+});
+
+test('all drawer destinations remain real buttons with actionable callbacks', () => {
+  for (const label of ['الرئيسية', 'المكتبة الصيدلانية', 'مركز الإشعارات', 'التحديثات', 'الإعدادات والتخصيص']) {
+    assert.ok(drawer.includes(label), `Missing drawer destination: ${label}`);
+  }
+  assert.match(drawer, /<button key=\{label\} type="button"[^>]*onClick=\{action\}/);
+  assert.match(drawer, /onNotifications\?\.\(\)/);
+  assert.match(drawer, /onUpdates\?\.\(\)/);
+  assert.match(drawer, /onSettings\?\.\(\)/);
+});
+
+test('drawer backdrop is transparent and has no blur filter', () => {
+  assert.match(drawerCss, /background: transparent !important/);
+  assert.match(drawerCss, /backdrop-filter: none !important/);
+  assert.doesNotMatch(drawerCss, /backdrop-filter:\s*blur/i);
+});
