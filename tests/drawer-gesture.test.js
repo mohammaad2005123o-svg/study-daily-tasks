@@ -30,3 +30,10 @@ test('fast leftward swipe opens the RTL drawer with a shorter travel distance', 
   assert.equal(shouldOpenRtlDrawer(46, 2, 64, 0.8), false);
   assert.equal(shouldOpenRtlDrawer(-46, 40, 64, -0.8), false);
 });
+
+
+test('very quick mid-surface swipe opens with a short horizontal travel', () => {
+  assert.equal(shouldOpenRtlDrawer(-36, 1, 64, -0.6), true);
+  assert.equal(shouldOpenRtlDrawer(-36, 1, 64, -0.2), false);
+  assert.equal(shouldOpenRtlDrawer(-36, 38, 64, -0.9), false);
+});
