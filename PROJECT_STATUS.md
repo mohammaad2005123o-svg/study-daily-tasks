@@ -594,3 +594,10 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Removed backdrop blur from the pull indicator on touch/coarse-pointer devices.
 - Local full Node suite after adding regression coverage: 45/45 passed.
 - CI run #580 succeeded on the first performance batch. Run #583 / `47560766465` validates this additional home pull-to-refresh change on app-code SHA `09bfd4495d086f97ee9f8e6bc95d9b23f7edb324`; result and APK remain pending.
+
+
+## Workspace animation ownership correction (2026-12-05)
+- Final source audit found another conflict: `workspace-v2.css` still applied legacy CSS keyframes to `.sdt-v2-page-transition` and `.sdt-v2-task-row`, while Motion for React controlled the same opacity/transform properties. This caused duplicate animation work and could delay direct interaction feedback.
+- Removed the legacy page/task keyframes and task-row transform transition; Motion is now the single owner of these React-managed transforms.
+- Added regression coverage for page/task CSS animation ownership. Full local Node suite now passes 46/46.
+- GitHub Actions run #586 / `47560962959` validates the latest app-code commit `d08d28902e23cd1eddebc275af6010955a496b91`; Vite/Android build and APK verification remain pending.
