@@ -38,7 +38,8 @@ export default function NavigationDrawer({
       return undefined;
     }
     if (!isMounted) return undefined;
-    const exitTimer = window.setTimeout(() => setIsMounted(false), 430);
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const exitTimer = window.setTimeout(() => setIsMounted(false), reducedMotion ? 0 : 430);
     return () => window.clearTimeout(exitTimer);
   }, [open, isMounted]);
 
