@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './navigation-drawer.css';
+import { shouldCloseRtlDrawer, shouldOpenRtlDrawer } from './drawer-gesture.js';
 import {
   BookOpen, Bell, CalendarDays, CheckSquare, ChevronLeft, DownloadCloud,
   Inbox, LayoutDashboard, Settings, X
@@ -77,10 +78,10 @@ export default function NavigationDrawer({
       const dy = event.clientY - g.y;
       const horizontal = g.axis === 'horizontal' || Math.abs(dx) > Math.abs(dy) * 1.2;
       const threshold = Math.max(64, widthRef.current * 0.22);
-      if (horizontal && g.mode === 'open' && dx < -threshold) {
+      if (horizontal && g.mode === 'open' && shouldOpenRtlDrawer(dx, dy, threshold)) {
         onOpenChange(true);
         suppressClickRef.current = true;
-      } else if (horizontal && g.mode === 'close' && dx > threshold) {
+      } else if (horizontal && g.mode === 'close' && shouldCloseRtlDrawer(dx, dy, threshold)) {
         onOpenChange(false);
         suppressClickRef.current = true;
       }
