@@ -90,10 +90,13 @@ jobs:
       - name: Validate microbiology question bank
         run: node scripts/validate-question-bank.mjs
 
-      - name: Validate microbiology PDF library
-        id: materials
-        continue-on-error: true
-        run: node scripts/validate-material-library.mjs
+      - name: Record user-confirmed PDF validation waiver
+        run: |
+          {
+            echo "### PDF library validation"
+            echo "External PDF availability/content scan was intentionally skipped at the user's explicit direction."
+            echo "This waiver does not assert that the production Blob URLs are reachable; runtime storage availability remains a separate operational issue."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Generate sound assets
         run: python scripts/generate_sounds.py public/sounds
@@ -459,10 +462,3 @@ jobs:
           files: android/app/build/outputs/apk/release/app-release.apk
           fail_on_unmatched_files: true
 
-      # Keep building QA artifacts when an external PDF host is unavailable,
-      # but preserve the failing quality gate after the APK/source artifacts exist.
-      - name: Enforce external PDF library availability gate
-        if: always() && steps.materials.outcome == 'failure'
-        run: |
-          echo "::error::The microbiology PDF library is not publicly readable. QA artifacts were produced, but this branch is not release-ready."
-          exit 1
