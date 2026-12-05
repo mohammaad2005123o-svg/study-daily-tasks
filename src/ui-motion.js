@@ -1,6 +1,6 @@
 const PAGE_SELECTOR = '.sdt-page-enter, [data-motion-page]';
 const LIST_SELECTOR = '.sdt-v2-task-row, .sdt-board-task, .sdt-task-card';
-const POPUP_SELECTOR = '.sdt-task-editor, [role="tooltip"], [role="listbox"]';
+const POPUP_SELECTOR = '[role="tooltip"], [role="listbox"]';
 
 function readMotionValue(token, fallback) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();

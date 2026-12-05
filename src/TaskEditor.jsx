@@ -58,7 +58,7 @@ export default function TaskEditor({
   })();
 
   return (
-    <div className={`sdt-task-editor-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm ${isClosing ? "is-closing" : ""}`} role="presentation" aria-hidden={isClosing}>
+    <div className={`sdt-task-editor-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm ${isClosing ? "is-closing" : ""}`} role="presentation" aria-hidden={isClosing} inert={isClosing}>
       <div
         role="dialog"
         aria-modal="true"

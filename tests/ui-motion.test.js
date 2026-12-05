@@ -39,6 +39,7 @@ test('task editor remains mounted for the 200ms exit transition', () => {
   assert.match(editor, /isClosing \? "is-closing"/);
   assert.match(css, /\.sdt-task-editor\.is-closing/);
   assert.match(css, /pharma-modal-out var\(--motion-modal-exit-duration\)/);
+  assert.doesNotMatch(motion, /const POPUP_SELECTOR = .*sdt-task-editor/);
 });
 
 test('navigation drawer uses the specified asymmetric open and close timing', () => {
