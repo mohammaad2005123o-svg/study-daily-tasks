@@ -690,3 +690,45 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:2
 .sdt-task-editor.bg-slate-900 .sdt-task-form label{color:#d7daf0}
 .sdt-task-editor.bg-slate-900 .sdt-task-form input:not([type=checkbox]),.sdt-task-editor.bg-slate-900 .sdt-task-form select,.sdt-task-editor.bg-slate-900 .sdt-task-form textarea{border-color:#454b6a;background:#1d213b;color:#f1f2ff}
 .sdt-task-editor.bg-slate-900 .sdt-task-form [role=listbox]{border-color:#454b6a;background:#1d213b}
+
+
+/* Compact, single-viewport home composition with safe-area awareness. */
+.sdt-home-screen {
+  height: 100dvh;
+  min-height: 100svh;
+  max-height: 100dvh;
+  overflow: hidden;
+  box-sizing: border-box;
+  justify-content: space-between !important;
+  padding-top: max(76px, calc(env(safe-area-inset-top) + 64px)) !important;
+  padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+}
+.sdt-home-content {
+  width: min(100%, 430px);
+  flex: 0 1 auto;
+  margin-block: auto;
+}
+.sdt-home-content > div:first-child { margin-bottom: clamp(12px, 2.2vh, 26px); }
+.sdt-home-content .sdt-home-card-one,
+.sdt-home-content .sdt-home-card-two {
+  min-height: 104px;
+  padding: clamp(13px, 2.2vh, 20px);
+  border-radius: 19px;
+}
+.sdt-home-screen > p:last-child {
+  padding-top: clamp(10px, 2vh, 22px);
+  flex: 0 0 auto;
+}
+@media (max-height: 700px) {
+  .sdt-home-screen {
+    padding-top: max(66px, calc(env(safe-area-inset-top) + 56px)) !important;
+    padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+  }
+  .sdt-home-content { gap: 10px !important; }
+  .sdt-home-content > div:first-child { margin-bottom: 10px; }
+  .sdt-home-content .sdt-home-card-one,
+  .sdt-home-content .sdt-home-card-two { min-height: 88px; padding: 11px 14px; }
+  .sdt-home-screen > p:last-child { padding-top: 6px; }
+}
