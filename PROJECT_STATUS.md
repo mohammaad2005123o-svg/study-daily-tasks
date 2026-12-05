@@ -50,7 +50,8 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 7. Obtain explicit approval before official production deployment or merging to release branches.
 
 ## Final verification update (2026-12-05)
-- Latest branch commit: `8ce919bce44149d44911a78dfff1e4d91e949018`.
+- Latest UI/source implementation commit: `8ce919bce44149d44911a78dfff1e4d91e949018`.
+- Documentation status update commit: `49f34cced99288d5c720d73381b9a9154c252016`.
 - The existing READY Vercel preview is tied to earlier commit `2ddbcacfea879d93b922e273d59c185bc3389f87`, not the latest branch head. Its build succeeded, but its served HTML still has the previous document title.
 - A fresh deployment for the latest commit was blocked by Vercel API quota response `402 payment_required` (`api-deployments-free-per-day`, retry window 24 hours). No billing or deployment settings were changed.
 - GitHub Actions query for the new commit returned no workflow runs.
