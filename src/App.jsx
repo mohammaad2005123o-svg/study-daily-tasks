@@ -415,10 +415,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
     const unsubTasks = onSnapshot(
       tasksRef,
+      { includeMetadataChanges: true },
       (snapshot) => {
         const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setTasks(list);
-        setBackupTasksReady(true);
+        if (!snapshot.metadata.fromCache) setBackupTasksReady(true);
       },
       (err) => {
         console.error('Tasks listener error:', err);
@@ -428,10 +429,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
     const unsubSubjects = onSnapshot(
       subjectsRef,
+      { includeMetadataChanges: true },
       (snapshot) => {
         const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setCustomSubjects(list);
-        setBackupSubjectsReady(true);
+        if (!snapshot.metadata.fromCache) setBackupSubjectsReady(true);
       },
       (err) => {
         console.error('Subjects listener error:', err);
@@ -442,10 +444,11 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
 
     const unsubLogs = onSnapshot(
       logsRef,
+      { includeMetadataChanges: true },
       (snapshot) => {
         const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setStudyLogs(list);
-        setBackupLogsReady(true);
+        if (!snapshot.metadata.fromCache) setBackupLogsReady(true);
       },
       (err) => {
         console.error('Study logs listener error:', err);
