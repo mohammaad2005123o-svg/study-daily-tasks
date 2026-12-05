@@ -7,7 +7,7 @@ Updated: 2026-12-05
 - Repository: `mohammaad2005123o-svg/study-daily-tasks`
 - Active work branch: `redesign/drawer-focus-ux-2026-12`
 - App-code build commit: `f1852985172ac571a22236e4ce6b48d3b79d25d2`; CI-only follow-up: `f5fdefce1e5204f5fefeb4e1a5d6684e9e41b5f5`.
-- Current Web/Package/Capacitor updater version: `0.24.11`.
+- Current Web/Package/Capacitor updater candidate: `0.24.12` (not yet built or released).
 - Android Package ID verified from APK: `com.study.dailytasks`; launcher name: `نبض الصيدلة`. Draft QA PR #8 is open and has not been merged.
 
 ## Implemented on the redesign branch
@@ -484,3 +484,12 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - Final delivered APK is from Artifact ID `15944158581`; artifact ZIP SHA-256 `05d8c3dfd44e0c4905063e8ee1bd5ac8f5594ab461aaa2577132c24fd0a04435`.
 - Extracted APK: 8,946,845 bytes; SHA-256 `b724bc3d49cbb220c3d061c6f369aa92e11e9480d21c1a828a4e7620a0a0475a`. Signature v2 and original pinned signer verified again.
 - Source artifact ID `15944663984`; the workflow now derives the source archive name and root folder from the canonical package version.
+
+
+## 0.24.12 drawer refinement in progress
+- Development branch: `redesign/drawer-focus-ux-2026-12`; draft PR #8.
+- Drawer redesign: solid opaque panel with no backdrop blur or visible dimming; transparent click-catcher only for outside dismissal.
+- Drawer opening button and pointer gesture listeners are active only on `section === 'home'`. Drawer-opening controls have been removed from Tasks and Pharmacy screens. Leaving home closes the drawer.
+- Drawer destinations remain real buttons for Home, Pharmacy Library, Notifications, Updates, and Settings, each with an explanatory subtitle and larger hit target.
+- New regression coverage: `tests/drawer-scope.test.js`.
+- Package/Web/Capacitor updater candidate: `0.24.12`; expected Android versionCode `1003252`. CI build pending; no APK or device test claimed yet.
