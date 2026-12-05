@@ -68,3 +68,5 @@ for name, (duration, notes) in CUES.items():
             frames.extend(struct.pack("<h", int(sample * 32767)))
         wav.writeframes(frames)
     print(f"{path}: {duration:.2f}s")
+
+# Compact-screen responsive workspace QA rebuild trigger.
