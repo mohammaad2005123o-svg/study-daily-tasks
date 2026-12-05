@@ -464,3 +464,10 @@
 - Preserved gesture axis arbitration, refresh threshold, real refresh callback and minimum progress display. Reduced pull-indicator backdrop blur on touch devices.
 - Local full suite: 45/45. CI run #583 `47560766465` pending for latest source commit `09bfd4495d086f97ee9f8e6bc95d9b23f7edb324`.
 - No version, Android package, data/service, release or production deployment changes.
+
+
+## 2026-12-05 | Workspace CSS/Motion ownership conflict fix
+- Removed legacy `sdt-v2-page-in` and `sdt-v2-row-in` CSS animations from React elements already animated by Motion; removed task-row transform transition that could interpolate Motion's live transform.
+- Regression test verifies Motion is the sole owner of page/task transforms.
+- Local Node suite: 46/46. CI run #586 `47560962959` pending on app-code SHA `d08d28902e23cd1eddebc275af6010955a496b91`.
+- No data, native identity, package ID, Firebase/Supabase or release settings changed.
