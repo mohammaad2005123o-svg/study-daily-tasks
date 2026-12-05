@@ -78,3 +78,11 @@
 - عنوان صفحة الويب: Pharma Plus.
 - لم يتم تغيير `appId` أو Package ID أو Firebase أو Supabase أو أرقام الإصدارات.
 - لم يتم بناء APK جديد بعد؛ يلزم تنفيذ Capacitor sync ثم Android build للتحقق من الاسم في Android launcher فعلياً.
+
+
+## 2026-12-05 | حماية مسار بناء Android من نشر OTA غير المقصود
+- اكتُشف أن `npm run build` يشغّل تلقائياً `postbuild` الذي ينفذ `scripts/publish-ota.mjs`.
+- عُدّل أمر `android:sync` ليستخدم `vite build && cap sync android` مباشرة، فلا يستدعي دورة حياة `npm run build` ولا ينشر OTA أثناء تجهيز Android.
+- تعديل وقائي على سكربت البناء فقط، وليس إصداراً للمستخدمين.
+- لم يتم تشغيل البناء أو نشر OTA، ولم يتم إنشاء APK جديد.
+- يظل إصدار Web/OTA الحالي في الفرع `0.24.2`، مع وجود سجل تاريخي قديم يشير إلى `0.24.0`. لا يتم تغيير أرقام Android قبل فحص إعداد Gradle الفعلي والـAPK المرجعي.
