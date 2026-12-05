@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Circle, Timer, Edit3, Trash2 } from 'lucide-react';
+import { CheckCircle2, Circle, Timer, Edit3, Trash2, CalendarDays, Clock3, ArrowUpRight, ListChecks } from 'lucide-react';
 import { groupTasksByCompletion } from './task-view.js';
 
 const priorityLabels = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
@@ -7,53 +7,71 @@ const priorityLabels = { high: 'عالية', medium: 'متوسطة', low: 'من�
 export default function TaskBoard({ tasks, darkMode, getSubjectById, onToggleComplete, onEdit, onDelete, onFocus }) {
   const grouped = groupTasksByCompletion(tasks);
   const columns = [
-    { id: 'pending', title: 'قيد الإنجاز', items: grouped.pending, completed: false },
-    { id: 'completed', title: 'مكتملة', items: grouped.completed, completed: true },
+    { id: 'pending', title: 'قيد الإنجاز', subtitle: 'خطواتك القادمة', items: grouped.pending, completed: false },
+    { id: 'completed', title: 'مكتملة', subtitle: 'ما أنجزته', items: grouped.completed, completed: true },
   ];
+  const total = tasks.length;
+  const done = grouped.completed.length;
+  const progress = total ? Math.round((done / total) * 100) : 0;
 
   return (
-    <div className="sdt-kanban-board" dir="rtl">
-      {columns.map((column) => {
-        const items = column.items;
-        return (
-          <section key={column.id} className={`sdt-kanban-column ${darkMode ? 'sdt-kanban-dark' : 'sdt-kanban-light'}`}>
-            <header>
-              <div><span className={column.completed ? 'sdt-kanban-dot done' : 'sdt-kanban-dot'} /><h3>{column.title}</h3></div>
-              <span className="sdt-kanban-count">{items.length}</span>
+    <section className={`sdt-board-shell ${darkMode ? 'is-dark' : 'is-light'}`} dir="rtl">
+      <header className="sdt-board-overview">
+        <div className="sdt-board-overview-copy">
+          <span className="sdt-board-kicker"><ListChecks size={14}/> لوحة الإنجاز</span>
+          <h2>كل خطوة لها مكانها.</h2>
+          <p>رتّب يومك بهدوء، وراقب تقدّمك خطوة بخطوة.</p>
+        </div>
+        <div className="sdt-board-progress" aria-label={`نسبة الإنجاز ${progress}%`}>
+          <div className="sdt-board-progress-ring" style={{'--progress': `${progress}%`}}>
+            <strong>{progress}<small>%</small></strong>
+          </div>
+          <span>{done} من {total} مكتملة</span>
+        </div>
+      </header>
+      <div className="sdt-board-columns">
+        {columns.map((column) => (
+          <section key={column.id} className={`sdt-board-column ${column.completed ? 'is-complete' : ''}`}>
+            <header className="sdt-board-column-head">
+              <div className="sdt-board-column-title">
+                <span className="sdt-board-column-mark">{column.completed ? <CheckCircle2 size={17}/> : <Timer size={17}/>}</span>
+                <div><h3>{column.title}</h3><p>{column.subtitle}</p></div>
+              </div>
+              <span className="sdt-board-column-count">{column.items.length.toLocaleString('en-US')}</span>
             </header>
-            <div className="sdt-kanban-cards">
-              {items.length === 0 ? (
-                <p className="sdt-kanban-empty">{column.completed ? 'لا توجد مهام مكتملة هنا بعد' : 'لا توجد مهام بانتظارك في هذا العرض'}</p>
-              ) : items.map((task) => {
+            <div className="sdt-board-list">
+              {column.items.length === 0 ? (
+                <div className="sdt-board-empty"><span>{column.completed ? '✓' : '＋'}</span><p>{column.completed ? 'ستظهر إنجازاتك هنا' : 'مساحة جاهزة لمهمتك التالية'}</p></div>
+              ) : column.items.map((task) => {
                 const subject = getSubjectById(task.subjectId);
+                const priority = priorityLabels[task.priority] || priorityLabels.medium;
                 return (
-                  <article key={task.id} className="sdt-kanban-card">
-                    <div className="flex items-start gap-2.5">
-                      <button type="button" onClick={() => onToggleComplete(task)} aria-label={task.completed ? 'إعادة فتح المهمة' : 'إكمال المهمة'} className="mt-0.5 shrink-0">
-                        {task.completed ? <CheckCircle2 className="h-5 w-5 text-emerald-500" /> : <Circle className="h-5 w-5 opacity-45" />}
-                      </button>
-                      <div className="min-w-0 flex-1">
-                        <h4 className={task.completed ? 'line-through opacity-55' : ''}>{task.title}</h4>
-                        <div className="sdt-kanban-meta">
-                          <span style={{ color: subject.color }}>{subject.name}</span>
-                          <span>{priorityLabels[task.priority] || 'متوسطة'}</span>
-                          {task.date && <time dateTime={task.date}>{task.date}</time>}
-                        </div>
-                        {task.notes && <p className="sdt-kanban-notes">{task.notes}</p>}
+                  <article key={task.id} className="sdt-board-task">
+                    <button type="button" className="sdt-board-check" onClick={() => onToggleComplete(task)} aria-label={task.completed ? 'إعادة فتح المهمة' : 'إكمال المهمة'}>
+                      {task.completed ? <CheckCircle2 size={21}/> : <Circle size={21}/>}
+                    </button>
+                    <div className="sdt-board-task-main">
+                      <h4 className={task.completed ? 'is-done' : ''}>{task.title}</h4>
+                      <div className="sdt-board-task-meta">
+                        <span className="sdt-board-subject" style={{'--subject-color': subject.color}}><i/>{subject.name}</span>
+                        <span className={`sdt-board-priority priority-${task.priority || 'medium'}`}>{priority}</span>
+                        {task.date && <span className="sdt-board-date"><CalendarDays size={12}/><time dateTime={task.date}>{task.date}</time></span>}
+                        {task.estimatedMinutes > 0 && <span className="sdt-board-duration"><Clock3 size={12}/>{Number(task.estimatedMinutes).toLocaleString('en-US')} د</span>}
                       </div>
+                      {task.notes && <p className="sdt-board-task-notes">{task.notes}</p>}
                     </div>
-                    <footer>
-                      {!task.completed && <button type="button" onClick={() => onFocus(task)} aria-label="التركيز على هذه المهمة"><Timer className="h-4 w-4" /></button>}
-                      <button type="button" onClick={() => onEdit(task)} aria-label="تعديل المهمة"><Edit3 className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => onDelete(task)} aria-label="حذف المهمة"><Trash2 className="h-4 w-4" /></button>
-                    </footer>
+                    <div className="sdt-board-task-actions">
+                      {!task.completed && <button type="button" onClick={() => onFocus(task)} aria-label="ابدأ التركيز على المهمة" title="ابدأ التركيز"><ArrowUpRight size={16}/></button>}
+                      <button type="button" onClick={() => onEdit(task)} aria-label="تعديل المهمة" title="تعديل"><Edit3 size={16}/></button>
+                      <button type="button" onClick={() => onDelete(task)} aria-label="حذف المهمة" title="حذف"><Trash2 size={16}/></button>
+                    </div>
                   </article>
                 );
               })}
             </div>
           </section>
-        );
-      })}
-    </div>
+        ))}
+      </div>
+    </section>
   );
 }
