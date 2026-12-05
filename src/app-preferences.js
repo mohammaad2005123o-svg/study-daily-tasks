@@ -7,7 +7,7 @@ export function normalizeAppPreferences(value = {}) {
   const themeMode = ['light', 'dark', 'system'].includes(value.themeMode) ? value.themeMode : 'light';
   const parsedScale = Number(value.fontScale);
   const fontScale = Number.isFinite(parsedScale) ? Math.round(clamp(parsedScale, 0.9, 1.15) * 100) / 100 : 1;
-  const clockSoundVolume = Number.isFinite(Number(value.clockSoundVolume)) ? Math.round(clamp(Number(value.clockSoundVolume), 0, 1) * 100) / 100 : 0.35;
+  const clockSoundVolume = Number.isFinite(Number(value.clockSoundVolume)) ? Math.round(clamp(Number(value.clockSoundVolume), 0, 1) * 100) / 100 : 0.18;
   const clockSoundMode = 'gentle';
   return { themeMode, fontScale, reducedMotion: value.reducedMotion === true, soundEnabled: value.soundEnabled !== false, clockSoundEnabled: value.clockSoundEnabled === true, clockSoundVolume, clockSoundMode, focusDuration: Math.round(clamp(Number(value.focusDuration) || 25, 1, 120)), breakDuration: Math.round(clamp(Number(value.breakDuration) || 5, 1, 60)) };
 }
