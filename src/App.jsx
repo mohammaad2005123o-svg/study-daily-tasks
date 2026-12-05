@@ -7,6 +7,7 @@ import { DownloadCloud, RefreshCw, Menu } from 'lucide-react';
 import { checkRemoteUpdate, checkLatestApkUpdate, notifyUpdaterReady, scheduleRemoteUpdate, getApkInstallPermission, requestApkInstallPermission } from './app-updates.js';
 const PharmacyHub = lazy(() => import('./PharmacyHub.jsx'));
 import NavigationDrawer from './NavigationDrawer.jsx';
+import TaskEditor from './TaskEditor.jsx';
 import { getTasksForView } from './task-view.js';
 import { getElapsedSeconds } from './timer-utils.js';
 const NotificationCenter = lazy(() => import('./NotificationCenter.jsx'));
@@ -1988,229 +1989,23 @@ function TasksApp({ darkMode, setDarkMode, onBack, onOpenSettings, soundChoices,
       {/* ==========================================
           نافذة إضافة / تعديل مهمة (Modal)
          ========================================== */}
-      {isTaskModalOpen && (
-        <div className="sdt-task-editor-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="presentation">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="sdt-task-editor-title"
-            className={`sdt-task-editor animate-fade-up w-full max-w-lg rounded-2xl border p-6 shadow-2xl max-h-[90vh] overflow-y-auto ${
-              darkMode
-                ? 'bg-slate-900 border-slate-800 text-slate-100'
-                : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-5">
-              <h3 id="sdt-task-editor-title" className="text-lg font-extrabold">
-                {editingTask ? 'تعديل المهمة الدراسية' : 'إضافة مهمة دراسية جديدة'}
-              </h3>
-              <button
-                onClick={() => setIsTaskModalOpen(false)}
-                className={`p-1.5 rounded-lg cursor-pointer ${
-                  darkMode ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
-                }`}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveTask} className="sdt-task-form space-y-4">
-              {/* عنوان المهمة */}
-              <div>
-                <label className="block text-sm font-semibold mb-1.5">
-                  عنوان المهمة <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={taskForm.title}
-                  onFocus={() => { setTaskTitleQuery(taskForm.title); setShowTaskTitleSuggestions(true); }}
-                  onBlur={() => window.setTimeout(() => setShowTaskTitleSuggestions(false), 140)}
-                  onChange={(e) => {
-                    setTaskForm((prev) => ({ ...prev, title: e.target.value }));
-                    setTaskTitleQuery(e.target.value);
-                    setShowTaskTitleSuggestions(true);
-                  }}
-                  placeholder="اكتب المهمة؛ ستظهر اقتراحات من مهامك السابقة"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-100'
-                      : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
-                />
-                {showTaskTitleSuggestions && taskTitleQuery.trim() && (() => {
-                  const query = taskTitleQuery.trim().toLocaleLowerCase('ar');
-                  const suggestions = tasks.map((task) => task.title)
-                    .filter((title, index, list) => title && list.indexOf(title) === index)
-                    .filter((title) => title.toLocaleLowerCase('ar').includes(query))
-                    .slice(0, 5);
-                  return suggestions.length ? (
-                    <div className={darkMode ? "mt-1 rounded-xl border border-slate-700 bg-slate-900 p-2 space-y-1" : "mt-1 rounded-xl border border-slate-200 bg-white p-2 space-y-1"}>
-                      {suggestions.map((title) => (
-                        <button key={title} type="button"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => {
-                            setTaskForm((prev) => ({ ...prev, title }));
-                            setTaskTitleQuery('');
-                            setShowTaskTitleSuggestions(false);
-                          }}
-                          className={darkMode ? "block min-h-10 w-full rounded-lg px-3 text-right text-xs hover:bg-slate-800" : "block min-h-10 w-full rounded-lg px-3 text-right text-xs hover:bg-indigo-50"}>{title}</button>
-                      ))}
-                    </div>
-                  ) : null;
-                })()}
-              </div>
-
-              {/* نوع النشاط أو المادة: اقتراحات عامة وكتابة حرة */}
-              <div className="relative">
-                <label className="block text-sm font-semibold mb-1.5">نوع النشاط / المادة</label>
-                <input
-                  type="text"
-                  role="combobox"
-                  aria-autocomplete="list"
-                  aria-expanded={showSubjectSuggestions}
-                  value={taskForm.subjectName || ''}
-                  onFocus={() => setShowSubjectSuggestions(true)}
-                  onBlur={() => window.setTimeout(() => setShowSubjectSuggestions(false), 140)}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    const match = [...ACTIVITY_PRESETS, ...DEFAULT_SUBJECTS, ...customSubjects]
-                      .find((item) => item.name.toLocaleLowerCase('ar') === value.trim().toLocaleLowerCase('ar'));
-                    setTaskForm((prev) => ({ ...prev, subjectName: value, subjectId: match?.id || prev.subjectId }));
-                    setShowSubjectSuggestions(true);
-                  }}
-                  placeholder="مثلاً: دراسة، زيارة، حضور بودكاست، أو اكتب ما تريد..."
-                  className={darkMode ? "w-full px-3.5 py-2.5 rounded-xl border text-sm bg-slate-800 border-slate-700 text-slate-100" : "w-full px-3.5 py-2.5 rounded-xl border text-sm bg-slate-50 border-slate-200 text-slate-900"}
-                />
-                {showSubjectSuggestions && (() => {
-                  const query = (taskForm.subjectName || '').trim().toLocaleLowerCase('ar');
-                  const options = [...ACTIVITY_PRESETS, ...DEFAULT_SUBJECTS, ...customSubjects]
-                    .filter((item, index, list) => list.findIndex((x) => x.name === item.name) === index)
-                    .filter((item) => !query || item.name.toLocaleLowerCase('ar').includes(query))
-                    .slice(0, 8);
-                  return options.length ? (
-                    <div role="listbox" className={darkMode ? "absolute z-20 top-full mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 p-2 grid grid-cols-2 gap-2 shadow-xl" : "absolute z-20 top-full mt-1 w-full rounded-xl border border-slate-200 bg-white p-2 grid grid-cols-2 gap-2 shadow-xl"}>
-                      {options.map((item) => (
-                        <button key={item.id} type="button" role="option"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => {
-                            setTaskForm((prev) => ({ ...prev, subjectId: item.id, subjectName: item.name }));
-                            setShowSubjectSuggestions(false);
-                          }}
-                          className={darkMode ? "min-h-10 rounded-lg px-3 text-right text-xs font-semibold bg-slate-800 hover:bg-indigo-900" : "min-h-10 rounded-lg px-3 text-right text-xs font-semibold bg-slate-50 hover:bg-indigo-50"}>{item.name}</button>
-                      ))}
-                    </div>
-                  ) : null;
-                })()}
-                <p className="mt-1 text-[11px] opacity-60">اكتب أي تصنيف من اختيارك؛ سيُحفظ تلقائياً ويظهر ضمن اقتراحاتك لاحقاً.</p>
-              </div>
-
-              {/* الأولوية والمدة والتاريخ */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">الأولوية</label>
-                  <select
-                    value={taskForm.priority}
-                    onChange={(e) =>
-                      setTaskForm((prev) => ({ ...prev, priority: e.target.value }))
-                    }
-                    className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                      darkMode
-                        ? 'bg-slate-800 border-slate-700 text-slate-100'
-                        : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
-                  >
-                    <option value="high">عالية</option>
-                    <option value="medium">متوسطة</option>
-                    <option value="low">منخفضة</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">
-                    المدة (بالدقائق)
-                  </label>
-                  <input
-                    type="number"
-                    min="5"
-                    max="480"
-                    step="5"
-                    value={taskForm.estimatedMinutes}
-                    onChange={(e) =>
-                      setTaskForm((prev) => ({
-                        ...prev,
-                        estimatedMinutes: e.target.value,
-                      }))
-                    }
-                    className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                      darkMode
-                        ? 'bg-slate-800 border-slate-700 text-slate-100'
-                        : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold mb-1.5">التاريخ</label>
-                  <input
-                    type="date"
-                    value={taskForm.date}
-                    onChange={(e) =>
-                      setTaskForm((prev) => ({ ...prev, date: e.target.value }))
-                    }
-                    className={`w-full px-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
-                      darkMode
-                        ? 'bg-slate-800 border-slate-700 text-slate-100'
-                        : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
-                  />
-                </div>
-              </div>
-
-              {/* ملاحظات اختيارية */}
-              <div>
-                <label className="block text-sm font-semibold mb-1.5">
-                  ملاحظات (اختياري)
-                </label>
-                <textarea
-                  rows={3}
-                  value={taskForm.notes}
-                  onChange={(e) =>
-                    setTaskForm((prev) => ({ ...prev, notes: e.target.value }))
-                  }
-                  placeholder="أضف أرقام الصفحات، روابط، أو نقاط مهمة للمراجعة..."
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 resize-none ${
-                    darkMode
-                      ? 'bg-slate-800 border-slate-700 text-slate-100'
-                      : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
-                />
-              </div>
-
-              {/* أزرار الحفظ والإلغاء */}
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsTaskModalOpen(false)}
-                  className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-                    darkMode
-                      ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  إلغاء
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
-                >
-                  {editingTask ? 'حفظ التعديلات' : 'إضافة المهمة'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <TaskEditor
+        isOpen={isTaskModalOpen}
+        darkMode={darkMode}
+        editingTask={editingTask}
+        taskForm={taskForm}
+        setTaskForm={setTaskForm}
+        onSave={handleSaveTask}
+        onClose={() => { setIsTaskModalOpen(false); setEditingTask(null); }}
+        tasks={tasks}
+        subjectOptions={allSubjects}
+        taskTitleQuery={taskTitleQuery}
+        setTaskTitleQuery={setTaskTitleQuery}
+        showTaskTitleSuggestions={showTaskTitleSuggestions}
+        setShowTaskTitleSuggestions={setShowTaskTitleSuggestions}
+        showSubjectSuggestions={showSubjectSuggestions}
+        setShowSubjectSuggestions={setShowSubjectSuggestions}
+      />
 
       {/* ==========================================
           نافذة تأكيد الحذف (بدلاً من confirm)
