@@ -426,6 +426,21 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Package reviewed source snapshot
+        run: |
+          set -euo pipefail
+          git archive --format=zip --prefix=PharmaPlus-0.24.10/ HEAD -o PharmaPlus-0.24.10-source.zip
+          unzip -t PharmaPlus-0.24.10-source.zip
+          sha256sum PharmaPlus-0.24.10-source.zip
+
+      - name: Upload source archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PharmaPlus-0.24.10-engineering-source
+          path: PharmaPlus-0.24.10-source.zip
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Publish direct APK download
         if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/stady_by_orabi_0.1') && steps.release_gate.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
