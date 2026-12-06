@@ -176,8 +176,8 @@ export default function normalizeMaterialName(value) {
   return String(value || '')
     .normalize('NFKC')
     .trim()
-    .replace(/\\s+/g, ' ')
-    .replace(/\\s+\\(\\d+\\)(?=\\.pdf$)/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+\(\d+\)(?=\.pdf$)/i, '')
     .toLocaleLowerCase('ar');
 }
 
@@ -224,13 +224,11 @@ async function handler(req, res) {
     if (!requestedId) {
       const driveFiles = await listDriveFiles(token);
       const matchedByArchiveName = new Map();
-      const nameSeen = new Set();
       for (const item of driveFiles) {
         if (!item.id || item.mimeType !== 'application/pdf') continue;
         const expected = findExpectedMaterial(item, manifestFiles);
         if (!expected || matchedByArchiveName.has(expected.archiveName)) continue;
         matchedByArchiveName.set(expected.archiveName, item);
-        nameSeen.add(expected.archiveName);
       }
 
       const files = manifestFiles.flatMap(expected => {
