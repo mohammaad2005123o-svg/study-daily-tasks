@@ -1,6 +1,4 @@
-import { createSign } from 'node:crypto';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
+import { createHash, createSign } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -246,17 +244,29 @@ export default async function handler(req, res) {
 
     const mediaUrl = DRIVE_API + '/files/' + encodeURIComponent(item.id) + '?alt=media&supportsAllDrives=true';
     const media = await driveFetch(mediaUrl, token);
-    if (!media.ok || !media.body) {
+    if (!media.ok) {
       console.error('Google Drive media request failed:', media.status);
       return sendJson(res, 502, { error: 'Unable to retrieve material from Google Drive' });
     }
 
+    const bytes = Buffer.from(await media.arrayBuffer());
+    if (bytes.length !== expected.sizeBytes) {
+      return sendJson(res, 409, { error: 'Downloaded material size does not match the approved manifest' });
+    }
+    const actualSha256 = createHash('sha256').update(bytes).digest('hex');
+    if (actualSha256 !== expected.sha256) {
+      console.error('Google Drive SHA-256 mismatch for approved material:', expected.archiveName);
+      return sendJson(res, 409, { error: 'Downloaded material failed integrity verification' });
+    }
+
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Length', String(expected.sizeBytes));
+    res.setHeader('Content-Length', String(bytes.length));
     res.setHeader('Content-Disposition', "inline; filename*=UTF-8''" + encodeURIComponent(expected.archiveName));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Material-SHA256', actualSha256);
     res.setHeader('Accept-Ranges', 'none');
-    await pipeline(Readable.fromWeb(media.body), res);
+    res.end(bytes);
   } catch (error) {
     console.error('Google Drive materials API failed:', error);
     if (!res.headersSent) sendJson(res, 503, { error: 'Google Drive materials are temporarily unavailable' });
