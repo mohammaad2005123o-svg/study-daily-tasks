@@ -32,7 +32,7 @@
 - The legacy `api/materials.js` Blob endpoint remains unchanged for rollback.
 
 ## Evidence and remaining verification
-- Vercel Preview deployment for commit `2d3bdc054c893a941e2019c3ff4f78db3be6ba9e` reached `READY`.
+- Vercel Preview deployment `dpl_2KkTXLyFHygXmkXSef5kkNWqzEy5` for commit `b940de2649602ae2eaad40562efbb6ac58a2fb2c` reached `READY`.
 - Unauthenticated request to `/api/materials-drive` returned HTTP 401 as expected.
 - An authenticated Drive listing and actual file download have not yet been executed; therefore the number of Drive files available and end-to-end PDF integrity remain unverified.
 - SHA-256 is recorded in the manifest but the current Drive streaming endpoint does not yet verify the streamed bytes against it.
