@@ -11,18 +11,18 @@ test('Drive catalogue traverses nested folders and all result pages', () => {
   assert.match(api, /visitedFolders/);
   assert.match(api, /nextPageToken/);
   assert.match(api, /pageToken/);
-  assert.match(api, /application\\/vnd\\.google-apps\\.folder/);
+  assert.ok(api.includes('application/vnd.google-apps.folder'));
 });
 
 test('PDF downloads are verified against the approved SHA-256 and byte length', () => {
-  assert.match(api, /createHash\\('sha256'\\)/);
-  assert.match(api, /actualSha256 !== expected\\.sha256/);
-  assert.match(api, /bytes\\.length !== expected\\.sizeBytes/);
+  assert.ok(api.includes("createHash('sha256')"));
+  assert.ok(api.includes('actualSha256 !== expected.sha256'));
+  assert.ok(api.includes('bytes.length !== expected.sizeBytes'));
 });
 
 test('Native materials API uses the verified project domain', () => {
-  assert.match(hub, /https:\\/\\/study-daily-tasks\\.vercel\\.app/);
-  assert.doesNotMatch(hub, /stady-by-orabi-0-1\\.vercel\\.app/);
+  assert.ok(hub.includes('https://study-daily-tasks.vercel.app'));
+  assert.ok(!hub.includes('stady-by-orabi-0-1.vercel.app'));
 });
 
 test('Materials manifest keeps the expected mapped academic files and sections', () => {
