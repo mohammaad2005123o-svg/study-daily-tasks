@@ -417,7 +417,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     })();
 
     return () => { live = false; };
-  }, [page, materials.length, materialsLoading, materialsError, user]);
+  }, [page, materials.length, materialsError, user]);
 
   const downloadMaterial = async item => {
     const current = downloadState[item.id] || {};
