@@ -69,7 +69,7 @@ async function getAccessToken() {
 
 async function verifyFirebaseIdToken(req) {
   const authorization = req.headers?.authorization || req.headers?.Authorization || '';
-  const match = /^Bearer\\s+(.+)$/i.exec(authorization);
+  const match = /^Bearer\s+(.+)$/i.exec(authorization);
   if (!match) return false;
 
   const idToken = match[1].trim();
