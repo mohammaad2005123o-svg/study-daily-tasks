@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-06",
+  "sourceArchive": "ملفات مضغوطة ج١.zip",
+  "sourceArchiveIntegrity": "zip-testzip-passed",
+  "totalFiles": 17,
+  "totalBytes": 504547005,
+  "migrationStatus": "metadata-verified; hosting-and-app-wiring-pending",
+  "note": "Drive file IDs and hosted URLs intentionally remain null until the files are uploaded to an authenticated storage destination and independently verified.",
+  "files": [
+    {
+      "title": "أتمتة أحياء دقيقة",
+      "section": "الأحياء الدقيقة",
+      "archiveName": "أتمتة أحياء دقيقة (1).pdf",
+      "sizeBytes": 3262260,
+      "sha256": "89c433c21ccdea00c1b1f29abd884617c9d4253830b8e32e28f461650d7f171f",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "ملخص للمهم احياء دقيقة الجزء الثاني",
+      "section": "الأحياء الدقيقة",
+      "archiveName": "ملخص للمهم احياء دقيقة الجزء الثاني (1).pdf",
+      "sizeBytes": 8882754,
+      "sha256": "385cc0f6de01f12a86c7f9e519f7db1848ddb84028e3f3456e32b0a47f4725fc",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "تحديد المهم على مقرر الأحياء الدقيقة",
+      "section": "الأحياء الدقيقة",
+      "archiveName": "تحديد المهم على مقرر الأحياء الدقيقة (1).pdf",
+      "sizeBytes": 33760823,
+      "sha256": "2b14e561e5cdda1734059cd82d34cc68c2064f7571d57b40f44ea46a8477f05b",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "مقرر الأدوية",
+      "section": "الأدوية",
+      "archiveName": "مقرر الأدوية (1).pdf",
+      "sizeBytes": 94462923,
+      "sha256": "0cbb57bdc751a7d989cc8294821d537380b60b47dbe8e6c063ca364996f187b6",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "ملخص للمهم احياء دقيقة الجزء الأول",
+      "section": "الأحياء الدقيقة",
+      "archiveName": "ملخص للمهم احياء دقيقة الجزء الأول (1).pdf",
+      "sizeBytes": 13885490,
+      "sha256": "2797c3ff9f35cfce007b2a0fe86fcb071f02f24a2478ab2f70e4042d2eb5d331",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "مقرر العقاقير٢ نظري",
+      "section": "العقاقير٢",
+      "archiveName": "مقرر العقاقير2 نظري.pdf",
+      "sizeBytes": 57782654,
+      "sha256": "d08d2c34abd1ddf096800ff642ae8cc472c7c97e5ade59e5b6bdcc1db785a22e",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "الكيمياء الصيدلية مقرر",
+      "section": "كيمياء الصيدلة",
+      "archiveName": "الكيمياء الصيدلية مقرر (1).pdf",
+      "sizeBytes": 61804747,
+      "sha256": "73fd277add46c472ad973fd7f53f6f05f2b2dfaadeb6d086f31763ad87afd007",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "الخطة z لقسم الفطريات والفيروسات",
+      "section": "الأحياء الدقيقة",
+      "archiveName": "الخطة z لقسم الفطريات والفيروسات (1).pdf",
+      "sizeBytes": 19751352,
+      "sha256": "aaecce821b0247dfd84d24f9ab5bbd5e230b1099a2bf9e355b7db65e6b2fe36c",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "ملخص للمهم احياء دقيقة الجزء الثالث",
+      "section": "الأحياء الدقيقة",
+      "archiveName": "ملخص للمهم احياء دقيقة الجزء الثالث (1).pdf",
+      "sizeBytes": 31134972,
+      "sha256": "1344c25eb28feef93b8b2a229f2c982853cc9ad70e996ca050e661b627dc8adc",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "مقرر الأحياء الدقيقة سلايدات عملي",
+      "section": "القسم العملي / الملفات والملخصات",
+      "archiveName": "مقرر الأحياء الدقيقة سلايدات عملي (1).pdf",
+      "sizeBytes": 20439885,
+      "sha256": "5779e4ec1b94614288e73d0e31b2126bfec645ad1e30810c2bc3bda50fc7b524",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "مقرر تكنولوجيا الصيدلة عملي",
+      "section": "القسم العملي / الملفات والملخصات",
+      "archiveName": "مقرر تكنولوجيا الصيدلة عملي (1).pdf",
+      "sizeBytes": 5721764,
+      "sha256": "dc23675d726a975372928d928e57f896e3623c078bb21866ed79b476f62e5c32",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "دليل العقاقير٢ عملي",
+      "section": "القسم العملي / دليل طريقة العمل والمخططات",
+      "archiveName": "دليل العقاقير٢ عملي (1).pdf",
+      "sizeBytes": 2245843,
+      "sha256": "3a57cc3e6fbfb95813f1c2f2358d29aebdd96c0595a7c8abcee8383131307cfa",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "مقرر علم الأحياء الدقيقة",
+      "section": "الأحياء الدقيقة",
+      "archiveName": "مقرر علم الأحياء الدقيقة (1).pdf",
+      "sizeBytes": 65274569,
+      "sha256": "e4adfb488411930617b2513f563efb1a390665341fc43f6c67c3930631002b9d",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "مقرر الأدوية عملي",
+      "section": "القسم العملي / الملفات والملخصات",
+      "archiveName": "مقرر الأدوية عملي (1).pdf",
+      "sizeBytes": 17959274,
+      "sha256": "2e640fdcd47c6a709ff23d2b5bfa5e6b0f0a0258fa33a37c08966453ad6e7309",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "الخطة z لقسم الطفيليات",
+      "section": "الأحياء الدقيقة",
+      "archiveName": "الخطة z لقسم الطفيليات  (1).pdf",
+      "sizeBytes": 36032462,
+      "sha256": "84f8dfce422a46dabcd6843a14df735a0582e0cb45b9c6ea5bc0bd929fcb9476",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "دفتر كيمياء الصيدلة عملي",
+      "section": "القسم العملي / الملفات والملخصات",
+      "archiveName": "دفتر كيمياء الصيدلة عملي (1).pdf",
+      "sizeBytes": 22448604,
+      "sha256": "11bd5252bbf65f3ef8b9727223229457d216540e0a508c9b88353f17819fbfd9",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    },
+    {
+      "title": "مقرر الأحياء الدقيقة عملي",
+      "section": "القسم العملي / الملفات والملخصات",
+      "archiveName": "مقرر_الأحياء الدقيقة عملي (1).pdf",
+      "sizeBytes": 9696629,
+      "sha256": "caa88da675b877b3389a4785bccb28c2a6eee12aa1f8d6d707c540a6779d51aa",
+      "mimeType": "application/pdf",
+      "status": "verified-in-chat-archive",
+      "driveFileId": null,
+      "hostedUrl": null
+    }
+  ]
+}
