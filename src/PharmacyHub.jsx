@@ -288,7 +288,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const [materials,setMaterials]=useState([]);
   const [materialsLoading,setMaterialsLoading]=useState(false);
   const [materialsError,setMaterialsError]=useState('');
-  const [materialsMeta,setMaterialsMeta]=useState({count:0,expectedCount:0,complete:false});
+  const [materialsMeta,setMaterialsMeta]=useState({count:0,expectedCount:0,complete:false,missingFiles:[]});
   const [fileSection,setFileSection]=useState('');
   const skipHistory=useRef(false);
   const firstPage=useRef(true);
@@ -409,7 +409,8 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
         setMaterialsMeta({
           count: Number(data.count || normalized.length),
           expectedCount: Number(data.expectedCount || 0),
-          complete: data.complete === true
+          complete: data.complete === true,
+          missingFiles: Array.isArray(data.missingFiles) ? data.missingFiles : []
         });
       } catch (error) {
         console.error('Google Drive materials list failed', error);
@@ -612,8 +613,9 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
 
     {page==='files'&&<section className="mx-auto max-w-xl space-y-3 px-4 py-6"><div className="mb-4"><h1 className="text-xl font-black">{subject==='القسم العملي' ? fileSection.split('/').pop().trim() : subject==='العقاقير' ? 'ملفّات العقاقير٢' : 'ملفّات '+subject}</h1><p className={`mt-1 text-xs ${muted}`}>تُفتح ملفات PDF داخل التطبيق، ويمكن تنزيل نسخة إلى الهاتف عبر اتصال موثّق.</p></div>
       {materialsLoading&&<div className={`rounded-2xl border p-6 text-center text-sm ${surface}`}>جارٍ تحميل قائمة الملفات من Google Drive...</div>}
-      {materialsError&&<div className={`rounded-2xl border border-rose-500/30 p-5 text-center text-sm ${surface}`}><p>{materialsError}</p><button onClick={()=>{setMaterials([]);setMaterialsMeta({count:0,expectedCount:0,complete:false});setMaterialsError('');}} className="mt-3 rounded-xl bg-indigo-600 px-4 py-2 text-white">إعادة المحاولة</button></div>}
+      {materialsError&&<div className={`rounded-2xl border border-rose-500/30 p-5 text-center text-sm ${surface}`}><p>{materialsError}</p><button onClick={()=>{setMaterials([]);setMaterialsMeta({count:0,expectedCount:0,complete:false,missingFiles:[]});setMaterialsError('');}} className="mt-3 rounded-xl bg-indigo-600 px-4 py-2 text-white">إعادة المحاولة</button></div>}
       {!materialsLoading&&!materialsError&&materialsMeta.expectedCount>0&&!materialsMeta.complete&&<div className={`rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-xs leading-6 ${muted}`}>تم العثور على {materialsMeta.count} من أصل {materialsMeta.expectedCount} ملفاً معتمداً. ستظهر الملفات المتاحة أدناه، وتبقى الملفات غير المطابقة قيد التحقق.</div>}
+      {!materialsLoading&&!materialsError&&materialsMeta.missingFiles?.length>0&&<div className={`rounded-xl border border-amber-400/30 p-3 text-xs leading-6 ${surface}`}><b>الملفات التي لم يتم العثور عليها أو لم تطابق النسخة المعتمدة:</b><ul className="mt-2 list-disc space-y-1 pr-5">{materialsMeta.missingFiles.map(item=><li key={item.title}>{item.title}</li>)}</ul></div>}
       {!materialsLoading&&!materialsError&&visibleMaterials.length===0&&<div className={`rounded-2xl border p-8 text-center text-sm ${surface}`}>لا توجد ملفات معتمدة لهذا القسم حالياً.</div>}
       {visibleMaterials.map(item=>{const state=downloadState[item.id]||{};return <article key={item.id} className={`overflow-hidden rounded-2xl border ${surface}`}>
         <button type="button" onClick={()=>{setFile(item);setZoom(1);setPage('viewer');}} className="flex w-full items-center gap-3 p-4 text-right transition hover:bg-slate-500/5"><FileText className="h-9 w-9 shrink-0 text-rose-500"/><span className="min-w-0 flex-1"><b className="block break-words text-sm leading-6">{item.name}</b><small className={muted}>{item.size?(`${(item.size/1048576).toFixed(1)} MB • PDF`):'ملف PDF • اضغط للعرض'}</small></span><BookOpen className={`h-4 w-4 shrink-0 ${muted}`}/></button>
