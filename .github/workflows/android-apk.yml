@@ -87,8 +87,8 @@ jobs:
       - name: Validate microbiology question bank
         run: node scripts/validate-question-bank.mjs
 
-      - name: Validate microbiology PDF library
-        run: node scripts/validate-material-library.mjs
+      - name: Validate Google Drive materials manifest
+        run: node scripts/validate-material-manifest.mjs
 
       - name: Generate sound assets
         run: python scripts/generate_sounds.py public/sounds
