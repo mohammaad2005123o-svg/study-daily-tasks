@@ -4,7 +4,7 @@
 - Branch: `feature/materials-library-drive-migration`
 - Repository: `mohammaad2005123o-svg/study-daily-tasks`
 - Workstream: authenticated Google Drive study-material delivery.
-- Latest known implementation commit before this status document: `876bed536fc023af0a2132806cd734b8d3d1e832` (manifest display-title alignment).
+- Latest known implementation commit before this status document: `b940de2649602ae2eaad40562efbb6ac58a2fb2c` (latest implementation/docs commit).
 - No merge to `main`, release branch, or production deployment has been performed.
 
 ## Materials scope
@@ -23,7 +23,7 @@
 - [x] Android DownloadManager bridge updated to send Firebase authorization and restrict the API host.
 - [x] External-open button and external fallback removed from the materials UI.
 - [x] Legacy Vercel Blob endpoint preserved.
-- [x] Preview deployment reached READY.
+- [x] Preview deployment `dpl_2KkTXLyFHygXmkXSef5kkNWqzEy5` reached READY for commit `b940de2649602ae2eaad40562efbb6ac58a2fb2c`.
 - [x] Unauthenticated endpoint test returned 401.
 - [ ] Authenticated Drive listing and count check.
 - [ ] Verify all 15 permitted Drive entries are matched.
