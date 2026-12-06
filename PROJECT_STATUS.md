@@ -689,3 +689,17 @@ The current client filters announcements older than `2026-12-04T12:49:00Z`; the 
 - The separately uploaded `/mnt/data/app-release.apk` is a stale attachment, not the current CI build: its embedded Capacitor config says `appName: Study Pharma` and CapacitorUpdater version `0.24.2` (while appId remains `com.study.dailytasks`). Do not distribute it as the current Pharma Plus / نبض الصيدلة candidate. Its SHA-256 is `f9bfffab57150003b70c3162a1e48cac40260ba18babd4bd17fef380124ec906`.
 - No Android emulator or physical-device test was performed. Gesture feel, frame time/FPS, install-over-existing-data and live PDF opening remain unverified on hardware.
 - Next safe steps: obtain the user's approval for the necessary Vercel billing/quota action (or an explicitly chosen storage migration plan), then revalidate all six existing PDFs and rerun the complete CI gate. Do not bypass the gate or alter production storage without authorization. Continue code-only QA and keep all work on this engineering branch; no merge to main/release.
+
+
+## Materials integration ported onto current Pharma Plus engineering baseline — 2026-12-06
+
+- New isolated branch: `feature/materials-drive-on-pharmaplus-2026-12-06`, created directly from the confirmed engineering QA commit `b06b1bf9e873ab9e8bf14cb5059220265be552e4` (not from the older materials branch).
+- Preserved the current engineering App shell, Motion 15 workspace gestures, drawer gesture ownership, timer/lock-screen implementation, and current PDF viewer pinch-preview behavior.
+- Ported only the pharmacy materials feature: authenticated Google Drive catalogue/stream API, 15-entry manifest, metadata validator, authenticated PDF.js requests, authenticated browser downloads, Android DownloadManager Authorization header, and section mapping.
+- `src/App.jsx` passes the existing Firebase user into PharmacyHub; no Firebase UID or auth flow was changed.
+- Current material manifest contains 15 PDFs (392124808 bytes). The two medication-course PDFs remain excluded from this teen account's library for safety.
+- Google Drive API requires Firebase Bearer ID token and uses Drive read-only scope. A no-auth 401 check from the previous branch proves only rejection of unauthenticated requests; authenticated Drive listing/download remains unverified.
+- Vercel Preview deployment is being generated for the new branch. Its current branch alias: `https://stady-by-orabi-0-1-git-feature-ma-2006aa-mohammaad2005123o-1222.vercel.app`.
+- Android workflow now includes the new branch, manifest validation, and the exact Preview API base URL for its QA APK. No APK build result is claimed until CI completes.
+- No official release, Production deployment, PR merge, Firebase/Supabase changes, Drive writes, data migration, or user-data changes were performed.
+- Outstanding checks: Vercel Preview READY, API 401/OPTIONS checks on the new Preview, authenticated Drive list and file fetch, APK CI, and physical-device installation/open/download verification.
