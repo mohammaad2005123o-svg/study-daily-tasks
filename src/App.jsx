@@ -2622,7 +2622,7 @@ function App() {
       {setupDone && section === 'pharmacy' && (
         <div key="pharmacy-page" className="sdt-page-enter">
           <Suspense fallback={<main dir="rtl" className={`grid min-h-screen place-items-center ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}><p className="text-sm font-bold">جارٍ فتح المكتبة الصيدلانية...</p></main>}>
-            <PharmacyHub darkMode={darkMode} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
+            <PharmacyHub darkMode={darkMode} user={user} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
           </Suspense>
         </div>
       )}
