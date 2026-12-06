@@ -1538,7 +1538,7 @@ function App() {
     setFirebaseAuthReady(Boolean(auth.currentUser));
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setFirebaseUser(currentUser);
-      setFirebaseAuthReady(true);
+      if (currentUser) setFirebaseAuthReady(true);
     });
     ensureFirebaseAuthenticated().catch((error) => {
       console.error('Pharmacy Firebase authentication failed:', error);
