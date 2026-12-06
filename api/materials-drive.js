@@ -113,17 +113,59 @@ async function loadManifest() {
 }
 
 async function listDriveFiles(token) {
-  const query = encodeURIComponent("'" + DRIVE_FOLDER_ID + "' in parents and trashed = false");
-  const fields = encodeURIComponent('files(id,name,mimeType,size,md5Checksum,parents)');
-  const url = DRIVE_API + '/files?q=' + query + '&pageSize=100&fields=' + fields + '&supportsAllDrives=true&includeItemsFromAllDrives=true';
-  const response = await driveFetch(url, token);
-  if (!response.ok) {
-    const detail = await response.text();
-    console.error('Google Drive list failed:', response.status, detail.slice(0, 500));
-    throw new Error('Unable to list the configured Google Drive folder');
+  // The supplied Drive folder may contain subject folders. Traverse only
+  // descendants of the configured root, rather than silently ignoring them.
+  const queue = [{ id: DRIVE_FOLDER_ID, depth: 0 }];
+  const visitedFolders = new Set();
+  const allFiles = [];
+  const MAX_FOLDERS = 500;
+  const MAX_DEPTH = 5;
+
+  while (queue.length) {
+    const folder = queue.shift();
+    if (!folder?.id || visitedFolders.has(folder.id)) continue;
+    if (folder.depth > MAX_DEPTH) continue;
+    visitedFolders.add(folder.id);
+    if (visitedFolders.size > MAX_FOLDERS) {
+      throw new Error('Google Drive folder tree exceeds the safe traversal limit');
+    }
+
+    let pageToken = null;
+    do {
+      const params = new URLSearchParams({
+        q: "'" + folder.id.replace(/'/g, "\\'") + "' in parents and trashed = false",
+        pageSize: "100",
+        fields: "nextPageToken,files(id,name,mimeType,size,md5Checksum,parents,shortcutDetails(targetId,targetMimeType))",
+        supportsAllDrives: "true",
+        includeItemsFromAllDrives: "true"
+      });
+      if (pageToken) params.set('pageToken', pageToken);
+      const response = await driveFetch(DRIVE_API + '/files?' + params.toString(), token);
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error('Google Drive list failed:', response.status, detail.slice(0, 500));
+        throw new Error('Unable to list the configured Google Drive folder');
+      }
+      const data = await response.json();
+      const entries = Array.isArray(data.files) ? data.files : [];
+      for (const item of entries) {
+        if (item.mimeType === 'application/vnd.google-apps.folder' && item.id) {
+          queue.push({ id: item.id, depth: folder.depth + 1 });
+        } else if (
+          item.mimeType === 'application/vnd.google-apps.shortcut' &&
+          item.shortcutDetails?.targetMimeType === 'application/vnd.google-apps.folder' &&
+          item.shortcutDetails?.targetId
+        ) {
+          queue.push({ id: item.shortcutDetails.targetId, depth: folder.depth + 1 });
+        } else {
+          allFiles.push(item);
+        }
+      }
+      pageToken = data.nextPageToken || null;
+    } while (pageToken);
   }
-  const data = await response.json();
-  return Array.isArray(data.files) ? data.files : [];
+
+  return allFiles;
 }
 
 function sendJson(res, status, body) {
