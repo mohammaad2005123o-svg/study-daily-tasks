@@ -172,7 +172,26 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-export default async function handler(req, res) {
+export default function normalizeMaterialName(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .trim()
+    .replace(/\\s+/g, ' ')
+    .replace(/\\s+\\(\\d+\\)(?=\\.pdf$)/i, '')
+    .toLocaleLowerCase('ar');
+}
+
+function findExpectedMaterial(item, manifestFiles) {
+  if (!item || item.mimeType !== 'application/pdf') return null;
+  const size = Number(item.size || 0);
+  if (!Number.isSafeInteger(size)) return null;
+  return manifestFiles.find(file =>
+    file.sizeBytes === size &&
+    normalizeMaterialName(file.archiveName) === normalizeMaterialName(item.name)
+  ) || null;
+}
+
+async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -200,46 +219,56 @@ export default async function handler(req, res) {
 
   try {
     const [manifestFiles, token] = await Promise.all([loadManifest(), getAccessToken()]);
-    const allowedByName = new Map(manifestFiles.map(file => [file.archiveName, file]));
     const requestedId = typeof req.query?.fileId === 'string' ? req.query.fileId : '';
 
     if (!requestedId) {
       const driveFiles = await listDriveFiles(token);
-      const files = driveFiles.flatMap(item => {
-        const expected = allowedByName.get(item.name);
-        if (!expected || item.mimeType !== 'application/pdf' || !item.id) return [];
-        const size = Number(item.size || 0);
-        if (!Number.isSafeInteger(size) || size !== expected.sizeBytes) return [];
+      const matchedByArchiveName = new Map();
+      const nameSeen = new Set();
+      for (const item of driveFiles) {
+        if (!item.id || item.mimeType !== 'application/pdf') continue;
+        const expected = findExpectedMaterial(item, manifestFiles);
+        if (!expected || matchedByArchiveName.has(expected.archiveName)) continue;
+        matchedByArchiveName.set(expected.archiveName, item);
+        nameSeen.add(expected.archiveName);
+      }
+
+      const files = manifestFiles.flatMap(expected => {
+        const item = matchedByArchiveName.get(expected.archiveName);
+        if (!item) return [];
         return [{
           id: item.id,
           title: expected.title,
           section: expected.section,
           name: expected.archiveName,
-          size,
+          size: expected.sizeBytes,
           sha256: expected.sha256,
           contentType: 'application/pdf',
           url: '/api/materials-drive?fileId=' + encodeURIComponent(item.id)
         }];
       }).sort((a, b) => a.title.localeCompare(b.title, 'ar'));
 
+      const missingFiles = manifestFiles
+        .filter(expected => !matchedByArchiveName.has(expected.archiveName))
+        .map(expected => ({ title: expected.title, section: expected.section, reason: 'not-found-or-size-mismatch' }));
+
       return sendJson(res, 200, {
         files,
         count: files.length,
         expectedCount: manifestFiles.length,
         verifiedCount: files.length,
+        scannedDriveFiles: driveFiles.length,
+        missingFiles,
         complete: files.length === manifestFiles.length
       });
     }
 
-    // Re-check membership, name, type and expected size on every download request.
+    // Re-check membership, normalized name and exact size on every download request.
     const driveFiles = await listDriveFiles(token);
     const item = driveFiles.find(file => file.id === requestedId);
-    if (!item || !allowedByName.has(item.name) || item.mimeType !== 'application/pdf') {
-      return sendJson(res, 404, { error: 'Material not found in the approved folder' });
-    }
-    const expected = allowedByName.get(item.name);
-    if (Number(item.size || 0) !== expected.sizeBytes) {
-      return sendJson(res, 409, { error: 'Material size does not match the approved manifest' });
+    const expected = findExpectedMaterial(item, manifestFiles);
+    if (!item || !expected) {
+      return sendJson(res, 404, { error: 'Material not found in the approved folder or does not match the approved manifest' });
     }
 
     const mediaUrl = DRIVE_API + '/files/' + encodeURIComponent(item.id) + '?alt=media&supportsAllDrives=true';
