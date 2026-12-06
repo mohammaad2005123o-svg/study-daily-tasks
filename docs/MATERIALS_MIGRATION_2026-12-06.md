@@ -5,33 +5,42 @@
 - Archive integrity: `zipfile.testzip() = None`
 - Original archive entries: 17 PDFs, 504,547,005 bytes total.
 - Permitted migration manifest: 15 PDFs, 392,124,808 bytes total.
-- The two medicine/drug-course PDFs are intentionally excluded from this teen user's workflow.
+- The two medicine/drug-course PDFs are excluded from this teen user's workflow.
 
-## Manifest
-- `public/materials/materials-manifest.json`
-- Every included entry records the exact archive filename, requested display title, destination section, byte size, and SHA-256.
-- No Drive IDs or hosted URLs have been fabricated; both remain null until a permitted storage destination is genuinely connected and the uploaded objects are verified.
+## Exact destination mapping
+- Microbiology: 6 original study files + 2 plans = 8 files.
+- Pharmaceutical chemistry: 1 file.
+- Pharmacognosy 2: 1 theoretical file.
+- Practical / Files and summaries: 4 files.
+- Practical / Work guide and diagrams: 1 file.
+- Total permitted files: 15.
 
-## Destination mapping
-- Microbiology: 8 files
-- Pharmaceutical chemistry: 1 file
-- Pharmacognosy 2: 1 file
-- Practical / Files and summaries: 4 files
-- Practical / Work guide and diagrams: 1 file
+## Manifest and source integrity
+- Manifest: `public/materials/materials-manifest.json`.
+- Each permitted entry records exact archive filename, display title, destination section, byte size, and SHA-256.
+- Archive ZIP CRC test passed; all 17 entries had PDF headers; SHA-256 was calculated for archive entries.
+- Drive IDs are resolved dynamically by exact filename and expected size; manifest Drive IDs/URLs remain null by design.
 
-## Verified checks
-- ZIP central directory and CRC test passed.
-- All 17 entries have PDF headers (`%PDF-`).
-- SHA-256 calculated for every archive entry.
-- Manifest contains only the 15 permitted study files and totals 392,124,808 bytes.
+## Implementation now present on the development branch
+- Read-only authenticated endpoint: `GET /api/materials-drive` and `GET /api/materials-drive?fileId=...`.
+- Firebase ID token is required for listing and streaming.
+- Google Drive access uses a server-side service account with read-only scope.
+- `src/PharmacyHub.jsx` now requests the Drive catalogue for all mapped subjects and practical subsections.
+- PDF reading uses the authenticated in-app PDF.js viewer.
+- Browser downloads use authenticated fetch; Android DownloadManager now sends the Firebase Bearer token.
+- The external-open action and external PDF fallback were removed from the materials UI.
+- The legacy `api/materials.js` Blob endpoint remains unchanged for rollback.
 
-## Pending before app integration
-1. Connect an authorized storage upload path for the 15 permitted PDFs.
-2. Upload and verify each object by byte size and SHA-256.
-3. Add stable file IDs/URLs to the manifest.
-4. Update PharmacyHub to load the complete catalogue for all requested sections.
-5. Remove external-open controls and implement in-app-only viewing plus native download.
-6. Run web build, Android sync/build, and functional tests. Do not delete or replace existing Vercel materials until rollback-safe verification passes.
+## Evidence and remaining verification
+- Vercel Preview deployment for commit `2d3bdc054c893a941e2019c3ff4f78db3be6ba9e` reached `READY`.
+- Unauthenticated request to `/api/materials-drive` returned HTTP 401 as expected.
+- An authenticated Drive listing and actual file download have not yet been executed; therefore the number of Drive files available and end-to-end PDF integrity remain unverified.
+- SHA-256 is recorded in the manifest but the current Drive streaming endpoint does not yet verify the streamed bytes against it.
+- Android native source was updated, but no Android build/APK or physical-device download test has been run.
 
-## Current state
-Metadata/catalogue preparation only. No PDF binary has yet been uploaded to production storage, no app UI has been changed, no APK has been built, and no deployment has been performed.
+## Next steps
+1. Open the Preview app while Firebase authentication is active and confirm the authenticated catalogue count (expected 15 permitted files).
+2. Test at least one PDF from each destination section in the in-app reader.
+3. Test authenticated download in browser and Android DownloadManager; verify the resulting file opens.
+4. Add end-to-end SHA-256 verification before declaring migration complete.
+5. Only after successful tests, review the complete PR and request approval before any merge or production deployment.
