@@ -1,0 +1,223 @@
+import { createSign } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const DRIVE_FOLDER_ID = '1uDjNKjGabRs8EPQsNePu_P46aglv7vNP';
+const MANIFEST_PATH = path.join(process.cwd(), 'public/materials/materials-manifest.json');
+const DRIVE_API = 'https://www.googleapis.com/drive/v3';
+const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const TOKEN_SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+
+let cachedToken = null;
+
+function base64url(value) {
+  return Buffer.from(value).toString('base64url');
+}
+
+async function getAccessToken() {
+  if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) {
+    return cachedToken.value;
+  }
+
+  const raw = process.env.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw new Error('GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON is not configured');
+
+  let account;
+  try {
+    account = JSON.parse(raw);
+  } catch {
+    throw new Error('Google Drive service-account JSON is invalid');
+  }
+  if (!account.client_email || !account.private_key) {
+    throw new Error('Google Drive service-account credentials are incomplete');
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = base64url(JSON.stringify({
+    iss: account.client_email,
+    scope: TOKEN_SCOPE,
+    aud: TOKEN_URL,
+    iat: now,
+    exp: now + 3600
+  }));
+  const unsigned = header + '.' + claim;
+  const signer = createSign('RSA-SHA256');
+  signer.update(unsigned);
+  signer.end();
+  const assertion = unsigned + '.' + signer.sign(account.private_key, 'base64url');
+
+  const response = await fetch(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion
+    })
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error('Google OAuth token request failed:', response.status, detail.slice(0, 500));
+    throw new Error('Google Drive authentication failed');
+  }
+  const token = await response.json();
+  cachedToken = { value: token.access_token, expiresAt: Date.now() + token.expires_in * 1000 };
+  return cachedToken.value;
+}
+
+async function verifyFirebaseIdToken(req) {
+  const authorization = req.headers?.authorization || req.headers?.Authorization || '';
+  const match = /^Bearer\s+(.+)$/i.exec(authorization);
+  if (!match) return false;
+
+  const idToken = match[1].trim();
+  if (idToken.length < 100 || idToken.length > 8192) return false;
+
+  const apiKey = process.env.VITE_FIREBASE_API_KEY;
+  if (!apiKey) throw new Error('Firebase web API key is not configured for server verification');
+
+  const response = await fetch(
+    'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + encodeURIComponent(apiKey),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken })
+    }
+  );
+  if (!response.ok) return false;
+  const payload = await response.json();
+  return Array.isArray(payload.users) &&
+    payload.users.length === 1 &&
+    typeof payload.users[0].localId === 'string' &&
+    payload.users[0].localId.length > 0;
+}
+
+async function driveFetch(url, token) {
+  return fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+}
+
+async function loadManifest() {
+  const raw = await readFile(MANIFEST_PATH, 'utf8');
+  const manifest = JSON.parse(raw);
+  if (!Array.isArray(manifest.files) || !manifest.files.length) {
+    throw new Error('Materials manifest is empty or invalid');
+  }
+  return manifest.files.filter(file =>
+    file.mimeType === 'application/pdf' &&
+    file.status === 'verified-in-chat-archive' &&
+    typeof file.archiveName === 'string' &&
+    typeof file.sha256 === 'string'
+  );
+}
+
+async function listDriveFiles(token) {
+  const query = encodeURIComponent("'" + DRIVE_FOLDER_ID + "' in parents and trashed = false");
+  const fields = encodeURIComponent('files(id,name,mimeType,size,md5Checksum,parents)');
+  const url = DRIVE_API + '/files?q=' + query + '&pageSize=100&fields=' + fields + '&supportsAllDrives=true&includeItemsFromAllDrives=true';
+  const response = await driveFetch(url, token);
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error('Google Drive list failed:', response.status, detail.slice(0, 500));
+    throw new Error('Unable to list the configured Google Drive folder');
+  }
+  const data = await response.json();
+  return Array.isArray(data.files) ? data.files : [];
+}
+
+function sendJson(res, status, body) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(body));
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Accept, Authorization, Range');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    return res.end();
+  }
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET, OPTIONS');
+    return sendJson(res, 405, { error: 'Method not allowed' });
+  }
+
+  try {
+    const authenticated = await verifyFirebaseIdToken(req);
+    if (!authenticated) {
+      return sendJson(res, 401, { error: 'Authentication required' });
+    }
+  } catch (error) {
+    console.error('Materials authentication failed:', error);
+    return sendJson(res, 503, { error: 'Materials authentication is temporarily unavailable' });
+  }
+
+  try {
+    const [manifestFiles, token] = await Promise.all([loadManifest(), getAccessToken()]);
+    const allowedByName = new Map(manifestFiles.map(file => [file.archiveName, file]));
+    const requestedId = typeof req.query?.fileId === 'string' ? req.query.fileId : '';
+
+    if (!requestedId) {
+      const driveFiles = await listDriveFiles(token);
+      const files = driveFiles.flatMap(item => {
+        const expected = allowedByName.get(item.name);
+        if (!expected || item.mimeType !== 'application/pdf' || !item.id) return [];
+        const size = Number(item.size || 0);
+        if (!Number.isSafeInteger(size) || size !== expected.sizeBytes) return [];
+        return [{
+          id: item.id,
+          title: expected.title,
+          section: expected.section,
+          name: expected.archiveName,
+          size,
+          sha256: expected.sha256,
+          contentType: 'application/pdf',
+          url: '/api/materials-drive?fileId=' + encodeURIComponent(item.id)
+        }];
+      }).sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+
+      return sendJson(res, 200, {
+        files,
+        count: files.length,
+        expectedCount: manifestFiles.length,
+        verifiedCount: files.length,
+        complete: files.length === manifestFiles.length
+      });
+    }
+
+    // Re-check membership, name, type and expected size on every download request.
+    const driveFiles = await listDriveFiles(token);
+    const item = driveFiles.find(file => file.id === requestedId);
+    if (!item || !allowedByName.has(item.name) || item.mimeType !== 'application/pdf') {
+      return sendJson(res, 404, { error: 'Material not found in the approved folder' });
+    }
+    const expected = allowedByName.get(item.name);
+    if (Number(item.size || 0) !== expected.sizeBytes) {
+      return sendJson(res, 409, { error: 'Material size does not match the approved manifest' });
+    }
+
+    const mediaUrl = DRIVE_API + '/files/' + encodeURIComponent(item.id) + '?alt=media&supportsAllDrives=true';
+    const media = await driveFetch(mediaUrl, token);
+    if (!media.ok || !media.body) {
+      console.error('Google Drive media request failed:', media.status);
+      return sendJson(res, 502, { error: 'Unable to retrieve material from Google Drive' });
+    }
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Length', String(expected.sizeBytes));
+    res.setHeader('Content-Disposition', "inline; filename*=UTF-8''" + encodeURIComponent(expected.archiveName));
+    res.setHeader('Accept-Ranges', 'none');
+    await pipeline(Readable.fromWeb(media.body), res);
+  } catch (error) {
+    console.error('Google Drive materials API failed:', error);
+    if (!res.headersSent) sendJson(res, 503, { error: 'Google Drive materials are temporarily unavailable' });
+    else res.destroy(error);
+  }
+}
