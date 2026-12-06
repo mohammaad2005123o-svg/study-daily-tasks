@@ -67,6 +67,33 @@ async function getAccessToken() {
   return cachedToken.value;
 }
 
+async function verifyFirebaseIdToken(req) {
+  const authorization = req.headers?.authorization || req.headers?.Authorization || '';
+  const match = /^Bearer\\s+(.+)$/i.exec(authorization);
+  if (!match) return false;
+
+  const idToken = match[1].trim();
+  if (idToken.length < 100 || idToken.length > 8192) return false;
+
+  const apiKey = process.env.VITE_FIREBASE_API_KEY;
+  if (!apiKey) throw new Error('Firebase web API key is not configured for server verification');
+
+  const response = await fetch(
+    'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + encodeURIComponent(apiKey),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken })
+    }
+  );
+  if (!response.ok) return false;
+  const payload = await response.json();
+  return Array.isArray(payload.users) &&
+    payload.users.length === 1 &&
+    typeof payload.users[0].localId === 'string' &&
+    payload.users[0].localId.length > 0;
+}
+
 async function driveFetch(url, token) {
   return fetch(url, { headers: { Authorization: 'Bearer ' + token } });
 }
@@ -109,7 +136,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Accept, Range');
+  res.setHeader('Access-Control-Allow-Headers', 'Accept, Authorization, Range');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
   if (req.method === 'OPTIONS') {
@@ -119,6 +146,16 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET, OPTIONS');
     return sendJson(res, 405, { error: 'Method not allowed' });
+  }
+
+  try {
+    const authenticated = await verifyFirebaseIdToken(req);
+    if (!authenticated) {
+      return sendJson(res, 401, { error: 'Authentication required' });
+    }
+  } catch (error) {
+    console.error('Materials authentication failed:', error);
+    return sendJson(res, 503, { error: 'Materials authentication is temporarily unavailable' });
   }
 
   try {
