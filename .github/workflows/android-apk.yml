@@ -3,7 +3,7 @@ name: Build study_ByOrabi Android APK
 
 on:
   push:
-    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1, feature/app-preferences-v1-3-4, engineering/notification-ota-hardening, release/history-reindex-0.24-final, feature/supabase-firebase-backups]
+    branches: [main, fix/study-byorabi-release-1-2-0, stady_by_orabi_0.1, feature/app-preferences-v1-3-4, engineering/notification-ota-hardening, release/history-reindex-0.24-final, feature/supabase-firebase-backups, feature/materials-library-drive-migration]
     paths:
       - 'src/**'
       - 'public/**'
@@ -102,6 +102,7 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_MEASUREMENT_ID: ${{ vars.VITE_FIREBASE_MEASUREMENT_ID }}
+          VITE_MATERIALS_API_BASE_URL: ${{ github.ref == 'refs/heads/feature/materials-library-drive-migration' && 'https://stady-by-orabi-0-1-git-feature-ma-58fae0-mohammaad2005123o-1222.vercel.app' || vars.VITE_MATERIALS_API_BASE_URL }}
         run: |
           set -euo pipefail
           required=(VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_MESSAGING_SENDER_ID VITE_FIREBASE_APP_ID)
