@@ -17,7 +17,7 @@ const MATERIALS_API_BASE_URL = () => {
   const configured = import.meta.env.VITE_MATERIALS_API_BASE_URL;
   if (configured) return configured.replace(/\/+$/, '');
   return Capacitor.isNativePlatform()
-    ? 'https://study-daily-tasks.vercel.app'
+    ? 'https://stady-by-orabi-0-1.vercel.app'
     : window.location.origin;
 };
 
