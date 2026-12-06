@@ -32,11 +32,11 @@
 - The legacy `api/materials.js` Blob endpoint remains unchanged for rollback.
 
 ## Evidence and remaining verification
-- Vercel Preview deployment `dpl_2KkTXLyFHygXmkXSef5kkNWqzEy5` for commit `b940de2649602ae2eaad40562efbb6ac58a2fb2c` reached `READY`.
+- Vercel Preview deployment `dpl_AJysYNcbPMdwL2U6p6R79sU1XncQ` for commit `d8af3e4ea7fa4bc762b67d2d0ef2c93fbc0605ea` reached `READY`.
 - Unauthenticated request to `/api/materials-drive` returned HTTP 401 as expected.
 - An authenticated Drive listing and actual file download have not yet been executed; therefore the number of Drive files available and end-to-end PDF integrity remain unverified.
 - SHA-256 is recorded in the manifest but the current Drive streaming endpoint does not yet verify the streamed bytes against it.
-- Android native source was updated, but no Android build/APK or physical-device download test has been run.
+- Android QA APK was built and signed successfully in workflow run `47632301620` (artifact `15979549449`), version `0.24.2` / versionCode `1003242`, package `com.study.dailytasks`; CI verified the pinned signer, package ID, SDK compatibility, DEX, and APK archive. No physical-device installation/download test has been run.
 
 ## Next steps
 1. Open the Preview app while Firebase authentication is active and confirm the authenticated catalogue count (expected 15 permitted files).
