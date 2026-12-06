@@ -1,6 +1,5 @@
 import { createSign } from 'node:crypto';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -113,17 +112,49 @@ async function loadManifest() {
 }
 
 async function listDriveFiles(token) {
-  const query = encodeURIComponent("'" + DRIVE_FOLDER_ID + "' in parents and trashed = false");
-  const fields = encodeURIComponent('files(id,name,mimeType,size,md5Checksum,parents)');
-  const url = DRIVE_API + '/files?q=' + query + '&pageSize=100&fields=' + fields + '&supportsAllDrives=true&includeItemsFromAllDrives=true';
-  const response = await driveFetch(url, token);
-  if (!response.ok) {
-    const detail = await response.text();
-    console.error('Google Drive list failed:', response.status, detail.slice(0, 500));
-    throw new Error('Unable to list the configured Google Drive folder');
+  const folderQueue = [{ id: DRIVE_FOLDER_ID, depth: 0 }];
+  const visitedFolders = new Set();
+  const foundFiles = new Map();
+
+  while (folderQueue.length) {
+    const folder = folderQueue.shift();
+    if (!folder || visitedFolders.has(folder.id)) continue;
+    if (folder.depth > 12 || visitedFolders.size >= 500) {
+      throw new Error('Google Drive folder traversal safety limit reached');
+    }
+    visitedFolders.add(folder.id);
+
+    let pageToken = '';
+    do {
+      const params = new URLSearchParams({
+        q: "'" + folder.id.replace(/'/g, "\\'") + "' in parents and trashed = false",
+        pageSize: '1000',
+        fields: 'nextPageToken,files(id,name,mimeType,size,md5Checksum,parents)',
+        supportsAllDrives: 'true',
+        includeItemsFromAllDrives: 'true'
+      });
+      if (pageToken) params.set('pageToken', pageToken);
+
+      const response = await driveFetch(DRIVE_API + '/files?' + params.toString(), token);
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error('Google Drive list failed:', response.status, detail.slice(0, 500));
+        throw new Error('Unable to list the configured Google Drive folder');
+      }
+      const data = await response.json();
+      for (const item of Array.isArray(data.files) ? data.files : []) {
+        if (!item.id) continue;
+        if (item.mimeType === 'application/vnd.google-apps.folder') {
+          if (!visitedFolders.has(item.id)) folderQueue.push({ id: item.id, depth: folder.depth + 1 });
+        } else {
+          foundFiles.set(item.id, item);
+        }
+      }
+      pageToken = data.nextPageToken || '';
+    } while (pageToken);
   }
-  const data = await response.json();
-  return Array.isArray(data.files) ? data.files : [];
+
+  return Array.from(foundFiles.values());
 }
 
 function sendJson(res, status, body) {
@@ -204,17 +235,29 @@ export default async function handler(req, res) {
 
     const mediaUrl = DRIVE_API + '/files/' + encodeURIComponent(item.id) + '?alt=media&supportsAllDrives=true';
     const media = await driveFetch(mediaUrl, token);
-    if (!media.ok || !media.body) {
+    if (!media.ok) {
       console.error('Google Drive media request failed:', media.status);
       return sendJson(res, 502, { error: 'Unable to retrieve material from Google Drive' });
     }
 
+    const bytes = Buffer.from(await media.arrayBuffer());
+    if (bytes.length !== expected.sizeBytes) {
+      return sendJson(res, 409, { error: 'Downloaded material size does not match the approved manifest' });
+    }
+    const actualSha256 = createHash('sha256').update(bytes).digest('hex');
+    if (actualSha256 !== expected.sha256) {
+      console.error('Google Drive SHA-256 mismatch for approved material:', expected.archiveName);
+      return sendJson(res, 409, { error: 'Downloaded material failed integrity verification' });
+    }
+
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Length', String(expected.sizeBytes));
+    res.setHeader('Content-Length', String(bytes.length));
     res.setHeader('Content-Disposition', "inline; filename*=UTF-8''" + encodeURIComponent(expected.archiveName));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Material-SHA256', actualSha256);
     res.setHeader('Accept-Ranges', 'none');
-    await pipeline(Readable.fromWeb(media.body), res);
+    res.end(bytes);
   } catch (error) {
     console.error('Google Drive materials API failed:', error);
     if (!res.headersSent) sendJson(res, 503, { error: 'Google Drive materials are temporarily unavailable' });
