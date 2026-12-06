@@ -113,6 +113,27 @@ try {
   console.error('Firebase initialization error:', err);
 }
 
+// Authentication is shared by the home screen, pharmacy library and tasks.
+// A single in-flight initializer prevents duplicate sign-ins during startup.
+let firebaseAuthInitializationPromise = null;
+function ensureFirebaseAuthenticated() {
+  if (!auth) return Promise.resolve(null);
+  if (auth.currentUser) return Promise.resolve(auth.currentUser);
+  if (!firebaseAuthInitializationPromise) {
+    firebaseAuthInitializationPromise = (async () => {
+      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+      return auth.currentUser;
+    })().finally(() => {
+      firebaseAuthInitializationPromise = null;
+    });
+  }
+  return firebaseAuthInitializationPromise;
+}
+
 // ==========================================
 // 2. الثوابت والبيانات الافتراضية
 // ==========================================
@@ -508,26 +529,14 @@ function TasksApp({ darkMode, setDarkMode, onBack, soundChoices, soundEnabled, s
       return;
     }
 
-    const initAuth = async () => {
-      try {
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-      } catch (err) {
-        console.error('Auth error:', err);
-        setSyncError('تعذر الاتصال بخدمة الحفظ السحابي، يمكنك المتابعة محلياً.');
-      } finally {
-        setAuthLoading(false);
-      }
-    };
-
-    initAuth();
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setAuthLoading(false);
     });
+    ensureFirebaseAuthenticated().catch((err) => {
+      console.error('Auth error:', err);
+      setSyncError('تعذر الاتصال بخدمة الحفظ السحابي، يمكنك المتابعة محلياً.');
+    }).finally(() => setAuthLoading(false));
 
     return () => unsubscribe();
   }, []);
@@ -1500,6 +1509,8 @@ function TimerSettingsPanel({
 
 function App() {
   const [section, setSection] = useState('home');
+  const [firebaseUser, setFirebaseUser] = useState(() => auth?.currentUser || null);
+  const [firebaseAuthReady, setFirebaseAuthReady] = useState(() => !auth || Boolean(auth.currentUser));
   const [showHomeDrawer, setShowHomeDrawer] = useState(false);
   const [showNotificationCenter, setShowNotificationCenter] = useState(false);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(null);
@@ -1516,6 +1527,24 @@ function App() {
   const pullDistanceRef = useRef(0);
   const pullReadyRef = useRef(false);
   const pullIndicatorRef = useRef(null);
+
+  // Authenticate only when the pharmacy area is entered, not on every cold start.
+  useEffect(() => {
+    if (section !== 'pharmacy') return undefined;
+    if (!auth) {
+      setFirebaseAuthReady(true);
+      return undefined;
+    }
+    setFirebaseAuthReady(Boolean(auth.currentUser));
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setFirebaseUser(currentUser);
+      setFirebaseAuthReady(true);
+    });
+    ensureFirebaseAuthenticated().catch((error) => {
+      console.error('Pharmacy Firebase authentication failed:', error);
+    }).finally(() => setFirebaseAuthReady(true));
+    return () => unsubscribe();
+  }, [section]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1899,7 +1928,7 @@ function App() {
       {setupDone && section === 'pharmacy' && (
         <div key="pharmacy-page" className="sdt-page-enter">
           <Suspense fallback={<main dir="rtl" className={`grid min-h-screen place-items-center ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}><p className="text-sm font-bold">جارٍ فتح المكتبة الصيدلانية...</p></main>}>
-            <PharmacyHub darkMode={darkMode} user={user} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
+            <PharmacyHub darkMode={darkMode} user={firebaseUser} authReady={firebaseAuthReady} onHome={() => setSection('home')} onToggleTheme={() => setDarkMode(v => !v)} onOpenSettings={() => setShowAppSettings(true)} />
           </Suspense>
         </div>
       )}
