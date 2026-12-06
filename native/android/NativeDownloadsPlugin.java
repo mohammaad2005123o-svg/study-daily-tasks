@@ -144,19 +144,37 @@ public class NativeDownloadsPlugin extends Plugin {
         call.resolve(response);
     }
 
+    private static boolean isAllowedMaterialsUrl(Uri uri) {
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.US);
+        boolean allowedHost = "stady-by-orabi-0-1.vercel.app".equals(host) ||
+            host.matches("stady-by-orabi-0-1-[a-z0-9-]+\\.vercel\\.app");
+        return "https".equalsIgnoreCase(uri.getScheme()) &&
+            allowedHost &&
+            "/api/materials-drive".equals(uri.getPath());
+    }
+
+    private static boolean isValidMaterialsAuthorization(String authorization) {
+        return authorization != null &&
+            authorization.matches("^Bearer [A-Za-z0-9._-]{100,8192}$");
+    }
+
     @PluginMethod
     public void download(PluginCall call) {
         String url = call.getString("url");
         String requestedName = call.getString("fileName", "study-material.pdf");
+        String authorization = call.getString("authorization");
         if (url == null || url.trim().isEmpty()) {
             call.reject("رابط التنزيل غير موجود");
             return;
         }
 
         Uri uri = Uri.parse(url);
-        if (!"https".equalsIgnoreCase(uri.getScheme()) ||
-            !"orhopdlwjosqup05.public.blob.vercel-storage.com".equalsIgnoreCase(uri.getHost())) {
+        if (!isAllowedMaterialsUrl(uri)) {
             call.reject("مصدر الملف غير مسموح");
+            return;
+        }
+        if (!isValidMaterialsAuthorization(authorization)) {
+            call.reject("جلسة تسجيل الدخول غير صالحة؛ أعد المحاولة");
             return;
         }
 
@@ -165,7 +183,7 @@ public class NativeDownloadsPlugin extends Plugin {
             requestPermissionForAlias("storage", call, "storagePermissionCallback");
             return;
         }
-        enqueueDownload(call, uri, requestedName);
+        enqueueDownload(call, uri, requestedName, authorization);
     }
 
 
@@ -259,10 +277,16 @@ public class NativeDownloadsPlugin extends Plugin {
         }
         String url = call.getString("url");
         String requestedName = call.getString("fileName", "study-material.pdf");
-        enqueueDownload(call, Uri.parse(url), requestedName);
+        String authorization = call.getString("authorization");
+        Uri uri = Uri.parse(url);
+        if (!isAllowedMaterialsUrl(uri) || !isValidMaterialsAuthorization(authorization)) {
+            call.reject("تعذّر التحقق من مصدر الملف أو جلسة الدخول");
+            return;
+        }
+        enqueueDownload(call, uri, requestedName, authorization);
     }
 
-    private void enqueueDownload(PluginCall call, Uri uri, String requestedName) {
+    private void enqueueDownload(PluginCall call, Uri uri, String requestedName, String authorization) {
         try {
             DownloadManager manager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
             if (manager == null) {
@@ -276,6 +300,7 @@ public class NativeDownloadsPlugin extends Plugin {
             if (!safeName.toLowerCase().endsWith(".pdf")) safeName += ".pdf";
 
             DownloadManager.Request request = new DownloadManager.Request(uri);
+            request.addRequestHeader("Authorization", authorization);
             request.setTitle(safeName);
             request.setDescription("تنزيل ملف دراسي بواسطة study_ByOrabi");
             request.setMimeType("application/pdf");

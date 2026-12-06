@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadMicrobiologyQuestions } from './microbiology-questions.js';
-import { ArrowRight, BookOpen, BookOpenCheck, Microscope, Leaf, Pill, FlaskConical, Atom, ClipboardCheck, NotebookPen, FileStack, Workflow, FolderOpen, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download, ExternalLink } from 'lucide-react';
+import { ArrowRight, BookOpen, BookOpenCheck, Microscope, Leaf, Pill, FlaskConical, Atom, ClipboardCheck, NotebookPen, FileStack, Workflow, FolderOpen, FileText, ClipboardList, Trophy, Sun, Moon, Settings, CheckCircle2, XCircle, ChevronLeft, Library, Download } from 'lucide-react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const SUBJECTS = [
@@ -11,9 +11,27 @@ const SUBJECTS = [
   {name:'كيمياء الصيدلة',label:'PHARMACEUTICAL CHEMISTRY',detail:'البنية والتحليل الكيميائي',Icon:Atom,tile:'bg-blue-500/10 text-blue-500',wash:'from-blue-500/15'},
   {name:'القسم العملي',label:'PRACTICAL SECTION',detail:'المذاكرات والامتحانات العملية',Icon:ClipboardCheck,tile:'bg-amber-500/10 text-amber-600',wash:'from-amber-500/15'}
 ];
-// Configure VITE_MATERIALS_BASE_URL with the public HTTPS directory that hosts
-// the original PDFs. Keeping the base URL external avoids bundling ~147 MB in the APK.
-const MATERIAL_FILES = [];
+// The Drive catalogue and PDF streams use the authenticated Vercel API.
+// PDFs stay out of the APK; only the API base URL is configured for native builds.
+const MATERIALS_API_BASE_URL = () => {
+  const configured = import.meta.env.VITE_MATERIALS_API_BASE_URL;
+  if (configured) return configured.replace(/\/+$/, '');
+  return Capacitor.isNativePlatform()
+    ? 'https://stady-by-orabi-0-1.vercel.app'
+    : window.location.origin;
+};
+
+function isTrustedMaterialsUrl(value) {
+  try {
+    const url = new URL(value);
+    const base = new URL(MATERIALS_API_BASE_URL());
+    return url.protocol === 'https:' &&
+      url.hostname === base.hostname &&
+      url.pathname.startsWith('/api/materials-drive');
+  } catch {
+    return false;
+  }
+}
 
 const NativeDownloads = registerPlugin('NativeDownloads');
 
@@ -87,7 +105,7 @@ function PDFPage({ pdf, pageNumber, zoom }) {
   );
 }
 
-function PDFReader({ file, zoom }) {
+function PDFReader({ file, zoom, user }) {
   const [pdf, setPdf] = useState(null);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState(0);
@@ -101,10 +119,10 @@ function PDFReader({ file, zoom }) {
 
     (async () => {
       try {
+        const idToken = await user?.getIdToken();
+        if (!idToken) throw new Error('يلزم تسجيل الدخول لفتح الملف');
         const parsedUrl = new URL(file.url);
-        if (parsedUrl.protocol !== 'https:' ||
-            parsedUrl.hostname !== 'orhopdlwjosqup05.public.blob.vercel-storage.com' ||
-            file.contentType !== 'application/pdf') {
+        if (!isTrustedMaterialsUrl(parsedUrl.href) || file.contentType !== 'application/pdf') {
           throw new Error('مصدر PDF غير موثوق أو نوع الملف غير صحيح');
         }
 
@@ -116,6 +134,7 @@ function PDFReader({ file, zoom }) {
         pdfjsModule.GlobalWorkerOptions.workerSrc = workerModule.default;
         loadingTask = pdfjsModule.getDocument({
           url: parsedUrl.href,
+          httpHeaders: { Authorization: `Bearer ${idToken}` },
           rangeChunkSize: 262144,
           disableAutoFetch: false,
           disableStream: false,
@@ -142,11 +161,11 @@ function PDFReader({ file, zoom }) {
       active = false;
       try { loadingTask?.destroy(); } catch {}
     };
-  }, [file.url]);
+  }, [file.url, user]);
 
   if (error) return <div className="rounded-2xl border border-rose-300 bg-white p-6 text-center text-sm text-rose-700">
     {error}
-    <div className="mt-3"><a className="font-bold underline" href={file.url} target="_blank" rel="noreferrer">فتح الملف في المتصفح</a></div>
+    <p className="mt-3 text-xs">ارجع إلى قائمة الملفات وأعد المحاولة؛ لا يتم فتح الملفات من مصدر خارجي.</p>
   </div>;
   if (!pdf) return <div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-700">
     <div className="mx-auto mb-3 h-2 max-w-xs overflow-hidden rounded-full bg-slate-200">
@@ -252,7 +271,7 @@ const STUDY_NOTES = [
   }
 ];
 
-export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onOpenSettings }) {
+export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onOpenSettings, user }) {
   const [page,setPage]=useState('subjects');
   const [subject,setSubject]=useState('');
   const [selectedStudyId,setSelectedStudyId]=useState('microbiology-original');
@@ -266,11 +285,17 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   const [loadError,setLoadError]=useState('');
   const [downloadState,setDownloadState]=useState({});
   const [materials,setMaterials]=useState([]);
+  const [materialsMeta,setMaterialsMeta]=useState({count:0,expectedCount:0,complete:false});
+  const [fileSection,setFileSection]=useState('');
   const [materialsLoading,setMaterialsLoading]=useState(false);
   const [materialsError,setMaterialsError]=useState('');
   const skipHistory=useRef(false);
   const firstPage=useRef(true);
   const isMicro=subject==='الأحياء الدقيقة';
+  const activeMaterialSection = subject === 'القسم العملي'
+    ? fileSection
+    : subject === 'العقاقير' ? 'العقاقير٢' : subject;
+  const visibleMaterials = materials.filter(item => item.section === activeMaterialSection);
   const selectedStudy=STUDY_NOTES.find(note=>note.id===selectedStudyId) || STUDY_NOTES[0];
   const answered=Object.keys(answers).length;
   const score=questions.reduce((sum,q,i)=>sum+(answers[i]===q.correct?1:0),0);
@@ -343,76 +368,113 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     };
   }, [page, zoom]);
 
-  useEffect(()=>{
-    if(page!=='files'||!isMicro||materials.length||materialsLoading||materialsError)return;
-    let live=true;
-    setMaterialsLoading(true);setMaterialsError('');
-    fetch(`${(import.meta.env.VITE_MATERIALS_API_BASE_URL || 'https://study-daily-tasks.vercel.app').replace(/\/+$/, '')}/api/materials`,{headers:{Accept:'application/json'}})
-      .then(async response=>{if(!response.ok)throw new Error('تعذّر جلب قائمة الملفات');return response.json();})
-      .then(async data=>{if(!live)return;const files=Array.isArray(data.files)?data.files:[];const normalized=files.filter(item=>{const name=String(item.pathname||item.name||'');let url;try{url=new URL(item.url);}catch{return false;}return /أحياء دقيقة|الأحياء الدقيقة|الاحياء الدقيقة|احياء دقيقة|الأحياء الدقيقه/.test(name)&&item.contentType==='application/pdf'&&url.protocol==='https:'&&url.hostname==='orhopdlwjosqup05.public.blob.vercel-storage.com';}).map((item,index)=>({...item,id:item.pathname||item.url||String(index),name:item.pathname?.split('/').pop()||item.name||'ملف PDF'}));setMaterials(normalized);})
-      .catch(error=>{console.error(error);if(live)setMaterialsError('تعذّر الاتصال بمخزن الملفات. تحقق من اتصال الإنترنت ثم أعد المحاولة.');})
-      .finally(()=>{if(live)setMaterialsLoading(false);});
-    return()=>{live=false;};
-  },[page,isMicro,materials.length,materialsError]);
+  useEffect(() => {
+    if (page !== 'files' || materials.length || materialsLoading || materialsError) return;
+    let live = true;
+    setMaterialsLoading(true);
+    setMaterialsError('');
+
+    (async () => {
+      try {
+        if (!user) throw new Error('يلزم الاتصال بحساب Firebase لعرض الملفات');
+        const idToken = await user.getIdToken();
+        const response = await fetch(`${MATERIALS_API_BASE_URL()}/api/materials-drive`, {
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${idToken}`
+          }
+        });
+        if (!response.ok) throw new Error(`تعذّر جلب قائمة الملفات (${response.status})`);
+        const data = await response.json();
+        if (!live) return;
+        const files = Array.isArray(data.files) ? data.files : [];
+        const normalized = files
+          .filter(item => item.contentType === 'application/pdf' && item.id && item.url)
+          .map(item => ({
+            ...item,
+            id: item.id,
+            name: item.title || item.name || 'ملف PDF',
+            fileName: item.name || 'study-material.pdf',
+            url: new URL(item.url, MATERIALS_API_BASE_URL()).href
+          }))
+          .filter(item => isTrustedMaterialsUrl(item.url));
+        setMaterials(normalized);
+        setMaterialsMeta({
+          count: Number(data.count || normalized.length),
+          expectedCount: Number(data.expectedCount || 0),
+          complete: data.complete === true
+        });
+      } catch (error) {
+        console.error('Google Drive materials list failed', error);
+        if (live) setMaterialsError(
+          error.message?.includes('(401)')
+            ? 'انتهت جلسة تسجيل الدخول. أعد فتح القسم بعد تحديث الجلسة.'
+            : 'تعذّر الاتصال بمكتبة الملفات الآمنة. تحقق من الاتصال ثم أعد المحاولة.'
+        );
+      } finally {
+        if (live) setMaterialsLoading(false);
+      }
+    })();
+
+    return () => { live = false; };
+  }, [page, materials.length, materialsError, user]);
 
   const downloadMaterial = async item => {
     const current = downloadState[item.id] || {};
     if (current.loading || current.queued) return;
-    const safeName = String(item.name || 'study-material.pdf')
+    const safeName = String(item.fileName || item.name || 'study-material.pdf')
       .split(/[\\/]/).pop()
       .replace(/[\\:*?"<>|]/g, '_')
       .slice(0, 160);
     setDownloadState(previous => ({ ...previous, [item.id]: { loading: true, error: '' } }));
     try {
+      const idToken = await user?.getIdToken();
+      if (!idToken) throw new Error('Firebase authentication is unavailable');
       const parsedUrl = new URL(item.url);
-      if (parsedUrl.protocol !== 'https:' ||
-          parsedUrl.hostname !== 'orhopdlwjosqup05.public.blob.vercel-storage.com' ||
-          item.contentType !== 'application/pdf') {
+      if (!isTrustedMaterialsUrl(parsedUrl.href) || item.contentType !== 'application/pdf') {
         throw new Error('مصدر الملف غير صالح');
       }
+
       if (Capacitor.getPlatform() === 'android') {
-        const result = await NativeDownloads.download({ url: parsedUrl.href, fileName: safeName });
+        const result = await NativeDownloads.download({
+          url: parsedUrl.href,
+          fileName: safeName,
+          authorization: `Bearer ${idToken}`
+        });
         setDownloadState(previous => ({
           ...previous,
           [item.id]: { loading: false, queued: true, downloadId: result.downloadId, error: '' }
         }));
       } else {
+        const response = await fetch(parsedUrl.href, {
+          headers: { Authorization: `Bearer ${idToken}` }
+        });
+        if (!response.ok) throw new Error(`Download failed (${response.status})`);
+        const blob = await response.blob();
+        if (blob.type && blob.type !== 'application/pdf') throw new Error('Unexpected file type');
+        const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.href = parsedUrl.href;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.setAttribute('download', safeName);
+        link.href = blobUrl;
+        link.download = safeName;
         document.body.appendChild(link);
         link.click();
         link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
         setDownloadState(previous => ({
           ...previous,
           [item.id]: { loading: false, opened: true, error: '' }
         }));
       }
     } catch (error) {
-      console.error('PDF download request failed', error);
+      console.error('Authenticated PDF download failed', error);
       setDownloadState(previous => ({
         ...previous,
         [item.id]: {
           loading: false,
           queued: false,
-          error: 'تعذّر بدء التنزيل. استخدم خيار فتح الملف خارج التطبيق أو أعد المحاولة.'
+          error: 'تعذّر تنزيل الملف من المكتبة الآمنة. أعد المحاولة.'
         }
       }));
-    }
-  };
-
-  const openMaterialExternally = item => {
-    try {
-      const parsedUrl = new URL(item.url);
-      if (parsedUrl.protocol !== 'https:' ||
-          parsedUrl.hostname !== 'orhopdlwjosqup05.public.blob.vercel-storage.com') {
-        throw new Error('مصدر الملف غير صالح');
-      }
-      window.open(parsedUrl.href, Capacitor.isNativePlatform() ? '_system' : '_blank');
-    } catch (error) {
-      console.error('Could not open PDF externally', error);
     }
   };
 
@@ -434,7 +496,15 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   };
   const chooseSubject=name=>{setSubject(name);setPage('subject-actions');};
   const practicalSections=[{name:'مذاكرات',detail:'مراجعات منظمة للمقررات',Icon:NotebookPen,tile:'bg-amber-500/10 text-amber-600',wash:'from-amber-500/15'},{name:'امتحانات',detail:'تدريب واختبارات عملية',Icon:ClipboardCheck,tile:'bg-rose-500/10 text-rose-500',wash:'from-rose-500/15'},{name:'ملفّات وملخصات',detail:'مراجع وملفات مساندة',Icon:FileStack,tile:'bg-cyan-500/10 text-cyan-600',wash:'from-cyan-500/15'},{name:'دليل طريقة العمل والمخططات',detail:'خطوات العمل والرسوم التوضيحية',Icon:Workflow,tile:'bg-violet-500/10 text-violet-500',wash:'from-violet-500/15'}];
-  const chooseMode=mode=>{if(mode==='automation'){if(isMicro){setQuestions([]);setAnswers({});setPage('quiz');}else setPage('empty');}else setPage('files');};
+  const chooseMode=mode=>{
+    if(mode==='automation'){
+      if(isMicro){setQuestions([]);setAnswers({});setPage('quiz');}
+      else setPage('empty');
+    } else {
+      setFileSection(subject === 'العقاقير' ? 'العقاقير٢' : subject);
+      setPage('files');
+    }
+  };
   const restart=async()=>{setAnswers({});setQuestions([]);setLoadError('');setLoading(true);try{setQuestions(shuffle(await loadMicrobiologyQuestions()));}catch(error){setLoadError('تعذّر تحميل بنك الأسئلة.');}finally{setLoading(false);}};
   return <main dir="rtl" className={`min-h-screen transition-colors duration-300 ${pageBg}`}>
     <header className={`sticky top-0 z-40 flex items-center gap-3 border-b px-4 py-3 backdrop-blur-xl ${darkMode?'bg-slate-950/90 border-slate-800':'bg-white/90 border-slate-200'}`}>
@@ -467,7 +537,12 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
 
     {page==='subject-actions'&&<section className="mx-auto max-w-xl space-y-4 px-4 py-6">
       <div className="mb-5"><p className="text-xs font-bold tracking-widest text-emerald-500">SUBJECT WORKSPACE</p><h1 className="mt-2 text-2xl font-black">{subject}</h1><p className={`mt-2 text-sm ${muted}`}>{subject==='القسم العملي'?'اختر القسم العملي الذي تريد استعراضه.':'اختر ما تريد فتحه داخل هذه المادة.'}</p></div>
-      {subject==='القسم العملي'?<div className="grid grid-cols-2 gap-3">{practicalSections.map(item=>{const Icon=item.Icon;return <button key={item.name} onClick={()=>setPage(item.name==='مذاكرات'?'studies':'empty')} className={`group relative isolate flex min-h-[154px] flex-col overflow-hidden rounded-[24px] border p-4 text-right shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${surface}`}><span className={`pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-br ${item.wash} to-transparent`}/><span className={`relative grid h-12 w-12 place-items-center rounded-2xl border border-current/10 ${item.tile}`}><Icon className="h-6 w-6 transition-transform duration-300 group-hover:scale-110"/></span><span className="relative mt-4 text-sm font-black leading-6">{item.name}</span><span className={`relative mt-1 text-[10px] leading-5 ${muted}`}>{item.detail}</span><ChevronLeft className={`absolute left-3 bottom-4 h-4 w-4 ${muted}`}/></button>;})}</div>:<>
+      {subject==='القسم العملي'?<div className="grid grid-cols-2 gap-3">{practicalSections.map(item=>{const Icon=item.Icon;return <button key={item.name} onClick={()=>{
+        if(item.name==='مذاكرات'){setPage('studies');return;}
+        if(item.name==='ملفّات وملخصات'){setFileSection('القسم العملي / الملفات والملخصات');setPage('files');return;}
+        if(item.name==='دليل طريقة العمل والمخططات'){setFileSection('القسم العملي / دليل طريقة العمل والمخططات');setPage('files');return;}
+        setPage('empty');
+      }} className={`group relative isolate flex min-h-[154px] flex-col overflow-hidden rounded-[24px] border p-4 text-right shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${surface}`}><span className={`pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-br ${item.wash} to-transparent`}/><span className={`relative grid h-12 w-12 place-items-center rounded-2xl border border-current/10 ${item.tile}`}><Icon className="h-6 w-6 transition-transform duration-300 group-hover:scale-110"/></span><span className="relative mt-4 text-sm font-black leading-6">{item.name}</span><span className={`relative mt-1 text-[10px] leading-5 ${muted}`}>{item.detail}</span><ChevronLeft className={`absolute left-3 bottom-4 h-4 w-4 ${muted}`}/></button>;})}</div>:<>
       <button onClick={()=>chooseMode('automation')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-violet-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-violet-500/10 text-violet-500"><BookOpenCheck className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">أتمتة المادة</b><span className={`mt-1 block text-xs ${muted}`}>اختبارات اختيار من متعدد وتقييم فوري</span></span><ChevronLeft className={muted}/></button>
       <button onClick={()=>chooseMode('files')} className={`flex w-full items-center gap-4 rounded-2xl border p-5 text-right transition hover:border-cyan-400/60 ${surface}`}><span className="grid h-14 w-14 place-items-center rounded-2xl bg-cyan-500/10 text-cyan-500"><FolderOpen className="h-7 w-7"/></span><span className="flex-1"><b className="block text-lg font-extrabold">ملفّات المادة</b><span className={`mt-1 block text-xs ${muted}`}>المراجع والملفات الدراسية</span></span><ChevronLeft className={muted}/></button>
       </>}
@@ -534,22 +609,20 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
       {questions.map((q,i)=><article key={i} className={`space-y-4 rounded-2xl border p-4 sm:p-5 ${surface}`}><div className="flex items-center justify-between gap-3"><span className="text-xs font-bold text-emerald-500">السؤال {i+1} من 100</span>{answers[i]!==undefined&&<span className={`text-[11px] ${muted}`}>تم تثبيت الإجابة</span>}</div><h2 className="text-[15px] font-extrabold leading-8">{q.question}</h2><div className="space-y-2">{['A','B','C','D'].map(k=>{const chosen=answers[i]===k,locked=answers[i]!==undefined,correct=q.correct===k;const cls=locked&&correct?'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200':locked&&chosen&&!correct?'border-rose-500 bg-rose-500/10 text-rose-700 dark:text-rose-200':darkMode?'border-slate-700 bg-slate-800/70 hover:border-indigo-400':'border-slate-200 bg-slate-50 hover:border-indigo-400';return <button key={k} disabled={locked} onClick={()=>setAnswers(prev=>({...prev,[i]:k}))} className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-right transition ${cls}`}><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-slate-500/10 text-xs font-black">{k}</span><span className="flex-1 text-sm leading-6">{q.options[k]}</span>{locked&&correct&&<CheckCircle2 className="mr-auto h-5 w-5 text-emerald-500"/>}{locked&&chosen&&!correct&&<XCircle className="mr-auto h-5 w-5 text-rose-500"/>}</button>})}</div>{answers[i]!==undefined&&<p className={`text-xs ${muted}`}>تم قفل الإجابة نهائياً، والإجابة الصحيحة مميزة بالأخضر.</p>}</article>)}
     </section>}
 
-    {page==='files'&&<section className="mx-auto max-w-xl space-y-3 px-4 py-6"><div className="mb-4"><h1 className="text-xl font-black">ملفّات {subject}</h1><p className={`mt-1 text-xs ${muted}`}>ملفات PDF الأصلية محفوظة على الإنترنت. افتح أي ملف للقراءة أو نزّله إلى هاتفك.</p></div>
-      {materialsLoading&&<div className={`rounded-2xl border p-6 text-center text-sm ${surface}`}>جارٍ تحميل قائمة الملفات من الإنترنت...</div>}
-      {materialsError&&<div className={`rounded-2xl border border-rose-500/30 p-5 text-center text-sm ${surface}`}><p>{materialsError}</p><button onClick={()=>{setMaterials([]);setMaterialsError('');}} className="mt-3 rounded-xl bg-indigo-600 px-4 py-2 text-white">إعادة المحاولة</button></div>}
-      {!materialsLoading&&!materialsError&&(!isMicro||materials.length===0)&&<div className={`rounded-2xl border p-8 text-center text-sm ${surface}`}>{isMicro?'لا توجد ملفات PDF في مساحة تخزين الأحياء الدقيقة حالياً.':'قائمة فارغة — لا توجد ملفات مضافة لهذه المادة بعد.'}</div>}
-      {isMicro && materials.map(item=>{const state=downloadState[item.id]||{};return <article key={item.id} className={`overflow-hidden rounded-2xl border ${surface}`}>
-        <button type="button" onClick={()=>{setFile(item);setZoom(1);setPage('viewer');}} className="flex w-full items-center gap-3 p-4 text-right transition hover:bg-slate-500/5"><FileText className="h-9 w-9 shrink-0 text-rose-500"/><span className="min-w-0 flex-1"><b className="block break-words text-sm leading-6">{item.name}</b><small className={muted}>{item.size?(`${(item.size/1048576).toFixed(1)} MB • PDF`):'ملف PDF • اضغط للعرض'}</small></span><ExternalLink className={`h-4 w-4 shrink-0 ${muted}`}/></button>
+    {page==='files'&&<section className="mx-auto max-w-xl space-y-3 px-4 py-6"><div className="mb-4"><h1 className="text-xl font-black">{subject==='القسم العملي' ? fileSection.split('/').pop().trim() : subject==='العقاقير' ? 'ملفّات العقاقير٢' : 'ملفّات '+subject}</h1><p className={`mt-1 text-xs ${muted}`}>تُفتح ملفات PDF داخل التطبيق، ويمكن تنزيل نسخة إلى الهاتف عبر اتصال موثّق.</p></div>
+      {materialsLoading&&<div className={`rounded-2xl border p-6 text-center text-sm ${surface}`}>جارٍ تحميل قائمة الملفات من Google Drive...</div>}
+      {materialsError&&<div className={`rounded-2xl border border-rose-500/30 p-5 text-center text-sm ${surface}`}><p>{materialsError}</p><button onClick={()=>{setMaterials([]);setMaterialsMeta({count:0,expectedCount:0,complete:false});setMaterialsError('');}} className="mt-3 rounded-xl bg-indigo-600 px-4 py-2 text-white">إعادة المحاولة</button></div>}
+      {!materialsLoading&&!materialsError&&materialsMeta.expectedCount>0&&!materialsMeta.complete&&<div className={`rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-xs leading-6 ${muted}`}>تم العثور على {materialsMeta.count} من أصل {materialsMeta.expectedCount} ملفاً معتمداً. ستظهر الملفات المتاحة أدناه، وتبقى الملفات غير المطابقة قيد التحقق.</div>}
+      {!materialsLoading&&!materialsError&&visibleMaterials.length===0&&<div className={`rounded-2xl border p-8 text-center text-sm ${surface}`}>لا توجد ملفات معتمدة لهذا القسم حالياً.</div>}
+      {visibleMaterials.map(item=>{const state=downloadState[item.id]||{};return <article key={item.id} className={`overflow-hidden rounded-2xl border ${surface}`}>
+        <button type="button" onClick={()=>{setFile(item);setZoom(1);setPage('viewer');}} className="flex w-full items-center gap-3 p-4 text-right transition hover:bg-slate-500/5"><FileText className="h-9 w-9 shrink-0 text-rose-500"/><span className="min-w-0 flex-1"><b className="block break-words text-sm leading-6">{item.name}</b><small className={muted}>{item.size?(`${(item.size/1048576).toFixed(1)} MB • PDF`):'ملف PDF • اضغط للعرض'}</small></span><BookOpen className={`h-4 w-4 shrink-0 ${muted}`}/></button>
         <div className="space-y-2 px-4 pb-3">
           <button type="button" disabled={state.loading||state.queued} onClick={()=>downloadMaterial(item)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white transition-colors disabled:opacity-70">
             <Download className="h-4 w-4"/>
-            {state.loading?'جارٍ إرسال طلب التنزيل...':state.queued?'أُضيف إلى مدير التنزيلات':'تنزيل إلى الهاتف'}
+            {state.loading?'جارٍ تجهيز التنزيل الآمن...':state.queued?'أُضيف إلى مدير التنزيلات':'تنزيل إلى الهاتف'}
           </button>
-          <button type="button" onClick={()=>openMaterialExternally(item)} className={`flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold ${darkMode?'border-slate-700 bg-slate-800 text-slate-200':'border-slate-200 bg-slate-50 text-slate-700'}`}>
-            <ExternalLink className="h-4 w-4"/> فتح الملف خارج التطبيق
-          </button>
-          {state.queued&&<p className="text-center text-[11px] text-emerald-500">بدأ التنزيل عبر Android Download Manager. ستصلك رسالة عند اكتماله، وستجد الملف في Downloads/Study Pharma.</p>}
-          {state.opened&&<p className={`text-center text-[11px] ${muted}`}>تم فتح رابط الملف خارج التطبيق.</p>}
+          {state.queued&&<p className="text-center text-[11px] text-emerald-500">أُرسل الملف إلى مدير تنزيلات Android. ستجد الملف في Downloads/Study_ByOrabi.</p>}
+          {state.opened&&<p className={`text-center text-[11px] ${muted}`}>بدأ تنزيل الملف.</p>}
           {state.error&&<p className="text-center text-xs text-rose-500">{state.error}</p>}
         </div>
       </article>})}
@@ -557,7 +630,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
 
     {page==='viewer'&&file&&<section className="pdf-viewer-shell mx-auto flex h-[calc(100dvh-64px)] min-h-0 max-w-5xl flex-col overflow-hidden p-0">
       <div ref={viewerRef} dir="ltr" className={`pdf-viewer-scroll min-h-0 min-w-0 w-full flex-1 overflow-x-auto overflow-y-auto overscroll-contain px-1 pb-28 pt-2 ${darkMode?'bg-slate-950':'bg-slate-200'}`} style={{height:'100%',WebkitOverflowScrolling:'touch',touchAction:'pan-x pan-y',overscrollBehavior:'contain',overscrollBehaviorX:'contain',overscrollBehaviorY:'contain'}}>
-        <PDFReader file={file} zoom={zoom} />
+        <PDFReader file={file} zoom={zoom} user={user} />
       </div>
       <div className={`fixed bottom-0 left-0 right-0 z-50 border-t px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl ${darkMode?'border-slate-700 bg-slate-950/95':'border-slate-200 bg-white/95'}`}>
         <div className="mx-auto flex max-w-3xl items-center justify-center gap-3">
