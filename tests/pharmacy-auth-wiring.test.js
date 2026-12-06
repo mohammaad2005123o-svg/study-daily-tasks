@@ -20,6 +20,6 @@ test('pharmacy waits for Firebase initialization before requesting the authentic
 
 
 test('native Android materials API uses the verified Vercel project domain', () => {
-  assert.match(pharmacySource, /https:\/\/study-daily-tasks\.vercel\.app/);
-  assert.doesNotMatch(pharmacySource, /stady-by-orabi-0-1\.vercel\.app/);
+  assert.match(pharmacySource, /https:\/\/stady-by-orabi-0-1\.vercel\.app/);
+  assert.doesNotMatch(pharmacySource, /study-daily-tasks\.vercel\.app/);
 });
