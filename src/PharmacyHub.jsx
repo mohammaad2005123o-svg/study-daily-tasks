@@ -271,7 +271,7 @@ const STUDY_NOTES = [
   }
 ];
 
-export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onOpenSettings, user }) {
+export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onOpenSettings, user, authReady=true }) {
   const [page,setPage]=useState('subjects');
   const [subject,setSubject]=useState('');
   const [selectedStudyId,setSelectedStudyId]=useState('microbiology-original');
@@ -376,7 +376,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
   }, [page, zoom]);
 
   useEffect(() => {
-    if (page !== 'files' || materials.length || materialsLoading || materialsError) return;
+    if (page !== 'files' || !authReady || materials.length || materialsLoading || materialsError) return;
     let live = true;
     setMaterialsLoading(true);
     setMaterialsError('');
@@ -424,7 +424,7 @@ export default function PharmacyHub({ darkMode=false, onHome, onToggleTheme, onO
     })();
 
     return () => { live = false; };
-  }, [page, materials.length, materialsError, user]);
+  }, [page, authReady, materials.length, materialsError, user]);
 
   const downloadMaterial = async item => {
     const current = downloadState[item.id] || {};
