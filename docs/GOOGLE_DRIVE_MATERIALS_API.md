@@ -1,31 +1,38 @@
 # Google Drive materials API — implementation notes
 
-This change adds an isolated read-only endpoint at `/api/materials-drive`. It does not replace or modify the existing Blob endpoint or the app's current materials UI.
+This change adds a read-only endpoint at `/api/materials-drive`. The existing Vercel Blob endpoint remains unchanged as a rollback path.
 
-## Security and integrity
-
-- Uses the existing `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON` Vercel secret; the private key is never returned to clients.
+## Security
+- Uses the Vercel secret `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON`; the private key is never returned to clients.
 - Requires a Firebase ID token in `Authorization: Bearer <token>` for both listing and download requests.
-- Validates the token with Firebase Identity Toolkit using the existing public `VITE_FIREBASE_API_KEY`; unauthenticated requests receive HTTP 401. Firebase API keys are public client identifiers, not service credentials.
-- OAuth scope is `drive.readonly`; no Drive write or delete operation exists.
-- Reads only direct children of the configured folder ID.
-- Allows only PDF filenames present in `public/materials/materials-manifest.json`.
-- Requires MIME type and exact expected byte size to match before listing or streaming.
-- Re-checks folder membership and metadata on every download request.
-- Streams file bytes from Drive; it does not create public Drive links.
-- Does not alter Firebase, Supabase, user data, Android identifiers, production aliases, or the existing Blob API.
+- Validates the token with Firebase Identity Toolkit using the existing public `VITE_FIREBASE_API_KEY`.
+- Uses the Google Drive `drive.readonly` scope; no Drive write/delete operation exists.
+- Reads direct children of the configured folder only.
+- Allows only PDF filenames in `public/materials/materials-manifest.json`, with exact MIME type and byte-size checks.
+- Re-checks folder membership and metadata for each download.
+- Does not create public Drive links or modify Firebase, Supabase, user data, Android IDs, or production aliases.
 
-## Endpoint
+## Endpoints
+- `GET /api/materials-drive`: authenticated catalogue with `count`, `expectedCount`, and `complete`.
+- `GET /api/materials-drive?fileId=<id>`: authenticated PDF stream.
 
-- `GET /api/materials-drive`: returns the verified subset of manifest files, count, expectedCount, and complete. Requires Firebase Bearer token.
-- `GET /api/materials-drive?fileId=<id>`: streams one approved PDF. Requires the same Firebase Bearer token.
+## App integration
+- `src/App.jsx` passes the current Firebase user to `PharmacyHub`.
+- `PharmacyHub` sends the Firebase ID token for catalogue requests and PDF.js reading.
+- Browser downloads use authenticated fetch.
+- Android `NativeDownloadsPlugin` accepts a Bearer token and adds it to the DownloadManager request; the native URL allowlist is restricted to this project's Vercel materials endpoint.
+- The materials UI no longer offers external opening or an unauthenticated external fallback.
+- The native plugin change requires a new APK before Android users can use authenticated Drive downloads.
 
-## Deployment prerequisites and verification
+## Verification state
+- Preview build reached `READY`.
+- Unauthenticated catalogue request returned HTTP 401.
+- Authenticated listing, Drive folder visibility, file streaming, PDF.js reading, and download have not yet been verified with a live Firebase session.
+- Manifest SHA-256 values are not yet checked against the downloaded Drive bytes. Do not mark the migration complete until hashes and actual downloads are verified.
 
-1. Enable Google Drive API in the Google Cloud project that owns the service account.
-2. Share the target folder with the service-account email as **Viewer**, not Editor. Keep general access Restricted.
-3. Confirm the Vercel secret is populated and available to Preview (the secret value is intentionally not readable through project metadata).
-4. Deploy this branch to Preview, then call the listing endpoint with a valid Firebase ID token. Verify that requests without a token return 401. A successful authenticated HTTP status alone is insufficient: verify `complete === true`, `count === expectedCount`, each returned byte size, and an actual PDF download response.
-5. Verify downloaded content SHA-256 against the manifest before declaring migration complete. The API currently enforces exact size and allowlisted names; end-to-end SHA-256 verification is still required before cutover.
-
-The current app UI still uses the legacy Blob endpoint. Do not switch the UI until Drive listing and real PDF streaming are verified and the per-file hashes have been independently checked.
+## Prerequisites
+1. Google Drive API enabled in the Google Cloud project.
+2. Target folder shared with the service account as **Viewer**; general access **Restricted**.
+3. `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON` populated for Preview and Production only as appropriate.
+4. Test authenticated catalogue count and actual PDF streams before any cutover.
+5. Keep `api/materials.js` and the Blob token until rollback-safe verification passes.
